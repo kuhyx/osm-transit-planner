@@ -2,6 +2,7 @@ package com.kuhy.osm_transit_planner
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
 import io.flutter.embedding.android.FlutterActivity
@@ -15,6 +16,14 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/calendar")
             .setMethodCallHandler { call, result ->
                 if (call.method == "add") result.success(addEvent(call)) else result.notImplemented()
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/network")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "isMetered") {
+                    result.success(getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered)
+                } else {
+                    result.notImplemented()
+                }
             }
     }
 

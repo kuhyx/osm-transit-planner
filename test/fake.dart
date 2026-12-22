@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/companies.dart';
+import 'package:osm_transit_planner/core/inbox.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/place.dart';
@@ -171,6 +172,7 @@ Future<void> pumpApp(
   Size size = phone,
   Locale locale = const Locale('en'),
   Downloads? downloads,
+  Inbox? inbox,
   http.Client? tiles,
 }) async {
   tester.view
@@ -183,6 +185,7 @@ Future<void> pumpApp(
     TransitApp(
       planner: planner,
       downloads: downloads,
+      inbox: inbox,
       tileClient: tiles ?? MockClient((_) async => http.Response('', 404)),
     ),
   );

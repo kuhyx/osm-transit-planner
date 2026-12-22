@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/inbox.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
@@ -24,12 +25,14 @@ class HomePage extends StatefulWidget {
   const new({
     required this.planner,
     this.downloads,
+    this.inbox,
     this.tileClient,
     super.key,
   });
 
   final Planner planner;
   final Downloads? downloads;
+  final Inbox? inbox;
   final http.Client? tileClient;
 
   @override
@@ -51,10 +54,23 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _planner.startTracking(ask: true);
+    unawaited(_openInbox());
     _visibility = AppLifecycleListener(
       onHide: _planner.stopTracking,
-      onShow: _planner.startTracking,
+      onShow: () {
+        _planner.startTracking();
+        unawaited(_openInbox());
+      },
     );
+  }
+
+  /// Picks up what the PC has left for the app since the last look.
+  Future<void> _openInbox() async {
+    unawaited(widget.inbox?.getOffline());
+    final count = await widget.inbox?.take();
+    if (count == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(S.of(context).imported(count))));
   }
 
   @override

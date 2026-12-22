@@ -24,8 +24,14 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Saved places (`takeout.dart`, `saved_*.dart`) come from a Google Takeout ZIP.
   Lists hold only links; most have no coordinates, just a place id, whose first
   half is an S2 cell near the place. `SavedPlaces.settle` then asks OSM by name.
-- Android code is only `MainActivity.kt`: it opens the calendar's own form, so the
-  app needs no calendar permission. Browsers get the Google Calendar page.
+- Android code is only `MainActivity.kt`: it says whether the network is
+  metered and opens the calendar's own form, so the app needs no calendar
+  permission. Browsers get the Google Calendar page.
+- `Inbox` (`lib/core/inbox.dart`): `adb push` a Takeout ZIP or an empty file
+  `offline` to `/sdcard/Android/data/com.kuhy.osm_transit_planner/files/import`
+  and the app imports it, or downloads the offline data, when next opened. Push as
+  `*.part`, then rename. If adb makes the folder, `chmod 777` it: the app cannot
+  read it otherwise (tried on Android 16).
 - Data is Transitous (`lib/core/transitous.dart`). Its policy: open source,
   non-commercial, at most 720 plans a day, contact in the User-Agent, link to
   sources. Never poll it or call it from tests; tests replay `test/fixtures`.

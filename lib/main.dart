@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:osm_transit_planner/core/companies.dart';
+import 'package:osm_transit_planner/core/inbox.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/offline/offline_source.dart';
@@ -24,6 +25,17 @@ Future<Downloads?> _openDownloads(http.Client client) async {
   return Downloads(client, Directory('${files.path}/${Downloads.release}'));
 }
 
+/// The folder the PC can write to; null where there is none.
+Future<Inbox?> _openInbox(SavedPlaces saved, Downloads? downloads) async {
+  if (downloads == null) return null;
+  final folder = await getExternalStorageDirectory();
+  return Inbox(
+    Directory('${folder!.path}/import'),
+    saved: saved,
+    downloads: downloads,
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   loadZones();
@@ -34,14 +46,17 @@ Future<void> main() async {
       ? online
       : FailoverSource(online, OfflineSource(downloads));
   final prefs = await SharedPreferences.getInstance();
+  final saved = SavedPlaces(prefs);
+  final inbox = await _openInbox(saved, downloads);
   runApp(
     TransitApp(
       downloads: downloads,
+      inbox: inbox,
       planner: Planner(
         api: api,
         companies: Companies(client, online, sendUserAgent: !kIsWeb),
         store: PlaceStore(prefs),
-        saved: SavedPlaces(prefs),
+        saved: saved,
         locate: locateDevice,
         track: trackDevice,
       ),

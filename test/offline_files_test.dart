@@ -166,8 +166,10 @@ void main() {
       await downloads.refresh();
       expect(release.asked, ['manifest.json', 'timetable.bin.gz']);
       expect(downloads.outdated.keys, [OfflinePart.places, OfflinePart.map]);
-      release.manifest = null;
       now = at(31, 12);
+      await Future.wait([downloads.download(), downloads.refresh()]);
+      expect(downloads.outdated, isEmpty);
+      release.manifest = null;
       await downloads.refresh();
       expect(downloads.failed, isFalse);
     });

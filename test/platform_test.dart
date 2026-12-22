@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -8,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/main.dart' as app;
 import 'package:osm_transit_planner/ui/home_page.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeGeolocator extends GeolocatorPlatform {
@@ -55,6 +55,25 @@ class NoGeolocator extends GeolocatorPlatform {
       throw const PermissionDefinitionsNotFoundException('none');
 }
 
+/// One folder for everything; the real plugin works on Android only.
+class FakePaths extends PathProviderPlatform {
+  new(this._path);
+
+  final String _path;
+
+  @override
+  Future<String?> getTemporaryPath() async => _path;
+
+  @override
+  Future<String?> getApplicationCachePath() async => _path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => _path;
+
+  @override
+  Future<String?> getExternalStoragePath() async => _path;
+}
+
 void main() {
   test('device position, refusal and failure', () async {
     final real = GeolocatorPlatform.instance;
@@ -89,10 +108,9 @@ void main() {
     // The map keeps downloaded tiles in the cache directory.
     final cache = Directory.systemTemp.createTempSync('osm_transit_test');
     addTearDown(() => cache.deleteSync(recursive: true));
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (_) async => cache.path,
-    );
+    final real = PathProviderPlatform.instance;
+    addTearDown(() => PathProviderPlatform.instance = real);
+    PathProviderPlatform.instance = FakePaths(cache.path);
     await tester.runAsync(app.main);
     await tester.pump();
     expect(find.byType(HomePage), findsOneWidget);

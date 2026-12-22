@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/inbox.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
@@ -9,6 +10,7 @@ class TransitApp extends StatelessWidget {
   const new({
     required this.planner,
     this.downloads,
+    this.inbox,
     this.tileClient,
     super.key,
   });
@@ -17,6 +19,7 @@ class TransitApp extends StatelessWidget {
 
   /// Null where nothing can be downloaded: in a browser.
   final Downloads? downloads;
+  final Inbox? inbox;
 
   /// Replaces the network for map tiles (used by tests).
   final http.Client? tileClient;
@@ -31,6 +34,7 @@ class TransitApp extends StatelessWidget {
     home: HomePage(
       planner: planner,
       downloads: downloads,
+      inbox: inbox,
       tileClient: tileClient,
     ),
   );

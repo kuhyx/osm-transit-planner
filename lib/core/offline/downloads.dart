@@ -116,10 +116,21 @@ class Downloads extends ChangeNotifier {
   Future<void> refresh() async {
     final has = installed[OfflinePart.timetable];
     if (has == null || now().difference(has.date) < _fresh) return;
+    await _quietly({OfflinePart.timetable});
+  }
+
+  /// Gets everything the release has. False when that went wrong or another
+  /// download is running; true also when the user stopped it.
+  Future<bool> getAll() => _quietly(OfflinePart.values);
+
+  /// Nobody waits for this download, so nobody needs to hear when it fails.
+  Future<bool> _quietly(Iterable<OfflinePart> parts) async {
     await check();
-    await download({OfflinePart.timetable});
-    // Nobody asked for this, so nobody needs to hear that it went wrong.
+    if (progress != null) return false;
+    if (!failed) await download(parts);
+    final done = !failed;
     failed = false;
+    return done;
   }
 
   /// Gets what is [outdated] of [parts].
