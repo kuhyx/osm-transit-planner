@@ -10,6 +10,10 @@ permissions:
   actions: write
   contents: write
 
+# Both workflows write the manifest of the release: one at a time.
+concurrency:
+  group: publish
+
 jobs:
   publish:
     runs-on: ubuntu-latest

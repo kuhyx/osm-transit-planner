@@ -9,8 +9,9 @@ on:
 permissions:
   contents: write
 
+# Both workflows write the manifest of the release: one at a time.
 concurrency:
-  group: publish-map
+  group: publish
 
 jobs:
   publish:
