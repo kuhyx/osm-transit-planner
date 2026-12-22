@@ -53,6 +53,7 @@ class FakeServer {
   String direct = fixture('direct_warsaw.json');
   String geocode = fixture('geocode.json');
   String reverse = fixture('reverse.json');
+  String photon = '{"features":[]}';
   String stopTimes = fixture('stoptimes.json');
 
   /// Paths (or `direct`) that answer with an error.
@@ -75,6 +76,7 @@ class FakeServer {
         'plan' => isDirect ? direct : transit,
         'geocode' => geocode,
         'reverse-geocode' => reverse,
+        'api' => photon,
         _ => stopTimes,
       }),
       200,

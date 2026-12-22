@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
+import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/ui/map_view.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -75,6 +77,65 @@ void main() {
       server.gate!.complete();
       await tester.pumpAndSettle();
       expect(find.text('Nothing found'), findsNothing);
+    });
+
+    testWidgets('a company missing from the map says so and helps', (
+      tester,
+    ) async {
+      final launcher = FakeLauncher();
+      UrlLauncherPlatform.instance = launcher;
+      final planner = await fakePlanner(server);
+      await pumpApp(tester, planner);
+      await tap(tester, find.text('Where to?'));
+      await type(tester, 'AI Clearing');
+      expect(find.textContaining('No exact match'), findsOneWidget);
+      expect(find.text('Dworzec Centralny'), findsOneWidget);
+      await tap(tester, find.text('Find its address on the web'));
+      expect(
+        launcher.opened.single,
+        'https://duckduckgo.com/?q=AI+Clearing+address',
+      );
+      await type(tester, 'dworzec');
+      expect(find.textContaining('No exact match'), findsNothing);
+    });
+
+    testWidgets('looks near you, else near home, else near the last place', (
+      tester,
+    ) async {
+      Future<String?> placeAsked(Planner planner) async {
+        await pumpApp(tester, planner);
+        await tap(tester, find.text('Where to?'));
+        await type(tester, 'dworzec');
+        await tester.pumpWidget(const SizedBox());
+        return server.queries('geocode').last['place'];
+      }
+
+      final lost = await fakePlanner(server);
+      expect(await placeAsked(lost), isNull);
+      await lost.store.addRecent(katowice);
+      expect(await placeAsked(lost), '50.2587,19.017');
+      await lost.store.setFavourite(Favourite.home, home);
+      expect(await placeAsked(lost), '52.2292,20.9518');
+      final here = await fakePlanner(server, here: work.position);
+      expect(await placeAsked(here), '52.1893,21.036');
+    });
+
+    testWidgets('searches again once the position arrives', (tester) async {
+      final position = Completer<LatLng?>();
+      final known = await fakePlanner(server);
+      final planner = Planner(
+        api: known.api,
+        store: known.store,
+        locate: () => position.future,
+      );
+      await pumpApp(tester, planner);
+      await tap(tester, find.text('Where to?'));
+      await type(tester, 'dworzec');
+      expect(server.queries('geocode').single, isNot(contains('place')));
+      position.complete(home.position);
+      await tester.pumpAndSettle();
+      expect(server.queries('geocode').last['place'], '52.2292,20.9518');
+      expect(find.text('Dworzec Centralny'), findsOneWidget);
     });
 
     testWidgets('home is set once, used, and changed', (tester) async {

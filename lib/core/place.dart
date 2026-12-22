@@ -43,6 +43,27 @@ class Place {
     );
   }
 
+  /// Parses one match of Photon, a search service on the same OSM data.
+  factory fromPhoton(Map<String, dynamic> json) {
+    final p = json['properties'] as Map<String, dynamic>;
+    final at =
+        ((json['geometry'] as Map<String, dynamic>)['coordinates']
+                as List<dynamic>)
+            .cast<num>();
+    final street = [?p['street'], ?p['housenumber']].join(' ');
+    final name = p['name'] as String?;
+    return Place(
+      name: name ?? street,
+      position: LatLng(at[1].toDouble(), at[0].toDouble()),
+      area: [
+        if (name != null) street,
+        ?p['city'],
+        ?p['country'],
+      ].where((a) => a != '' && a != name).join(', '),
+      kind: name == null ? PlaceKind.address : PlaceKind.poi,
+    );
+  }
+
   factory fromJson(Map<String, dynamic> json) => Place(
     name: json['name'] as String,
     position: LatLng(
@@ -61,6 +82,33 @@ class Place {
 
   /// IANA zone of the place; null means the zone of the device.
   final String? tz;
+
+  /// Whether every word of [text] is in the name or area. The last word may
+  /// still be half typed, unless it is a number: house 11 is not 117.
+  bool matches(String text) {
+    final own = _words('$name $area');
+    final asked = _words(text);
+    return asked.indexed.every(
+      (w) =>
+          own.contains(w.$2) ||
+          w.$1 == asked.length - 1 &&
+              !w.$2.startsWith(RegExp(r'\d')) &&
+              own.any((o) => o.startsWith(w.$2)),
+    );
+  }
+
+  static List<String> _words(String text) {
+    const accents = 'ąćęłńóśźżäöüáéíčěřšůýž';
+    const plain = 'acelnoszzaouaeicersuyz';
+    final folded = text.toLowerCase().split('').map((c) {
+      final i = accents.indexOf(c);
+      return i < 0 ? c : plain[i];
+    }).join();
+    return folded
+        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+        .where((w) => w.isNotEmpty)
+        .toList();
+  }
 
   Map<String, dynamic> toJson() => {
     'name': name,

@@ -41,6 +41,15 @@ class S {
   );
   String get noRoute => _t('No route found', 'Nie znaleziono trasy');
   String get noPlaces => _t('Nothing found', 'Brak wyników');
+  String get noExactPlace => _t(
+    'No exact match. OpenStreetMap lacks many companies, '
+        'but knows most addresses.',
+    'Brak dokładnego wyniku. W OpenStreetMap nie ma wielu firm, '
+        'ale jest większość adresów.',
+  );
+  String get findAddress =>
+      _t('Find its address on the web', 'Znajdź adres w internecie');
+  String get address => _t('address', 'adres');
   String get earlier => _t('Earlier', 'Wcześniejsze');
   String get later => _t('Later', 'Późniejsze');
   String get hint => _t(

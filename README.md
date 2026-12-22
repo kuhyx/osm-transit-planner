@@ -18,7 +18,11 @@ Flutter app for Android and the web, in English and Polish.
 Map: [OpenStreetMap](https://www.openstreetmap.org/copyright).
 Timetables, live times, routing and address search:
 [Transitous](https://transitous.org), a free community service
-([sources](https://transitous.org/sources/)).
+([sources](https://transitous.org/sources/)). Addresses it misses come from
+[Photon](https://photon.komoot.io), also on OpenStreetMap data.
+
+Many companies are not on OpenStreetMap. The app then says so and offers a web
+search for the address.
 
 Transitous is for open-source, non-commercial apps and asks for at most 720
 trip plans a day. The OpenStreetMap tile server is for light use too. Before

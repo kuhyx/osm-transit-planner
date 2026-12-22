@@ -1,0 +1,311 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 592872947,
+    "osm_key": "building",
+    "osm_value": "office",
+    "type": "house",
+    "housenumber": "2",
+    "street": "Juliana Konstantego Ordona",
+    "locality": "Odolany",
+    "district": "Wola",
+    "city": "Warszawa",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "01-237",
+    "countrycode": "PL",
+    "extent": [
+     20.9547649,
+     52.2205245,
+     20.954934,
+     52.220429
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     20.9548491,
+     52.2204773
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 1064514890,
+    "osm_key": "building",
+    "osm_value": "detached",
+    "type": "house",
+    "housenumber": "2",
+    "street": "Lecha Ordona",
+    "locality": "Świdry Małe",
+    "district": "Świdry Małe",
+    "city": "Józefów",
+    "county": "powiat otwocki",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "05-420",
+    "countrycode": "PL",
+    "extent": [
+     21.2085438,
+     52.13172,
+     21.2088423,
+     52.1315081
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     21.208685,
+     52.1316098
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 565514883,
+    "osm_key": "building",
+    "osm_value": "house",
+    "type": "house",
+    "housenumber": "2",
+    "street": "Juliana Ordona",
+    "city": "Karczew",
+    "county": "powiat otwocki",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "05-480",
+    "countrycode": "PL",
+    "extent": [
+     21.239398,
+     52.0812936,
+     21.2395736,
+     52.08119
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     21.2394857,
+     52.0812419
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 1200156694,
+    "osm_key": "highway",
+    "osm_value": "residential",
+    "type": "street",
+    "name": "Juliana Konstantego Ordona",
+    "locality": "Odolany",
+    "district": "Wola",
+    "city": "Warszawa",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "01-246",
+    "countrycode": "PL",
+    "extent": [
+     20.9549113,
+     52.2208524,
+     20.9549769,
+     52.2207703
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     20.9549368,
+     52.2208054
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 460021042,
+    "osm_key": "highway",
+    "osm_value": "tertiary",
+    "type": "street",
+    "name": "Juliana Konstantego Ordona",
+    "locality": "Odolany",
+    "district": "Wola",
+    "city": "Warszawa",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "01-239",
+    "countrycode": "PL",
+    "extent": [
+     20.9515259,
+     52.2276814,
+     20.9515541,
+     52.2274546
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     20.9515371,
+     52.2275677
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 11177527123,
+    "osm_key": "leisure",
+    "osm_value": "fitness_centre",
+    "type": "house",
+    "housenumber": "1",
+    "name": "Just Gym",
+    "street": "Józefa Piusa Dziekońskiego",
+    "locality": "Dolny Mokotów",
+    "district": "Mokotów",
+    "city": "Warszawa",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "00-728",
+    "countrycode": "PL"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     21.047529,
+     52.1950351
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "R",
+    "osm_id": 11487723,
+    "osm_key": "building",
+    "osm_value": "office",
+    "type": "house",
+    "housenumber": "1",
+    "street": "Józefa Piusa Dziekońskiego",
+    "locality": "Dolny Mokotów",
+    "district": "Mokotów",
+    "city": "Warszawa",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "00-728",
+    "countrycode": "PL",
+    "extent": [
+     21.0472168,
+     52.1950796,
+     21.0486099,
+     52.1942593
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     21.0474959,
+     52.1946583
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "N",
+    "osm_id": 12350777448,
+    "osm_key": "amenity",
+    "osm_value": "restaurant",
+    "type": "house",
+    "housenumber": "1",
+    "name": "Niu One",
+    "street": "Józefa Piusa Dziekońskiego",
+    "locality": "Dolny Mokotów",
+    "district": "Mokotów",
+    "city": "Warszawa",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "00-728",
+    "countrycode": "PL"
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     21.0477,
+     52.1945212
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 965762184,
+    "osm_key": "highway",
+    "osm_value": "residential",
+    "type": "street",
+    "name": "Józefa Piusa Dziekońskiego",
+    "locality": "Dolny Mokotów",
+    "district": "Mokotów",
+    "city": "Warszawa",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "00-728",
+    "countrycode": "PL",
+    "extent": [
+     21.0470627,
+     52.1954598,
+     21.0470698,
+     52.1953765
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     21.0470663,
+     52.1954182
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_type": "W",
+    "osm_id": 701975283,
+    "osm_key": "highway",
+    "osm_value": "residential",
+    "type": "street",
+    "name": "Józefa Piusa Dziekońskiego",
+    "locality": "Dolny Mokotów",
+    "district": "Mokotów",
+    "city": "Warszawa",
+    "state": "województwo mazowieckie",
+    "country": "Polska",
+    "postcode": "02-941",
+    "countrycode": "PL",
+    "extent": [
+     21.0452508,
+     52.1948684,
+     21.0469297,
+     52.1937041
+    ]
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     21.0462234,
+     52.194121
+    ]
+   }
+  }
+ ]
+}

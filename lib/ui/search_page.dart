@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Finds a place by text; pops with the chosen [Place].
 class SearchPage extends StatefulWidget {
@@ -33,8 +35,32 @@ class _SearchPageState extends State<SearchPage> {
   String _text = '';
   List<Place>? _found;
   bool _failed = false;
+  LatLng? _here;
+  int _searches = 0;
 
   PlaceStore get _store => widget.planner.store;
+
+  /// Where to look first: the trip's other end, here, home, the last place.
+  LatLng? get _near =>
+      (widget.planner.from ?? widget.planner.to)?.position ??
+      _here ??
+      (_store.favourite(Favourite.home) ?? _store.recent.firstOrNull)?.position;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.planner.from == null && widget.planner.to == null) {
+      unawaited(_locate());
+    }
+  }
+
+  Future<void> _locate() async {
+    final here = await widget.planner.locate();
+    if (!mounted || here == null) return;
+    _here = here;
+    // A pending timer searches by itself.
+    if (_text.isNotEmpty && !(_timer?.isActive ?? false)) await _search();
+  }
 
   @override
   void dispose() {
@@ -54,18 +80,19 @@ class _SearchPageState extends State<SearchPage> {
 
   Future<void> _search() async {
     final text = _text;
+    final id = ++_searches;
     final language = S.of(context).language;
     List<Place>? found;
     try {
       found = await widget.planner.api.search(
         text,
         language: language,
-        near: (widget.planner.from ?? widget.planner.to)?.position,
+        near: _near,
       );
     } on ApiException {
       found = null;
     }
-    if (!mounted || text != _text) return;
+    if (!mounted || id != _searches || text != _text) return;
     setState(() {
       _found = found;
       _failed = found == null;
@@ -148,6 +175,18 @@ class _SearchPageState extends State<SearchPage> {
     onTap: () => unawaited(_choose(place)),
   );
 
+  Widget _notOnMap(S s) => ListTile(
+    leading: const Icon(Icons.travel_explore),
+    title: Text(s.findAddress),
+    subtitle: Text(s.noExactPlace),
+    onTap: () => unawaited(
+      launchUrl(
+        Uri.https('duckduckgo.com', '/', {'q': '$_text ${s.address}'}),
+        mode: LaunchMode.externalApplication,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -177,6 +216,7 @@ class _SearchPageState extends State<SearchPage> {
             )
           else if (found != null) ...[
             if (found.isEmpty) ListTile(title: Text(s.noPlaces)),
+            if (!found.any((p) => p.matches(_text))) _notOnMap(s),
             ...found.map(_placeTile),
           ] else ...[
             ListTile(

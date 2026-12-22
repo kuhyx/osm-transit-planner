@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
+import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 
@@ -43,6 +44,8 @@ class Transitous {
   new(this._http, {this.sendUserAgent = true});
 
   static const _timeout = Duration(seconds: 40);
+  static const _photonTimeout = Duration(seconds: 5);
+  static const _samePlaceKm = 0.1;
 
   final http.Client _http;
 
@@ -92,6 +95,7 @@ class Transitous {
     };
   }
 
+  /// Places called [text], those [near] first where names are alike.
   Future<List<Place>> search(
     String text, {
     required String language,
@@ -100,16 +104,71 @@ class Transitous {
     final json = await _get('v1/geocode', {
       'text': text,
       'language': language,
-      if (near != null) ...{'place': _coordinates(near), 'placeBias': '2'},
+      // Weak enough to still find a city far away by its name.
+      if (near != null) ...{'place': _coordinates(near), 'placeBias': '5'},
     });
     // Large stations come back once per platform; one row each is enough.
     final seen = <String>{};
-    return [
+    final found = [
       for (final match in json! as List<dynamic>)
         if (Place.fromGeocode(match as Map<String, dynamic>) case final place
             when seen.add('${place.name}|${place.area}|${place.kind}'))
           place,
     ];
+    final hasNumber = text.contains(RegExp(r'\d'));
+    if (hasNumber || !found.any((p) => p.matches(text))) {
+      for (final place in await _photon(text, language, near)) {
+        final known = found.any(
+          (p) =>
+              p.name == place.name &&
+              distanceKm(p.position, place.position) < _samePlaceKm,
+        );
+        if (!known) found.add(place);
+      }
+    }
+    final exact = found.where((p) => p.matches(text)).toList();
+    final addresses = [
+      if (hasNumber) ...exact.where((p) => p.kind == PlaceKind.address),
+    ];
+    if (near != null) {
+      addresses.sort(
+        (a, b) => distanceKm(
+          near,
+          a.position,
+        ).compareTo(distanceKm(near, b.position)),
+      );
+    }
+    return {...addresses, ...exact, ...found}.toList();
+  }
+
+  /// Knows addresses Transitous misses. Only an extra, so it never fails.
+  Future<List<Place>> _photon(
+    String text,
+    String language,
+    LatLng? near,
+  ) async {
+    try {
+      final json = await _fetch(
+        Uri.https('photon.komoot.io', '/api', {
+          'q': text,
+          'limit': '10',
+          // It has no Polish; the default is each place's local name.
+          'lang': language == 'pl' ? 'default' : language,
+          if (near != null) ...{
+            'lat': '${near.latitude}',
+            'lon': '${near.longitude}',
+          },
+        }),
+        _photonTimeout,
+      );
+      return ((json! as Map<String, dynamic>)['features'] as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .map(Place.fromPhoton)
+          .where((p) => p.name.isNotEmpty)
+          .toList();
+    } on ApiException {
+      return const [];
+    }
   }
 
   Future<Place?> reverse(LatLng position, {required String language}) async {
@@ -145,12 +204,14 @@ class Transitous {
 
   static String _coordinates(LatLng p) => '${p.latitude},${p.longitude}';
 
-  Future<Object?> _get(String path, Map<String, String> query) async {
-    final uri = Uri.https('api.transitous.org', '/api/$path', query);
+  Future<Object?> _get(String path, Map<String, String> query) =>
+      _fetch(Uri.https('api.transitous.org', '/api/$path', query), _timeout);
+
+  Future<Object?> _fetch(Uri uri, Duration timeout) async {
     try {
       final response = await _http
           .get(uri, headers: {if (sendUserAgent) 'User-Agent': appUserAgent})
-          .timeout(_timeout);
+          .timeout(timeout);
       if (response.statusCode != 200) {
         throw ApiException('HTTP ${response.statusCode}');
       }

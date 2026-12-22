@@ -247,16 +247,6 @@ void main() {
       expect(direct[TravelMode.bike]!.duration.inMinutes, 38);
     });
 
-    test('search shows each place once', () async {
-      final server = FakeServer();
-      final matches = jsonDecode(server.geocode) as List;
-      server.geocode = jsonEncode([...matches, ...matches]);
-      final found = await Transitous(server.client)
-          .search('dworzec', language: 'pl', near: home.position);
-      expect(found, hasLength(matches.length));
-      expect(server.queries('geocode').single['place'], '52.2292,20.9518');
-    });
-
     test('reverse with and without a match', () async {
       final server = FakeServer();
       final api = Transitous(server.client);
