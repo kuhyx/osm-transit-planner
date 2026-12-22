@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -9,6 +10,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/companies.dart';
 import 'package:osm_transit_planner/core/locator.dart';
+import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
@@ -139,13 +141,14 @@ Future<Planner> fakePlanner(
   LatLng? here,
   Tracker? track,
   Map<String, Object> saved = const {},
+  TripSource? source,
 }) async {
   loadZones();
   SharedPreferences.setMockInitialValues(saved);
   final prefs = await SharedPreferences.getInstance();
   final api = Transitous(server.client);
   return Planner(
-    api: api,
+    api: source ?? api,
     companies: Companies(server.client, api),
     store: PlaceStore(prefs),
     saved: SavedPlaces(prefs),
@@ -167,6 +170,8 @@ Future<void> pumpApp(
   Planner planner, {
   Size size = phone,
   Locale locale = const Locale('en'),
+  Downloads? downloads,
+  http.Client? tiles,
 }) async {
   tester.view
     ..physicalSize = size
@@ -177,7 +182,8 @@ Future<void> pumpApp(
   await tester.pumpWidget(
     TransitApp(
       planner: planner,
-      tileClient: MockClient((_) async => http.Response('', 404)),
+      downloads: downloads,
+      tileClient: tiles ?? MockClient((_) async => http.Response('', 404)),
     ),
   );
   await tester.pumpAndSettle();
@@ -214,11 +220,15 @@ Future<Planner> planned(
 class FakeLauncher extends UrlLauncherPlatform {
   final opened = <String>[];
 
+  /// Like Android when every browser is missing or hidden.
+  bool noBrowser = false;
+
   @override
   LinkDelegate? get linkDelegate => null;
 
   @override
   Future<bool> launchUrl(String url, LaunchOptions options) async {
+    if (noBrowser) throw PlatformException(code: 'ACTIVITY_NOT_FOUND');
     opened.add(url);
     return true;
   }

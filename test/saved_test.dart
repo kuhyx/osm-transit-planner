@@ -258,6 +258,19 @@ a"b,,$_palace'''),
       await tap(tester, find.byTooltip('Saved places'));
       await tap(tester, find.text('Open Takeout'));
       expect(launcher.opened.single, startsWith('https://takeout.google.com'));
+      expect(find.byType(SnackBar), findsNothing);
+      launcher.noBrowser = true;
+      await tap(tester, find.text('Open Takeout'));
+      expect(
+        find.text(
+          'No browser on this device can open takeout.google.com. '
+          'Use a computer.',
+        ),
+        findsOneWidget,
+      );
+      ScaffoldMessenger.of(tester.element(find.byType(AppBar)))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
       await tap(tester, find.text('Choose file'));
       expect(find.byType(SnackBar), findsNothing);
       // The first byte of the flags says that a password is needed.

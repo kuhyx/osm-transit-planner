@@ -10,13 +10,7 @@ import pathlib
 import sys
 
 KEEP = set(
-    """itineraries direct legs from to legGeometry points precision length
-    intermediateStops name stopId lat lon tz track scheduledTrack arrival
-    departure scheduledArrival scheduledDeparture startTime endTime
-    scheduledStartTime scheduledEndTime duration transfers distance mode
-    realTime cancelled headsign agencyName displayName routeId routeColor
-    routeTextColor routeShortName routeLongName alerts headerText
-    previousPageCursor nextPageCursor stopTimes place""".split()
+    ["itineraries", "direct", "legs", "from", "to", "legGeometry", "points", "precision", "length", "intermediateStops", "name", "stopId", "lat", "lon", "tz", "track", "scheduledTrack", "arrival", "departure", "scheduledArrival", "scheduledDeparture", "startTime", "endTime", "scheduledStartTime", "scheduledEndTime", "duration", "transfers", "distance", "mode", "realTime", "cancelled", "headsign", "agencyName", "displayName", "routeId", "routeColor", "routeTextColor", "routeShortName", "routeLongName", "alerts", "headerText", "previousPageCursor", "nextPageCursor", "stopTimes", "place"]
 )
 MAX_POINTS = 60
 

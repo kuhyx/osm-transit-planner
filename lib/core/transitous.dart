@@ -6,41 +6,17 @@ import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/core/trip_source.dart';
+
+export 'package:osm_transit_planner/core/trip_source.dart';
 
 /// Sent with every request: Transitous and OSM both ask apps to say who they
 /// are and how to reach the author.
 const appUserAgent = 'osm-transit-planner/0.1.0 (+https://github.com/kuhyx)';
 
-class ApiException implements Exception {
-  const new(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
-
-class PlanQuery {
-  const new({
-    required this.from,
-    required this.to,
-    required this.time,
-    this.arriveBy = false,
-    this.vehicles = const {...Vehicle.values},
-    this.wheelchair = false,
-  });
-
-  final LatLng from;
-  final LatLng to;
-  final DateTime time;
-  final bool arriveBy;
-  final Set<Vehicle> vehicles;
-  final bool wheelchair;
-}
-
 /// Client of the Transitous API (MOTIS): timetables, live times, geocoding and
 /// street routing, all built on OSM and open timetable data.
-class Transitous {
+class Transitous implements TripSource {
   new(this._http, {this.sendUserAgent = true});
 
   static const _timeout = Duration(seconds: 40);
@@ -52,6 +28,7 @@ class Transitous {
   /// Off in browsers, which identify the app by `Referer`.
   final bool sendUserAgent;
 
+  @override
   Future<PlanPage> plan(PlanQuery query, {String? cursor}) async {
     final all = query.vehicles.length == Vehicle.values.length;
     final json = await _get('v5/plan', {
@@ -68,7 +45,7 @@ class Transitous {
     return PlanPage.fromJson(json! as Map<String, dynamic>);
   }
 
-  /// Door-to-door trips without public transport, for the [modes] asked for.
+  @override
   Future<Map<TravelMode, Itinerary>> direct(
     LatLng from,
     LatLng to,
@@ -95,7 +72,7 @@ class Transitous {
     };
   }
 
-  /// Places called [text], those [near] first where names are alike.
+  @override
   Future<List<Place>> search(
     String text, {
     required String language,
@@ -171,6 +148,7 @@ class Transitous {
     }
   }
 
+  @override
   Future<Place?> reverse(LatLng position, {required String language}) async {
     final json = await _get('v1/reverse-geocode', {
       'place': _coordinates(position),
@@ -180,15 +158,14 @@ class Transitous {
     return matches.isEmpty ? null : Place.fromGeocode(matches.first);
   }
 
-  Future<List<Departure>> departures(
-    String stopId,
-    DateTime time, {
-    int count = 40,
-  }) async {
+  @override
+  Future<List<Departure>> departures(StopCall stop, DateTime time) async {
+    final id = stop.stopId;
+    if (id == null) throw const ApiException('not a stop of Transitous');
     final json = await _get('v5/stoptimes', {
-      'stopId': stopId,
+      'stopId': id,
       'time': _instant(time),
-      'n': '$count',
+      'n': '40',
     });
     return ((json! as Map<String, dynamic>)['stopTimes'] as List<dynamic>)
         .cast<Map<String, dynamic>>()

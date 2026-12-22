@@ -1,0 +1,41 @@
+# Cuts the map, the addresses and the places for offline use every week.
+name: map
+
+on:
+  schedule:
+    - cron: "41 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-map
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GOBIN: /usr/local/bin
+    steps:
+      - uses: actions/checkout@v4
+      - run: go install github.com/protomaps/go-pmtiles@v1.31.2
+      - name: Cut the map out of the newest world map
+        run: |
+          for days in 0 1 2 3; do
+            url="https://build.protomaps.com/$(date -u -d "-$days days" +%Y%m%d).pmtiles"
+            curl -fsI "$url" >/dev/null || continue
+            go-pmtiles extract "$url" warsaw.pmtiles --bbox=20.70,52.00,21.40,52.45 --maxzoom=15
+            exit
+          done
+          exit 1
+      - run: python3 scripts/offline/publish.py map warsaw.pmtiles
+      - name: Pack the addresses and places
+        run: |
+          curl -fsSL --retry 5 -o region.osm.pbf https://download.geofabrik.de/europe/poland/mazowieckie-latest.osm.pbf
+          python3 -m venv venv
+          venv/bin/pip install --quiet osmium==4.4.0
+          venv/bin/python scripts/offline/build_places.py places.bin.gz region.osm.pbf
+      - run: python3 scripts/offline/publish.py places places.bin.gz

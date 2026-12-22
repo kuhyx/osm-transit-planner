@@ -6,7 +6,7 @@ import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/takeout.dart';
-import 'package:osm_transit_planner/core/transitous.dart';
+import 'package:osm_transit_planner/core/trip_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The user's lists of places from Google Maps, kept on the device only.
@@ -89,7 +89,7 @@ class SavedPlaces extends ChangeNotifier {
   Future<SavedPlace> settle(
     SavedList list,
     SavedPlace place,
-    Transitous api, {
+    TripSource api, {
     required String language,
   }) async {
     if (place.exact || place.name.isEmpty) return place;

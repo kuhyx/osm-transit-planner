@@ -29,3 +29,12 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Data is Transitous (`lib/core/transitous.dart`). Its policy: open source,
   non-commercial, at most 720 plans a day, contact in the User-Agent, link to
   sources. Never poll it or call it from tests; tests replay `test/fixtures`.
+- Offline (`lib/core/offline`, Android only; hidden on the web): `scripts/offline`
+  packs the files, `.github/workflows/{timetable,map}.yml` run it and `publish.py`
+  uploads to the release `offline-1`. A format change needs a new tag, in
+  `publish.py` and `downloads.dart`: installed apps keep reading the old one.
+- `FailoverSource` asks Transitous first and the files only when that fails or
+  is slow. Files are read anew on an isolate for each answer, so widget tests
+  that touch them need `tester.runAsync`.
+- After a change of a packer run `scripts/offline/make_fixtures.py` (needs
+  `osmium`); the tests read what the real packers wrote.

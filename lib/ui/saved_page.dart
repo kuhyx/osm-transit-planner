@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/ui/links.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// The lists from Google Maps: import, show or hide, choose an emoji.
 class SavedPage extends StatefulWidget {
@@ -118,10 +118,7 @@ class _SavedPageState extends State<SavedPage> {
                         icon: const Icon(Icons.open_in_new),
                         label: Text(s.openTakeout),
                         onPressed: () => unawaited(
-                          launchUrl(
-                            Uri.https('takeout.google.com'),
-                            mode: LaunchMode.externalApplication,
-                          ),
+                          openPage(context, Uri.https('takeout.google.com')),
                         ),
                       ),
                       FilledButton.icon(

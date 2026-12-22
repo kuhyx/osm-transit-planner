@@ -66,12 +66,18 @@ class S {
   String get importSteps => _t(
     '1. Open Google Takeout and deselect all. Then select "Saved" and '
         '"Maps (your places)".\n'
-        '2. Create the export and download the ZIP file.\n'
+        '2. Create the export and download the ZIP file. This works on a '
+        'computer too: then copy the file to this device.\n'
         '3. Come back here and choose that file.',
     '1. Otwórz Google Takeout i odznacz wszystko. Potem zaznacz „Zapisane” '
         'i „Mapy (Twoje miejsca)”.\n'
-        '2. Utwórz eksport i pobierz plik ZIP.\n'
+        '2. Utwórz eksport i pobierz plik ZIP. Możesz to zrobić też na '
+        'komputerze: potem skopiuj plik na to urządzenie.\n'
         '3. Wróć tutaj i wybierz ten plik.',
+  );
+  String noBrowser(String site) => _t(
+    'No browser on this device can open $site. Use a computer.',
+    'Żadna przeglądarka na tym urządzeniu nie otworzy $site. Użyj komputera.',
   );
   String get openTakeout => _t('Open Takeout', 'Otwórz Takeout');
   String get chooseFile => _t('Choose file', 'Wybierz plik');
@@ -81,6 +87,42 @@ class S {
   String placeCount(int count) => _t('Places: $count', 'Miejsca: $count');
   String get emojiHint => _t('Emoji on the map', 'Emoji na mapie');
   String get delete => _t('Delete', 'Usuń');
+
+  String get offlineTitle =>
+      _t('Maps and timetables offline', 'Mapa i rozkłady offline');
+  String get offlineAbout => _t(
+    'Warsaw and its surroundings on this device: the map, addresses, and '
+        'trips by bus, tram, metro and train. The app uses them by itself '
+        'when there is no internet.',
+    'Warszawa i okolice na tym urządzeniu: mapa, adresy oraz podróże '
+        'autobusem, tramwajem, metrem i pociągiem. Aplikacja sama z nich '
+        'korzysta, gdy nie ma internetu.',
+  );
+  String get offlineSources => _t(
+    'Sources: OpenStreetMap, Protomaps, ZTM Warszawa, WKD and PKP PLK '
+        '(mkuran.pl)',
+    'Źródła: OpenStreetMap, Protomaps, ZTM Warszawa, WKD i PKP PLK '
+        '(mkuran.pl)',
+  );
+  String download(int bytes) =>
+      _t('Download (${size(bytes)})', 'Pobierz (${size(bytes)})');
+  String update(int bytes) =>
+      _t('Update (${size(bytes)})', 'Aktualizuj (${size(bytes)})');
+  String progress(int done, int all) =>
+      _t('${size(done)} of ${size(all)}', '${size(done)} z ${size(all)}');
+  String validUntil(DateTime day) => _t(
+    'Timetables valid until ${this.day(day)}',
+    'Rozkłady ważne do: ${this.day(day)}',
+  );
+  String onDevice(int bytes) =>
+      _t('On this device: ${size(bytes)}', 'Na tym urządzeniu: ${size(bytes)}');
+  String get offlineTrips => _t(
+    'No connection: planned times, estimated walks',
+    'Brak połączenia: godziny z rozkładu, szacowane dojścia',
+  );
+  String get cancel => _t('Cancel', 'Anuluj');
+
+  String size(int bytes) => '${(bytes / 1e6).ceil()} MB';
 
   String get back => _t('Back', 'Wstecz');
   String get close => _t('Close', 'Zamknij');

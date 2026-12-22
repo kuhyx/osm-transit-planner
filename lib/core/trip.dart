@@ -293,7 +293,12 @@ class Departure {
 }
 
 class PlanPage {
-  const new({required this.trips, this.earlier, this.later});
+  const new({
+    required this.trips,
+    this.earlier,
+    this.later,
+    this.offline = false,
+  });
 
   factory fromJson(Map<String, dynamic> json) => PlanPage(
     trips: _maps(json['itineraries']).map(Itinerary.fromJson).toList(),
@@ -304,6 +309,9 @@ class PlanPage {
   final List<Itinerary> trips;
   final String? earlier;
   final String? later;
+
+  /// Made from downloaded timetables: planned times and estimated walks.
+  final bool offline;
 }
 
 /// How the result cards are ordered.

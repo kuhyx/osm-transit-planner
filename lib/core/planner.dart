@@ -8,8 +8,8 @@ import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
-import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/core/trip_source.dart';
 
 /// The state of the trip being planned.
 class Planner extends ChangeNotifier {
@@ -28,7 +28,7 @@ class Planner extends ChangeNotifier {
   static const _maxBikeKm = 150;
   static const _maxCarKm = 1500;
 
-  final Transitous api;
+  final TripSource api;
   final Companies companies;
   final PlaceStore store;
   final SavedPlaces saved;
@@ -55,6 +55,9 @@ class Planner extends ChangeNotifier {
 
   bool loading = false;
   bool failed = false;
+
+  /// The trips come from downloaded timetables.
+  bool offline = false;
   Map<TravelMode, Itinerary> direct = {};
 
   /// The option drawn on the map, and whether its details are open.
@@ -228,6 +231,7 @@ class Planner extends ChangeNotifier {
       final page = await api.plan(_query);
       if (_stale(id)) return;
       _trips = page.trips;
+      offline = page.offline;
       _earlier = page.earlier;
       _later = page.later;
       selected = options.firstOrNull;

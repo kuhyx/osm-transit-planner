@@ -10,14 +10,12 @@ Future<void> showDepartureBoard(
   Planner planner,
   Leg leg,
 ) async {
-  final stopId = leg.from.stopId;
-  if (stopId == null) return;
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (_) => _Board(
       name: leg.from.name,
-      departures: planner.api.departures(stopId, leg.start),
+      departures: planner.api.departures(leg.from, leg.start),
     ),
   );
 }

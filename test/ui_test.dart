@@ -260,7 +260,7 @@ void main() {
       expect(find.textContaining('Could not load'), findsOneWidget);
       await tap(tester, find.byTooltip('Close'));
       await tap(tester, find.text('Krakow, MDA Bus Station'));
-      expect(find.text('Departures'), findsNothing);
+      expect(find.textContaining('Could not load'), findsOneWidget);
     });
 
     testWidgets('departure board', (tester) async {

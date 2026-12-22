@@ -45,6 +45,9 @@ Itinerary trip({
   );
 }
 
+StopCall _stop(String? id) =>
+    StopCall(name: '', position: home.position, stopId: id);
+
 void main() {
   setUpAll(loadZones);
 
@@ -258,7 +261,7 @@ void main() {
 
     test('every failure is an ApiException', () async {
       Future<void> check(MockClient client, String message) => expectLater(
-        Transitous(client).departures('x', fixedNow),
+        Transitous(client).departures(_stop('x'), fixedNow),
         throwsA(
           isA<ApiException>().having((e) => '$e', 'text', contains(message)),
         ),
@@ -349,7 +352,7 @@ void main() {
       PlanQuery(from: home.position, to: work.position, time: time),
     );
     await api.direct(home.position, work.position, [TravelMode.walk], time);
-    await api.departures('stop', time);
+    await api.departures(_stop('stop'), time);
     expect(server.requests.map((r) => r.queryParameters['time']).toSet(), {
       '2026-12-22T19:48:35Z',
     });

@@ -19,6 +19,10 @@ Flutter app for Android and the web, in English and Polish.
   directly, so export them once with
   [Google Takeout](https://takeout.google.com) and open the ZIP in the app
   (bookmark button). They stay on your device.
+- Maps and timetables offline (Android): download Warsaw and its surroundings
+  (about 100 MB) once with the download button. Without internet the app then
+  uses them by itself: map, address search, trips and departures, at the planned
+  times and with estimated walks.
 
 ## Data
 
@@ -38,6 +42,13 @@ Transitous is for open-source, non-commercial apps and asks for at most 720
 trip plans a day. The OpenStreetMap tile server is for light use too. Before
 many people use this app, move it to your own servers.
 
+The files for offline use are in the release
+[`offline-1`](https://github.com/kuhyx/osm-transit-planner/releases/tag/offline-1):
+the map is cut from [Protomaps](https://protomaps.com), addresses come from
+[Geofabrik](https://download.geofabrik.de), timetables of ZTM Warszawa, WKD and
+PKP PLK from [mkuran.pl](https://mkuran.pl/gtfs/). GitHub Actions packs new
+timetables every night, and a new map and addresses every Monday.
+
 Ticket prices and crowding are not shown: the open data does not have them.
 
 ## Development
@@ -47,6 +58,10 @@ Needs [fvm](https://fvm.app); the Flutter version is in `.fvmrc`.
     ./run.sh                    # open in Chrome
     scripts/check_coverage.sh   # all tests; fails below 100 % line coverage
     fvm flutter analyze
+
+`scripts/offline` packs and publishes the files for offline use;
+`make_fixtures.py` there makes the tiny city of the offline tests (needs
+`pip install osmium`).
 
 `scripts/trim_fixture.py` shrinks newly recorded server answers in
 `test/fixtures`.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Over 25 MB Android backs up nothing; the offline files can be downloaded again. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="offline-1/"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="offline-1/"/>
+    </device-transfer>
+</data-extraction-rules>

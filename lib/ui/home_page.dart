@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
@@ -10,6 +11,7 @@ import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/map_view.dart';
+import 'package:osm_transit_planner/ui/offline_page.dart';
 import 'package:osm_transit_planner/ui/results_panel.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 import 'package:osm_transit_planner/ui/saved_page.dart';
@@ -19,9 +21,15 @@ import 'package:osm_transit_planner/ui/trip_details.dart';
 /// The map with the search card and the results: side by side on a wide
 /// window, stacked with a draggable sheet on a phone.
 class HomePage extends StatefulWidget {
-  const new({required this.planner, this.tileClient, super.key});
+  const new({
+    required this.planner,
+    this.downloads,
+    this.tileClient,
+    super.key,
+  });
 
   final Planner planner;
+  final Downloads? downloads;
   final http.Client? tileClient;
 
   @override
@@ -140,6 +148,12 @@ class _HomePageState extends State<HomePage> {
     MaterialPageRoute(builder: (_) => SavedPage(saved: _planner.saved)),
   );
 
+  Future<void> _showOffline() => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => OfflinePage(downloads: widget.downloads!),
+    ),
+  );
+
   Future<void> _holdMap(LatLng position) async {
     final s = S.of(context);
     final start = await _askDirection();
@@ -203,6 +217,8 @@ class _HomePageState extends State<HomePage> {
               onShowMe: _showMe,
               onSaved: _openSaved,
               onShowSaved: _showSaved,
+              downloads: widget.downloads,
+              onShowOffline: _showOffline,
             );
             final card = _SearchCard(planner: _planner, onPick: _pick);
             if (wide) {

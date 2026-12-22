@@ -47,6 +47,16 @@ class ResultsPanel extends StatelessWidget {
   List<Widget> _transit(BuildContext context, S s) {
     final options = planner.options;
     return [
+      if (planner.offline && planner.canPage)
+        ListTile(
+          leading: const Icon(Icons.cloud_off),
+          title: Text(s.offlineTrips),
+          trailing: IconButton(
+            tooltip: s.retry,
+            icon: const Icon(Icons.refresh),
+            onPressed: () => unawaited(planner.search()),
+          ),
+        ),
       if (planner.canPage && !planner.loading)
         TextButton.icon(
           onPressed: () => unawaited(planner.loadEarlier()),

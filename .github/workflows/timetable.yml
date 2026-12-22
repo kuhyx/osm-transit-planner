@@ -1,0 +1,34 @@
+# Packs new timetables for offline use every night.
+name: timetable
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the timetables
+        run: |
+          for feed in warsaw wkd polish_trains; do
+            curl -fsSL --retry 5 -o "$feed.zip" "https://mkuran.pl/gtfs/$feed.zip"
+          done
+      # The first feed sets the days that are kept.
+      - run: python3 scripts/offline/build_timetable.py timetable.bin.gz warsaw.zip wkd.zip polish_trains.zip
+      - run: python3 scripts/offline/publish.py timetable timetable.bin.gz
+      # GitHub stops schedules after 60 days without a commit, unless asked.
+      - if: always()
+        run: |
+          for flow in timetable map; do
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$flow.yml/enable"
+          done

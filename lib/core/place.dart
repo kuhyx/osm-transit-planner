@@ -102,31 +102,38 @@ class Place {
   int get hashCode => Object.hash(name, position);
 }
 
-extension WordMatch on String {
-  /// Whether every word of [text] is in this one. The last word may still be
-  /// half typed, unless it is a number: house 11 is not 117.
-  bool hasWords(String text) {
-    final own = _words(this);
-    final asked = _words(text);
-    return asked.indexed.every(
-      (w) =>
-          own.contains(w.$2) ||
-          w.$1 == asked.length - 1 &&
-              !w.$2.startsWith(RegExp(r'\d')) &&
-              own.any((o) => o.startsWith(w.$2)),
-    );
-  }
+const _accents = 'ąćęłńóśźżäöüáéíčěřšůýž';
+const _plain = 'acelnoszzaouaeicersuyz';
+final Map<int, int> _folds = {
+  for (var i = 0; i < _accents.length; i++)
+    _accents.codeUnitAt(i): _plain.codeUnitAt(i),
+};
+final _gaps = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
-  static List<String> _words(String text) {
-    const accents = 'ąćęłńóśźżäöüáéíčěřšůýž';
-    const plain = 'acelnoszzaouaeicersuyz';
-    final folded = text.toLowerCase().split('').map((c) {
-      final i = accents.indexOf(c);
-      return i < 0 ? c : plain[i];
-    }).join();
-    return folded
-        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
-        .where((w) => w.isNotEmpty)
-        .toList();
+extension WordMatch on String {
+  /// Whether every word of [text] is in this one.
+  bool hasWords(String text) => words.haveAll(text.words);
+
+  /// The words of this in lower case, without accents.
+  List<String> get words =>
+      String.fromCharCodes(toLowerCase().codeUnits.map((c) => _folds[c] ?? c))
+          .split(_gaps)
+          .where((w) => w.isNotEmpty)
+          .toList();
+}
+
+extension WordsMatch on List<String> {
+  /// Whether all words of [asked] are here. The last one may still be half
+  /// typed, unless it is a number: house 11 is not 117.
+  bool haveAll(List<String> asked) {
+    for (var i = 0; i < asked.length; i++) {
+      final word = asked[i];
+      if (contains(word)) continue;
+      final typing = i == asked.length - 1 && !word.startsWith(_digit);
+      if (!typing || !any((own) => own.startsWith(word))) return false;
+    }
+    return true;
   }
 }
+
+final _digit = RegExp(r'\d');

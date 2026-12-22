@@ -241,15 +241,14 @@ class _RideState extends State<_Ride> {
 
   /// The next vehicles of the same line in the same direction.
   Future<List<Departure>> _loadNext() async {
-    final stopId = _leg.from.stopId;
-    if (stopId == null) return const [];
     try {
-      final all = await widget.planner.api.departures(stopId, _leg.start);
+      final all = await widget.planner.api.departures(_leg.from, _leg.start);
       return all
           .where(
             (d) =>
                 d.time.isAfter(_leg.start) &&
                 d.line.routeId == _line.routeId &&
+                d.line.label == _line.label &&
                 d.line.headsign == _line.headsign &&
                 !d.cancelled,
           )

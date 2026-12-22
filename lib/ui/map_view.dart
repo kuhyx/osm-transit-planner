@@ -4,17 +4,21 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/retry.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/locator.dart';
+import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/ui/links.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
+import 'package:osm_transit_planner/ui/offline_map.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:osm_transit_planner/ui/tile_client.dart';
 
 /// OSM map with the chosen trip in its line colours and the others in grey.
 class MapView extends StatefulWidget {
@@ -25,11 +29,16 @@ class MapView extends StatefulWidget {
     required this.onShowMe,
     required this.onSaved,
     required this.onShowSaved,
+    this.downloads,
+    this.onShowOffline,
     this.tileClient,
     super.key,
   });
 
   final Planner planner;
+
+  /// Null where nothing can be downloaded: in a browser.
+  final Downloads? downloads;
 
   /// The part of the map hidden behind the search card and the sheet.
   final EdgeInsets padding;
@@ -37,6 +46,7 @@ class MapView extends StatefulWidget {
   final VoidCallback onShowMe;
   final void Function(SavedList list, SavedPlace place) onSaved;
   final VoidCallback onShowSaved;
+  final VoidCallback? onShowOffline;
   final http.Client? tileClient;
 
   @override
@@ -49,9 +59,13 @@ class _MapViewState extends State<MapView> {
   static const _maxGrey = 3;
 
   final _controller = MapController();
+  late final _client = TileClient(
+    widget.tileClient ?? RetryClient(http.Client()),
+  );
+  final _reload = StreamController<void>.broadcast();
   late final _tiles = NetworkTileProvider(
     headers: kIsWeb ? null : {'User-Agent': appUserAgent},
-    httpClient: widget.tileClient,
+    httpClient: _client,
     silenceExceptions: true,
     cachingProvider: widget.tileClient == null
         ? null
@@ -60,6 +74,15 @@ class _MapViewState extends State<MapView> {
   int _shownRevision = 0;
 
   Planner get _planner => widget.planner;
+
+  @override
+  void initState() {
+    super.initState();
+    _client.offline.addListener(() {
+      // Back online: ask again for the tiles that failed.
+      if (!_client.offline.value) _reload.add(null);
+    });
+  }
 
   @override
   void didUpdateWidget(MapView oldWidget) {
@@ -84,8 +107,25 @@ class _MapViewState extends State<MapView> {
   @override
   void dispose() {
     _controller.dispose();
+    unawaited(_reload.close());
+    _client.close();
     super.dispose();
   }
+
+  /// The downloaded map, below the tiles that did come from the network.
+  Widget _offlineMap(Downloads downloads) => ListenableBuilder(
+    listenable: Listenable.merge([_client.offline, downloads]),
+    builder: (context, _) {
+      final file = downloads.file(OfflinePart.map);
+      return file == null || !_client.offline.value
+          ? const SizedBox.shrink()
+          : OfflineMapLayer(
+              // A new file has to be opened anew.
+              key: ValueKey(downloads.installed[OfflinePart.map]!.date),
+              file: file,
+            );
+    },
+  );
 
   Marker _timeLabel(TripOption option, {required bool selected}) {
     final points = option.best.points;
@@ -176,9 +216,11 @@ class _MapViewState extends State<MapView> {
             ),
           ),
           children: [
+            if (widget.downloads case final downloads?) _offlineMap(downloads),
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               tileProvider: _tiles,
+              reset: _reload.stream,
             ),
             PolylineLayer(
               polylines: [
@@ -252,6 +294,13 @@ class _MapViewState extends State<MapView> {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (widget.downloads != null)
+                    FloatingActionButton.small(
+                      heroTag: null,
+                      tooltip: S.of(context).offlineTitle,
+                      onPressed: widget.onShowOffline,
+                      child: const Icon(Icons.download_for_offline_outlined),
+                    ),
                   FloatingActionButton.small(
                     heroTag: null,
                     tooltip: S.of(context).savedPlaces,
@@ -298,8 +347,8 @@ class _HereDot extends StatelessWidget {
 class _Credits extends StatelessWidget {
   const new();
 
-  Widget _link(String text, String url) => InkWell(
-    onTap: () => unawaited(launchUrl(Uri.parse(url))),
+  Widget _link(BuildContext context, String text, String url) => InkWell(
+    onTap: () => unawaited(openPage(context, Uri.parse(url))),
     child: Text(text, style: const TextStyle(fontSize: 11)),
   );
 
@@ -312,8 +361,13 @@ class _Credits extends StatelessWidget {
       child: Wrap(
         spacing: 8,
         children: [
-          _link('© OpenStreetMap', 'https://www.openstreetmap.org/copyright'),
           _link(
+            context,
+            '© OpenStreetMap',
+            'https://www.openstreetmap.org/copyright',
+          ),
+          _link(
+            context,
             '${S.of(context).timetables}: Transitous',
             'https://transitous.org/sources/',
           ),
