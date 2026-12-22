@@ -104,10 +104,7 @@ class _SearchPageState extends State<SearchPage> {
       _askingCompanies = askCompanies;
     });
     if (!askCompanies) return;
-    final companies = await widget.planner.companies.search(
-      text,
-      language: language,
-    );
+    final companies = await widget.planner.companies.search(text);
     if (!mounted || id != _searches || text != _text) return;
     setState(() {
       _found = [

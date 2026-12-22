@@ -16,7 +16,8 @@ class Planner extends ChangeNotifier {
     required this.api,
     required this.companies,
     required this.store,
-    required this.locate,
+    required this._locate,
+    this.track,
     this.now = DateTime.now,
   });
 
@@ -28,8 +29,15 @@ class Planner extends ChangeNotifier {
   final Transitous api;
   final Companies companies;
   final PlaceStore store;
-  final Locator locate;
+  final Locator _locate;
+
+  /// Follows the device while the app is on screen.
+  final Tracker? track;
   final DateTime Function() now;
+
+  /// Where the device is now; null until known.
+  Fix? here;
+  StreamSubscription<Fix>? _tracking;
 
   Place? from;
   Place? to;
@@ -145,6 +153,29 @@ class Planner extends ChangeNotifier {
     focusRevision++;
     notifyListeners();
   }
+
+  /// Starts following the device. The first position is where the map opens,
+  /// unless there is a trip to look at.
+  void startTracking({bool ask = false}) {
+    unawaited(_tracking?.cancel());
+    _tracking = track?.call(ask: ask).listen((fix) {
+      final first = here == null;
+      here = fix;
+      if (first && from == null && to == null) {
+        focusOn([fix.position]);
+      } else {
+        notifyListeners();
+      }
+    });
+  }
+
+  void stopTracking() {
+    unawaited(_tracking?.cancel());
+    _tracking = null;
+  }
+
+  Future<LatLng?> locate() async =>
+      (_tracking == null ? null : here?.position) ?? await _locate();
 
   /// The device position as a place, or null when it is not available.
   Future<Place?> myLocation(String name) async {
@@ -267,6 +298,7 @@ class Planner extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    stopTracking();
     super.dispose();
   }
 }

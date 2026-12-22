@@ -7,23 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/ui/map_view.dart';
-import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'fake.dart';
-
-class FakeLauncher extends UrlLauncherPlatform {
-  final opened = <String>[];
-
-  @override
-  LinkDelegate? get linkDelegate => null;
-
-  @override
-  Future<bool> launchUrl(String url, LaunchOptions options) async {
-    opened.add(url);
-    return true;
-  }
-}
 
 void main() {
   late FakeServer server;

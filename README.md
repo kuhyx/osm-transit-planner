@@ -12,6 +12,8 @@ Flutter app for Android and the web, in English and Polish.
 - Open a trip for every step: platforms, stops on the way, the next vehicles
   and the departure board of a stop.
 - Car, walking and cycling times next to public transport.
+- Your position on the map, with its accuracy and the way you are heading.
+- Add a trip to your calendar, with every step in the notes.
 
 ## Data
 

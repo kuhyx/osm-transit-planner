@@ -22,6 +22,7 @@ Future<void> main() async {
         companies: Companies(client, api, sendUserAgent: !kIsWeb),
         store: PlaceStore(await SharedPreferences.getInstance()),
         locate: locateDevice,
+        track: trackDevice,
       ),
     ),
   );

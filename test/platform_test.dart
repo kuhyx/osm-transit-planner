@@ -21,23 +21,38 @@ class FakeGeolocator extends GeolocatorPlatform {
   @override
   Future<LocationPermission> requestPermission() async => answer;
 
+  static Position at({double speed = 0}) => Position(
+    latitude: 52,
+    longitude: 21,
+    timestamp: DateTime.utc(2026),
+    accuracy: 12,
+    altitude: 0,
+    altitudeAccuracy: 0,
+    heading: 90,
+    headingAccuracy: 0,
+    speed: speed,
+    speedAccuracy: 0,
+  );
+
   @override
   Future<Position> getCurrentPosition({
     LocationSettings? locationSettings,
-  }) async => broken
-      ? throw const LocationServiceDisabledException()
-      : Position(
-          latitude: 52,
-          longitude: 21,
-          timestamp: DateTime.utc(2026),
-          accuracy: 1,
-          altitude: 0,
-          altitudeAccuracy: 0,
-          heading: 0,
-          headingAccuracy: 0,
-          speed: 0,
-          speedAccuracy: 0,
-        );
+  }) async => broken ? throw const LocationServiceDisabledException() : at();
+
+  @override
+  Stream<Position> getPositionStream({
+    LocationSettings? locationSettings,
+  }) async* {
+    yield at();
+    yield at(speed: 5);
+    throw const LocationServiceDisabledException();
+  }
+}
+
+class NoGeolocator extends GeolocatorPlatform {
+  @override
+  Future<LocationPermission> checkPermission() async =>
+      throw const PermissionDefinitionsNotFoundException('none');
 }
 
 void main() {
@@ -53,6 +68,20 @@ void main() {
       ..current = LocationPermission.always
       ..broken = true;
     expect(await locateDevice(), isNull);
+  });
+
+  test('the position is followed until it fails; asking is optional', () async {
+    final real = GeolocatorPlatform.instance;
+    addTearDown(() => GeolocatorPlatform.instance = real);
+    GeolocatorPlatform.instance = FakeGeolocator();
+    expect(await trackDevice(ask: false).toList(), isEmpty);
+    final fixes = await trackDevice(ask: true).toList();
+    expect(fixes.map((f) => f.position), everyElement(const LatLng(52, 21)));
+    expect(fixes.map((f) => f.accuracy), everyElement(12));
+    // Standing, the direction means nothing.
+    expect(fixes.map((f) => f.heading), [null, 90]);
+    GeolocatorPlatform.instance = NoGeolocator();
+    expect(await trackDevice(ask: true).toList(), isEmpty);
   });
 
   testWidgets('main starts the app', (tester) async {

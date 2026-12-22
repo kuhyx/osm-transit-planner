@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/companies.dart';
+import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
@@ -15,6 +16,8 @@ import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 import 'package:osm_transit_planner/ui/app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher_platform_interface/link.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 /// A recorded answer. Trips too big for one file sit in a folder of its name.
 String fixture(String name) {
@@ -133,6 +136,7 @@ final fixedNow = DateTime.utc(2026, 12, 23, 19, 25);
 Future<Planner> fakePlanner(
   FakeServer server, {
   LatLng? here,
+  Tracker? track,
   Map<String, Object> saved = const {},
 }) async {
   loadZones();
@@ -144,6 +148,7 @@ Future<Planner> fakePlanner(
     companies: Companies(server.client, api),
     store: PlaceStore(prefs),
     locate: () async => here,
+    track: track,
     now: () => fixedNow,
   );
 }
@@ -198,4 +203,17 @@ Future<Planner> planned(
   unawaited(planner.setTo(work));
   await tester.pumpAndSettle();
   return planner;
+}
+
+class FakeLauncher extends UrlLauncherPlatform {
+  final opened = <String>[];
+
+  @override
+  LinkDelegate? get linkDelegate => null;
+
+  @override
+  Future<bool> launchUrl(String url, LaunchOptions options) async {
+    opened.add(url);
+    return true;
+  }
 }

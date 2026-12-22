@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/calendar.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
@@ -37,6 +38,13 @@ class TripDetails extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: _asText(s, trip)));
     messenger.showSnackBar(SnackBar(content: Text(s.copied)));
+  }
+
+  Future<void> _addToCalendar(BuildContext context, S s, Itinerary trip) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final event = CalendarEvent.trip(s, trip, planner.from!, planner.to!);
+    if (await event.add()) return;
+    messenger.showSnackBar(SnackBar(content: Text(s.noCalendar)));
   }
 
   @override
@@ -111,6 +119,12 @@ class TripDetails extends StatelessWidget {
           icon: Icons.place,
           name: planner.to!.name,
           clock: s.clock(trip.end, planner.to!.tz, now: planner.now()),
+        ),
+        const Divider(),
+        ListTile(
+          leading: const Icon(Icons.event),
+          title: Text(s.addToCalendar),
+          onTap: () => unawaited(_addToCalendar(context, s, trip)),
         ),
       ],
     );

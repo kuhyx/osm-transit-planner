@@ -28,6 +28,32 @@ class S {
   String get refresh => _t('Refresh', 'Odśwież');
   String get copy => _t('Copy trip', 'Kopiuj trasę');
   String get copied => _t('Trip copied', 'Skopiowano trasę');
+  String get addToCalendar => _t('Add to calendar', 'Dodaj do kalendarza');
+  String get noCalendar =>
+      _t('No calendar app found', 'Nie znaleziono aplikacji kalendarza');
+  String tripTo(String place) => _t('Trip to $place', 'Podróż do: $place');
+  String arrival(String place, String clock) =>
+      _t('Arrive at $place at $clock', 'Przyjazd: $place o $clock');
+  String ride({
+    required String line,
+    required String? headsign,
+    required String from,
+    required String leaves,
+    required String to,
+    required String arrives,
+    required String details,
+  }) {
+    final towards = headsign == null
+        ? ''
+        : _t(' towards $headsign', ' w kierunku: $headsign');
+    return _t(
+      '$line$towards from $from at $leaves. '
+          'Get off at $to at $arrives ($details)',
+      '$line$towards z: $from o $leaves. '
+          'Wysiądź na przystanku: $to o $arrives ($details)',
+    );
+  }
+
   String get back => _t('Back', 'Wstecz');
   String get close => _t('Close', 'Zamknij');
   String get retry => _t('Try again', 'Spróbuj ponownie');

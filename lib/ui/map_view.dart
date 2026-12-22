@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
@@ -105,6 +107,28 @@ class _MapViewState extends State<MapView> {
     );
   }
 
+  Marker _hereMarker(Fix here) => Marker(
+    point: here.position,
+    width: 44,
+    height: 44,
+    child: IgnorePointer(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (here.heading case final heading?)
+            Transform.rotate(
+              angle: heading * math.pi / 180,
+              child: const Align(
+                alignment: Alignment.topCenter,
+                child: Icon(Icons.arrow_drop_up, size: 24, color: hereColor),
+              ),
+            ),
+          const _HereDot(),
+        ],
+      ),
+    ),
+  );
+
   Marker _dot(LatLng point, Color color) => Marker(
     point: point,
     width: 12,
@@ -120,6 +144,7 @@ class _MapViewState extends State<MapView> {
 
   @override
   Widget build(BuildContext context) {
+    final here = _planner.here;
     final trip = _planner.shown;
     final chosen = _planner.selected;
     final overview =
@@ -170,6 +195,17 @@ class _MapViewState extends State<MapView> {
                   ),
               ],
             ),
+            if (here != null)
+              CircleLayer(
+                circles: [
+                  CircleMarker(
+                    point: here.position,
+                    radius: here.accuracy,
+                    useRadiusInMeter: true,
+                    color: hereColor.withValues(alpha: 0.15),
+                  ),
+                ],
+              ),
             MarkerLayer(
               markers: [
                 for (final leg in trip?.rides ?? const <Leg>[])
@@ -192,6 +228,7 @@ class _MapViewState extends State<MapView> {
                   _timeLabel(option, selected: false),
                 if (overview && chosen != null)
                   _timeLabel(chosen, selected: true),
+                if (here != null) _hereMarker(here),
               ],
             ),
           ],
@@ -216,6 +253,26 @@ class _MapViewState extends State<MapView> {
       ],
     );
   }
+}
+
+/// The blue dot every map app uses for "you are here".
+class _HereDot extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: S.of(context).myLocation,
+    child: Container(
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        color: hereColor,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+      ),
+    ),
+  );
 }
 
 /// The credits OSM and Transitous require to be visible.

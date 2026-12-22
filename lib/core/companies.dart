@@ -36,7 +36,7 @@ class Companies {
   final _known = <String, Place?>{};
 
   /// Active companies called [text]. Only an extra, so it never fails.
-  Future<List<Place>> search(String text, {required String language}) async {
+  Future<List<Place>> search(String text) async {
     try {
       final result = await _call('search_companies', {
         'query': text,
@@ -48,7 +48,7 @@ class Companies {
           .where((c) => '${c['name']} ${c['city']}'.hasWords(text))
           .take(_most);
       final found = await Future.wait([
-        for (final item in items) _locate(item, language),
+        for (final item in items) _locate(item),
       ]);
       return found.nonNulls.toList();
     } on Exception {
@@ -56,7 +56,7 @@ class Companies {
     }
   }
 
-  Future<Place?> _locate(Map<String, dynamic> item, String language) async {
+  Future<Place?> _locate(Map<String, dynamic> item) async {
     final id = item['id'] as String;
     if (_known.containsKey(id)) return _known[id];
     final result = await _call('get_company', {
@@ -68,7 +68,8 @@ class Companies {
     final street = _street(address?['street'] as String? ?? '');
     final city = address?['city'] as String? ?? '';
     if (street == null) return _known[id] = null;
-    final matches = await _places.search('$street $city', language: language);
+    // In Polish, as the register: `Warsaw` would not match `WARSZAWA`.
+    final matches = await _places.search('$street $city', language: 'pl');
     // Registers and maps write first names differently; the surname, the
     // number and the town have to agree. No place is better than a wrong one.
     final key = '${street.split(' ').reversed.take(2).join(' ')} $city';

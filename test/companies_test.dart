@@ -10,10 +10,8 @@ import 'package:osm_transit_planner/core/transitous.dart';
 import 'fake.dart';
 
 void main() {
-  Future<List<Place>> search(http.Client client) => Companies(
-    client,
-    Transitous(client),
-  ).search('ai clearing', language: 'pl');
+  Future<List<Place>> search(http.Client client) =>
+      Companies(client, Transitous(client)).search('ai clearing');
 
   FakeServer withOffice(String? street) => FakeServer()
     ..geocode = '[]'
@@ -52,10 +50,12 @@ void main() {
   test('an office is looked up once', () async {
     final server = withOffice('UL. DZIEKOŃSKIEGO 1');
     final companies = Companies(server.client, Transitous(server.client));
-    await companies.search('ai clearing', language: 'pl');
-    await companies.search('ai clearing', language: 'pl');
+    await companies.search('ai clearing');
+    await companies.search('ai clearing');
     // Two searches and one profile.
     expect(server.queries('mcp'), hasLength(3));
+    // In English `Warsaw` would not match the `WARSZAWA` of the register.
+    expect(server.queries('geocode').single['language'], 'pl');
   });
 
   test('a failure costs nothing', () async {

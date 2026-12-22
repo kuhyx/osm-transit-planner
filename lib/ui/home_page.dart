@@ -32,7 +32,26 @@ class _HomePageState extends State<HomePage> {
 
   final GlobalKey<State<StatefulWidget>> _mapKey = GlobalKey();
 
+  late final AppLifecycleListener _visibility;
+
   Planner get _planner => widget.planner;
+
+  @override
+  void initState() {
+    super.initState();
+    _planner.startTracking(ask: true);
+    _visibility = AppLifecycleListener(
+      onHide: _planner.stopTracking,
+      onShow: _planner.startTracking,
+    );
+  }
+
+  @override
+  void dispose() {
+    _visibility.dispose();
+    _planner.stopTracking();
+    super.dispose();
+  }
 
   Future<void> _pick({required bool start}) async {
     final s = S.of(context);
