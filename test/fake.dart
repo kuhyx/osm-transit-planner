@@ -12,6 +12,7 @@ import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 import 'package:osm_transit_planner/ui/app.dart';
@@ -147,11 +148,16 @@ Future<Planner> fakePlanner(
     api: api,
     companies: Companies(server.client, api),
     store: PlaceStore(prefs),
+    saved: SavedPlaces(prefs),
     locate: () async => here,
     track: track,
     now: () => fixedNow,
   );
 }
+
+/// What the app would load at its next start.
+Future<SavedPlaces> fakeSaved() async =>
+    SavedPlaces(await SharedPreferences.getInstance());
 
 const phone = Size(420, 900);
 const desktop = Size(1280, 800);

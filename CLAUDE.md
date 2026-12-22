@@ -21,6 +21,9 @@ Created by todoImplementer from todo note `f4ce0990`.
   exact match or the text has a house number).
 - Companies (`lib/core/companies.dart`) come from firmy.ai's keyless MCP server:
   30 requests per 10 s; ask it only for what the map lacks nearby.
+- Saved places (`takeout.dart`, `saved_*.dart`) come from a Google Takeout ZIP.
+  Lists hold only links; most have no coordinates, just a place id, whose first
+  half is an S2 cell near the place. `SavedPlaces.settle` then asks OSM by name.
 - Android code is only `MainActivity.kt`: it opens the calendar's own form, so the
   app needs no calendar permission. Browsers get the Google Calendar page.
 - Data is Transitous (`lib/core/transitous.dart`). Its policy: open source,

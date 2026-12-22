@@ -6,8 +6,10 @@ import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
+import 'package:osm_transit_planner/ui/saved_layer.dart';
 
 /// Finds a place by text; pops with the chosen [Place].
 class SearchPage extends StatefulWidget {
@@ -31,6 +33,7 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   static const _typingPause = Duration(milliseconds: 350);
   static const _nearbyKm = 50;
+  static const _mostSaved = 5;
 
   Timer? _timer;
   String _text = '';
@@ -132,6 +135,28 @@ class _SearchPageState extends State<SearchPage> {
     if (mounted) Navigator.pop(context, place);
   }
 
+  Future<void> _chooseSaved(SavedList list, SavedPlace place) async {
+    final settled = await widget.planner.saved.settle(
+      list,
+      place,
+      widget.planner.api,
+      language: S.of(context).language,
+    );
+    await _choose(Place(name: place.name, position: settled.position));
+  }
+
+  List<Widget> _savedTiles() => [
+    for (final list in widget.planner.saved.lists)
+      for (final place in list.places)
+        if (place.name.hasWords(_text))
+          ListTile(
+            leading: SavedIcon(list),
+            title: Text(place.name),
+            subtitle: Text(S.of(context).savedList(list)),
+            onTap: () => unawaited(_chooseSaved(list, place)),
+          ),
+  ].take(_mostSaved).toList();
+
   Future<void> _useMyLocation() async {
     final s = S.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -228,6 +253,7 @@ class _SearchPageState extends State<SearchPage> {
       ),
       body: ListView(
         children: [
+          if (_text.isNotEmpty) ..._savedTiles(),
           if (_failed)
             ListTile(
               leading: const Icon(Icons.cloud_off),

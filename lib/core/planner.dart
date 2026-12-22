@@ -7,6 +7,7 @@ import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
+import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 
@@ -16,6 +17,7 @@ class Planner extends ChangeNotifier {
     required this.api,
     required this.companies,
     required this.store,
+    required this.saved,
     required this._locate,
     this.track,
     this.now = DateTime.now,
@@ -29,6 +31,7 @@ class Planner extends ChangeNotifier {
   final Transitous api;
   final Companies companies;
   final PlaceStore store;
+  final SavedPlaces saved;
   final Locator _locate;
 
   /// Follows the device while the app is on screen.

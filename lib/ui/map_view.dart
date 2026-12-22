@@ -8,10 +8,12 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
+import 'package:osm_transit_planner/ui/saved_layer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// OSM map with the chosen trip in its line colours and the others in grey.
@@ -21,6 +23,8 @@ class MapView extends StatefulWidget {
     required this.padding,
     required this.onHold,
     required this.onShowMe,
+    required this.onSaved,
+    required this.onShowSaved,
     this.tileClient,
     super.key,
   });
@@ -31,6 +35,8 @@ class MapView extends StatefulWidget {
   final EdgeInsets padding;
   final Future<void> Function(LatLng position) onHold;
   final VoidCallback onShowMe;
+  final void Function(SavedList list, SavedPlace place) onSaved;
+  final VoidCallback onShowSaved;
   final http.Client? tileClient;
 
   @override
@@ -195,6 +201,7 @@ class _MapViewState extends State<MapView> {
                   ),
               ],
             ),
+            SavedLayer(saved: _planner.saved, onTap: widget.onSaved),
             if (here != null)
               CircleLayer(
                 circles: [
@@ -242,10 +249,22 @@ class _MapViewState extends State<MapView> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               const Flexible(child: _Credits()),
-              FloatingActionButton.small(
-                tooltip: S.of(context).myLocation,
-                onPressed: widget.onShowMe,
-                child: const Icon(Icons.my_location),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FloatingActionButton.small(
+                    heroTag: null,
+                    tooltip: S.of(context).savedPlaces,
+                    onPressed: widget.onShowSaved,
+                    child: const Icon(Icons.bookmark_outline),
+                  ),
+                  FloatingActionButton.small(
+                    heroTag: null,
+                    tooltip: S.of(context).myLocation,
+                    onPressed: widget.onShowMe,
+                    child: const Icon(Icons.my_location),
+                  ),
+                ],
               ),
             ],
           ),

@@ -147,6 +147,7 @@ void main() {
         api: known.api,
         companies: known.companies,
         store: known.store,
+        saved: known.saved,
         locate: () => position.future,
       );
       await pumpApp(tester, planner);

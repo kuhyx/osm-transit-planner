@@ -5,11 +5,14 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/map_view.dart';
 import 'package:osm_transit_planner/ui/results_panel.dart';
+import 'package:osm_transit_planner/ui/saved_layer.dart';
+import 'package:osm_transit_planner/ui/saved_page.dart';
 import 'package:osm_transit_planner/ui/search_page.dart';
 import 'package:osm_transit_planner/ui/trip_details.dart';
 
@@ -77,14 +80,16 @@ class _HomePageState extends State<HomePage> {
     await _planner.setTo(place);
   }
 
-  Future<void> _holdMap(LatLng position) async {
+  /// Whether to start or end a trip here; null when neither.
+  Future<bool?> _askDirection({Widget? about}) {
     final s = S.of(context);
-    final start = await showModalBottomSheet<bool>(
+    return showModalBottomSheet<bool>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            ?about,
             ListTile(
               leading: const Icon(Icons.trip_origin),
               title: Text(s.fromHere),
@@ -99,6 +104,45 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+  }
+
+  Future<void> _openSaved(SavedList list, SavedPlace place) async {
+    final s = S.of(context);
+    final start = await _askDirection(
+      about: ListTile(
+        leading: SavedIcon(list),
+        title: Text(place.name.isEmpty ? s.pin : place.name),
+        subtitle: Text(
+          [s.savedList(list), place.note].where((t) => t.isNotEmpty).join('\n'),
+          maxLines: 8,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+    if (start == null) return;
+    final settled = await _planner.saved.settle(
+      list,
+      place,
+      _planner.api,
+      language: s.language,
+    );
+    if (!mounted) return;
+    await _use(
+      Place(
+        name: place.name.isEmpty ? s.pin : place.name,
+        position: settled.position,
+      ),
+      start: start,
+    );
+  }
+
+  Future<void> _showSaved() => Navigator.of(context).push<void>(
+    MaterialPageRoute(builder: (_) => SavedPage(saved: _planner.saved)),
+  );
+
+  Future<void> _holdMap(LatLng position) async {
+    final s = S.of(context);
+    final start = await _askDirection();
     if (start == null) return;
     Place? near;
     try {
@@ -157,6 +201,8 @@ class _HomePageState extends State<HomePage> {
               ),
               onHold: _holdMap,
               onShowMe: _showMe,
+              onSaved: _openSaved,
+              onShowSaved: _showSaved,
             );
             final card = _SearchCard(planner: _planner, onPick: _pick);
             if (wide) {

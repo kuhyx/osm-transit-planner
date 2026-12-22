@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
+import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 
@@ -53,6 +54,33 @@ class S {
           'Wysiądź na przystanku: $to o $arrives ($details)',
     );
   }
+
+  String get savedPlaces => _t('Saved places', 'Zapisane miejsca');
+  String savedList(SavedList list) => list.name.isNotEmpty
+      ? list.name
+      : list.style == SavedStyle.starred
+      ? _t('Starred places', 'Miejsca z gwiazdką')
+      : _t('Labelled places', 'Miejsca z etykietami');
+  String get importTitle =>
+      _t('Import from Google Maps', 'Import z Map Google');
+  String get importSteps => _t(
+    '1. Open Google Takeout and deselect all. Then select "Saved" and '
+        '"Maps (your places)".\n'
+        '2. Create the export and download the ZIP file.\n'
+        '3. Come back here and choose that file.',
+    '1. Otwórz Google Takeout i odznacz wszystko. Potem zaznacz „Zapisane” '
+        'i „Mapy (Twoje miejsca)”.\n'
+        '2. Utwórz eksport i pobierz plik ZIP.\n'
+        '3. Wróć tutaj i wybierz ten plik.',
+  );
+  String get openTakeout => _t('Open Takeout', 'Otwórz Takeout');
+  String get chooseFile => _t('Choose file', 'Wybierz plik');
+  String imported(int count) => count == 0
+      ? _t('No places found in this file', 'Brak miejsc w tym pliku')
+      : _t('Places imported: $count', 'Zaimportowane miejsca: $count');
+  String placeCount(int count) => _t('Places: $count', 'Miejsca: $count');
+  String get emojiHint => _t('Emoji on the map', 'Emoji na mapie');
+  String get delete => _t('Delete', 'Usuń');
 
   String get back => _t('Back', 'Wstecz');
   String get close => _t('Close', 'Zamknij');
