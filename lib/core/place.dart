@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
-enum PlaceKind { address, stop, poi, myLocation, pin }
+enum PlaceKind { address, stop, poi, myLocation, pin, company }
 
 /// Somewhere a trip can start or end.
 @immutable
@@ -83,10 +83,30 @@ class Place {
   /// IANA zone of the place; null means the zone of the device.
   final String? tz;
 
-  /// Whether every word of [text] is in the name or area. The last word may
-  /// still be half typed, unless it is a number: house 11 is not 117.
-  bool matches(String text) {
-    final own = _words('$name $area');
+  bool matches(String text) => '$name $area'.hasWords(text);
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'lat': position.latitude,
+    'lon': position.longitude,
+    'area': area,
+    'kind': kind.name,
+    'tz': tz,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is Place && other.name == name && other.position == position;
+
+  @override
+  int get hashCode => Object.hash(name, position);
+}
+
+extension WordMatch on String {
+  /// Whether every word of [text] is in this one. The last word may still be
+  /// half typed, unless it is a number: house 11 is not 117.
+  bool hasWords(String text) {
+    final own = _words(this);
     final asked = _words(text);
     return asked.indexed.every(
       (w) =>
@@ -109,20 +129,4 @@ class Place {
         .where((w) => w.isNotEmpty)
         .toList();
   }
-
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'lat': position.latitude,
-    'lon': position.longitude,
-    'area': area,
-    'kind': kind.name,
-    'tz': tz,
-  };
-
-  @override
-  bool operator ==(Object other) =>
-      other is Place && other.name == name && other.position == position;
-
-  @override
-  int get hashCode => Object.hash(name, position);
 }

@@ -21,8 +21,11 @@ Timetables, live times, routing and address search:
 ([sources](https://transitous.org/sources/)). Addresses it misses come from
 [Photon](https://photon.komoot.io), also on OpenStreetMap data.
 
-Many companies are not on OpenStreetMap. The app then says so and offers a web
-search for the address.
+Most companies are not on OpenStreetMap. What the map does not know nearby is
+looked up by name in the Polish company register (KRS) through
+[firmy.ai](https://firmy.ai/mcp), which then receives the text you typed. The
+company is shown at its registered office, which may differ from where it works.
+Sole traders are not in that register.
 
 Transitous is for open-source, non-commercial apps and asks for at most 720
 trip plans a day. The OpenStreetMap tile server is for light use too. Before

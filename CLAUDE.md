@@ -19,6 +19,8 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Every text goes through `S` (`lib/core/strings.dart`), English and Polish.
 - Address search falls back to Photon (fair use: only when Transitous has no
   exact match or the text has a house number).
+- Companies (`lib/core/companies.dart`) come from firmy.ai's keyless MCP server:
+  30 requests per 10 s; ask it only for what the map lacks nearby.
 - Data is Transitous (`lib/core/transitous.dart`). Its policy: open source,
   non-commercial, at most 720 plans a day, contact in the User-Agent, link to
   sources. Never poll it or call it from tests; tests replay `test/fixtures`.

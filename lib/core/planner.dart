@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:osm_transit_planner/core/companies.dart';
 import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/place.dart';
@@ -13,6 +14,7 @@ import 'package:osm_transit_planner/core/trip.dart';
 class Planner extends ChangeNotifier {
   new({
     required this.api,
+    required this.companies,
     required this.store,
     required this.locate,
     this.now = DateTime.now,
@@ -24,6 +26,7 @@ class Planner extends ChangeNotifier {
   static const _maxCarKm = 1500;
 
   final Transitous api;
+  final Companies companies;
   final PlaceStore store;
   final Locator locate;
   final DateTime Function() now;

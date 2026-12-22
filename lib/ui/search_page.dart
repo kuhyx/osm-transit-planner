@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// Finds a place by text; pops with the chosen [Place].
 class SearchPage extends StatefulWidget {
@@ -30,11 +30,13 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   static const _typingPause = Duration(milliseconds: 350);
+  static const _nearbyKm = 50;
 
   Timer? _timer;
   String _text = '';
   List<Place>? _found;
   bool _failed = false;
+  bool _askingCompanies = false;
   LatLng? _here;
   int _searches = 0;
 
@@ -73,6 +75,7 @@ class _SearchPageState extends State<SearchPage> {
     setState(() {
       _text = value.trim();
       _failed = false;
+      _askingCompanies = false;
       if (_text.isEmpty) _found = null;
     });
     if (_text.isNotEmpty) _timer = Timer(_typingPause, _search);
@@ -82,22 +85,50 @@ class _SearchPageState extends State<SearchPage> {
     final text = _text;
     final id = ++_searches;
     final language = S.of(context).language;
+    final near = _near;
     List<Place>? found;
     try {
       found = await widget.planner.api.search(
         text,
         language: language,
-        near: _near,
+        near: near,
       );
     } on ApiException {
       found = null;
     }
     if (!mounted || id != _searches || text != _text) return;
+    final askCompanies = found != null && _lacks(found, text, near);
     setState(() {
       _found = found;
       _failed = found == null;
+      _askingCompanies = askCompanies;
+    });
+    if (!askCompanies) return;
+    final companies = await widget.planner.companies.search(
+      text,
+      language: language,
+    );
+    if (!mounted || id != _searches || text != _text) return;
+    setState(() {
+      _found = [
+        ...found!.where((p) => p.matches(text)),
+        ...companies,
+        ...found.where((p) => !p.matches(text)),
+      ];
+      _askingCompanies = false;
     });
   }
+
+  /// Whether the map has neither the address nor anything nearby called
+  /// [text], so that it may be a company.
+  static bool _lacks(List<Place> found, String text, LatLng? near) =>
+      !found.any(
+        (p) =>
+            p.matches(text) &&
+            (near == null ||
+                p.kind == PlaceKind.address ||
+                distanceKm(near, p.position) < _nearbyKm),
+      );
 
   Future<void> _choose(Place place) async {
     if (place.kind != PlaceKind.myLocation) await _store.addRecent(place);
@@ -167,24 +198,19 @@ class _SearchPageState extends State<SearchPage> {
           : switch (place.kind) {
               PlaceKind.stop => Icons.directions_transit,
               PlaceKind.address => Icons.home_outlined,
+              PlaceKind.company => Icons.business,
               _ => Icons.place_outlined,
             },
     ),
     title: Text(place.name),
-    subtitle: place.area.isEmpty ? null : Text(place.area),
+    subtitle: place.area.isEmpty
+        ? null
+        : Text(
+            place.kind == PlaceKind.company
+                ? '${S.of(context).registeredOffice}: ${place.area}'
+                : place.area,
+          ),
     onTap: () => unawaited(_choose(place)),
-  );
-
-  Widget _notOnMap(S s) => ListTile(
-    leading: const Icon(Icons.travel_explore),
-    title: Text(s.findAddress),
-    subtitle: Text(s.noExactPlace),
-    onTap: () => unawaited(
-      launchUrl(
-        Uri.https('duckduckgo.com', '/', {'q': '$_text ${s.address}'}),
-        mode: LaunchMode.externalApplication,
-      ),
-    ),
   );
 
   @override
@@ -215,8 +241,15 @@ class _SearchPageState extends State<SearchPage> {
               ),
             )
           else if (found != null) ...[
-            if (found.isEmpty) ListTile(title: Text(s.noPlaces)),
-            if (!found.any((p) => p.matches(_text))) _notOnMap(s),
+            if (_askingCompanies)
+              const LinearProgressIndicator()
+            else if (found.isEmpty)
+              ListTile(title: Text(s.noPlaces))
+            else if (!found.any((p) => p.matches(_text)))
+              ListTile(
+                leading: const Icon(Icons.search_off),
+                title: Text(s.noExactPlace),
+              ),
             ...found.map(_placeTile),
           ] else ...[
             ListTile(

@@ -79,24 +79,58 @@ void main() {
       expect(find.text('Nothing found'), findsNothing);
     });
 
-    testWidgets('a company missing from the map says so and helps', (
+    testWidgets('a company missing from the map is found at its office', (
       tester,
     ) async {
-      final launcher = FakeLauncher();
-      UrlLauncherPlatform.instance = launcher;
       final planner = await fakePlanner(server);
       await pumpApp(tester, planner);
       await tap(tester, find.text('Where to?'));
       await type(tester, 'AI Clearing');
       expect(find.textContaining('No exact match'), findsOneWidget);
       expect(find.text('Dworzec Centralny'), findsOneWidget);
-      await tap(tester, find.text('Find its address on the web'));
-      expect(
-        launcher.opened.single,
-        'https://duckduckgo.com/?q=AI+Clearing+address',
-      );
-      await type(tester, 'dworzec');
+
+      server
+        ..companies = {aiClearing: 'UL. JÓZEFA PIUSA DZIEKOŃSKIEGO 1'}
+        ..photon = fixture('photon.json')
+        ..registerGate = Completer<void>();
+      await tester.enterText(find.byType(TextField), 'ai clearing');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      server.registerGate!.complete();
+      await tester.pumpAndSettle();
       expect(find.textContaining('No exact match'), findsNothing);
+      expect(
+        find.text(
+          'Registered office: Józefa Piusa Dziekońskiego 1, Warszawa, Polska',
+        ),
+        findsOneWidget,
+      );
+      await tap(tester, find.text('AI CLEARING sp. z o.o.'));
+      expect(planner.to!.position.latitude, closeTo(52.19, 0.05));
+    });
+
+    testWidgets('companies are not asked for what the map has nearby', (
+      tester,
+    ) async {
+      final planner = await fakePlanner(server, here: home.position);
+      await pumpApp(tester, planner);
+      await tap(tester, find.text('Where to?'));
+      await type(tester, 'dworzec');
+      expect(server.queries('mcp'), isEmpty);
+      final far = await fakePlanner(server, here: const LatLng(10, 10));
+      await tester.pumpWidget(const SizedBox());
+      await pumpApp(tester, far);
+      await tap(tester, find.text('Where to?'));
+      await type(tester, 'dworzec');
+      expect(server.queries('mcp'), hasLength(1));
+      // Leaving mid-search is fine.
+      server.gate = Completer<void>();
+      await tester.enterText(find.byType(TextField), 'other');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpWidget(const SizedBox());
+      server.gate!.complete();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('looks near you, else near home, else near the last place', (
@@ -125,6 +159,7 @@ void main() {
       final known = await fakePlanner(server);
       final planner = Planner(
         api: known.api,
+        companies: known.companies,
         store: known.store,
         locate: () => position.future,
       );

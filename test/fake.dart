@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/companies.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
@@ -46,6 +47,13 @@ const katowice = Place(
   tz: 'Europe/Warsaw',
 );
 
+const aiClearing = {
+  'id': '0000873089',
+  'name': 'AI CLEARING SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
+  'city': 'WARSZAWA',
+  'status': 'active',
+};
+
 /// Plays the Transitous server from recorded answers.
 class FakeServer {
   final requests = <Uri>[];
@@ -56,11 +64,37 @@ class FakeServer {
   String photon = '{"features":[]}';
   String stopTimes = fixture('stoptimes.json');
 
+  /// Companies in the register, each with the street of its office.
+  Map<Map<String, String>, String?> companies = {};
+
+  String _register(String body) {
+    final params =
+        (jsonDecode(body) as Map<String, dynamic>)['params']
+            as Map<String, dynamic>;
+    final id = (params['arguments'] as Map<String, dynamic>)['id'];
+    final content = id == null
+        ? {'items': companies.keys.toList()}
+        : {
+            'profile': {
+              'address': {
+                'street': companies.entries
+                    .singleWhere((c) => c.key['id'] == id)
+                    .value,
+                'city': 'WARSZAWA',
+              },
+            },
+          };
+    return 'event: message\ndata: ${jsonEncode({
+      'result': {'structuredContent': content},
+    })}\n\n';
+  }
+
   /// Paths (or `direct`) that answer with an error.
   final broken = <String>{};
 
   /// Holds back answers until completed.
   Completer<void>? gate;
+  Completer<void>? registerGate;
   Map<String, String> lastHeaders = {};
 
   late final client = MockClient((request) async {
@@ -70,6 +104,7 @@ class FakeServer {
     final isDirect = request.url.queryParameters.containsKey('directModes');
     final broke = broken.contains(isDirect ? 'direct' : path);
     await gate?.future;
+    if (path == 'mcp') await registerGate?.future;
     if (broke) return http.Response('{"error":"x"}', 500);
     return http.Response.bytes(
       utf8.encode(switch (path) {
@@ -77,6 +112,7 @@ class FakeServer {
         'geocode' => geocode,
         'reverse-geocode' => reverse,
         'api' => photon,
+        'mcp' => _register(request.body),
         _ => stopTimes,
       }),
       200,
@@ -102,8 +138,10 @@ Future<Planner> fakePlanner(
   loadZones();
   SharedPreferences.setMockInitialValues(saved);
   final prefs = await SharedPreferences.getInstance();
+  final api = Transitous(server.client);
   return Planner(
-    api: Transitous(server.client),
+    api: api,
+    companies: Companies(server.client, api),
     store: PlaceStore(prefs),
     locate: () async => here,
     now: () => fixedNow,
