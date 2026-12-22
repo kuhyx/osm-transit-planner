@@ -1,0 +1,24 @@
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/ui/home_page.dart';
+
+class TransitApp extends StatelessWidget {
+  const new({required this.planner, this.tileClient, super.key});
+
+  final Planner planner;
+
+  /// Replaces the network for map tiles (used by tests).
+  final http.Client? tileClient;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'OSM Transit',
+    debugShowCheckedModeBanner: false,
+    theme: ThemeData(colorSchemeSeed: const Color(0xff00798a)),
+    supportedLocales: S.locales,
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: HomePage(planner: planner, tileClient: tileClient),
+  );
+}

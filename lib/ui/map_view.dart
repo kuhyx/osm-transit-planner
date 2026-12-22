@@ -1,0 +1,248 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/core/transitous.dart';
+import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/ui/looks.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// OSM map with the chosen trip in its line colours and the others in grey.
+class MapView extends StatefulWidget {
+  const new({
+    required this.planner,
+    required this.padding,
+    required this.onHold,
+    required this.onShowMe,
+    this.tileClient,
+    super.key,
+  });
+
+  final Planner planner;
+
+  /// The part of the map hidden behind the search card and the sheet.
+  final EdgeInsets padding;
+  final Future<void> Function(LatLng position) onHold;
+  final VoidCallback onShowMe;
+  final http.Client? tileClient;
+
+  @override
+  State<MapView> createState() => _MapViewState();
+}
+
+class _MapViewState extends State<MapView> {
+  static const _warsaw = LatLng(52.2297, 21.0117);
+  static const _maxZoom = 16.0;
+  static const _maxGrey = 3;
+
+  final _controller = MapController();
+  late final _tiles = NetworkTileProvider(
+    headers: kIsWeb ? null : {'User-Agent': appUserAgent},
+    httpClient: widget.tileClient,
+    silenceExceptions: true,
+    cachingProvider: widget.tileClient == null
+        ? null
+        : const DisabledMapCachingProvider(),
+  );
+  int _shownRevision = 0;
+
+  Planner get _planner => widget.planner;
+
+  @override
+  void didUpdateWidget(MapView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_shownRevision == _planner.focusRevision) return;
+    _shownRevision = _planner.focusRevision;
+    final points = _planner.focus;
+    if (points.isEmpty) return;
+    // After this frame, so the map already has its new size.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _controller.fitCamera(
+        CameraFit.coordinates(
+          coordinates: points,
+          padding: widget.padding + const EdgeInsets.all(48),
+          maxZoom: _maxZoom,
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Marker _timeLabel(TripOption option, {required bool selected}) {
+    final points = option.best.points;
+    return Marker(
+      point: points[points.length ~/ 2],
+      width: 96,
+      height: 30,
+      child: GestureDetector(
+        onTap: () => _planner.select(option),
+        child: Material(
+          elevation: 2,
+          color: selected ? const Color(0xff0b28d6) : Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          child: Center(
+            child: Text(
+              S.of(context).duration(option.best.duration),
+              style: TextStyle(
+                color: selected ? Colors.white : Colors.black87,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Marker _dot(LatLng point, Color color) => Marker(
+    point: point,
+    width: 12,
+    height: 12,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: color, width: 2),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final trip = _planner.shown;
+    final chosen = _planner.selected;
+    final overview =
+        _planner.mode == TravelMode.transit && _planner.details == null;
+    final others = !overview
+        ? const <TripOption>[]
+        : _planner.options
+              .where((o) => o.best.signature != chosen?.best.signature)
+              .take(_maxGrey)
+              .toList();
+    return Stack(
+      children: [
+        FlutterMap(
+          mapController: _controller,
+          options: MapOptions(
+            initialCenter: _warsaw,
+            initialZoom: 12,
+            maxZoom: 19,
+            onLongPress: (_, point) => unawaited(widget.onHold(point)),
+            onSecondaryTap: (_, point) => unawaited(widget.onHold(point)),
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+            ),
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              tileProvider: _tiles,
+            ),
+            PolylineLayer(
+              polylines: [
+                for (final option in others)
+                  Polyline(
+                    points: option.best.points,
+                    strokeWidth: 5,
+                    color: const Color(0xff9aa0a6),
+                  ),
+                for (final leg in trip?.legs ?? const <Leg>[])
+                  Polyline(
+                    points: leg.points,
+                    strokeWidth: leg.line == null ? 5 : 7,
+                    color: legColor(leg),
+                    pattern: leg.mode == 'WALK'
+                        ? const StrokePattern.dotted()
+                        : const StrokePattern.solid(),
+                    borderStrokeWidth: 1,
+                    borderColor: Colors.white,
+                  ),
+              ],
+            ),
+            MarkerLayer(
+              markers: [
+                for (final leg in trip?.rides ?? const <Leg>[])
+                  for (final stop in [leg.from, ...leg.stops, leg.to])
+                    _dot(stop.position, legColor(leg)),
+                if (_planner.from case final from?)
+                  Marker(
+                    point: from.position,
+                    child: const Icon(Icons.trip_origin, color: walkColor),
+                  ),
+                if (_planner.to case final to?)
+                  Marker(
+                    point: to.position,
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.topCenter,
+                    child: const Icon(Icons.place, color: lateColor, size: 40),
+                  ),
+                for (final option in others)
+                  _timeLabel(option, selected: false),
+                if (overview && chosen != null)
+                  _timeLabel(chosen, selected: true),
+              ],
+            ),
+          ],
+        ),
+        Positioned(
+          left: 4,
+          right: 8,
+          bottom: widget.padding.bottom + 8,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Flexible(child: _Credits()),
+              FloatingActionButton.small(
+                tooltip: S.of(context).myLocation,
+                onPressed: widget.onShowMe,
+                child: const Icon(Icons.my_location),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The credits OSM and Transitous require to be visible.
+class _Credits extends StatelessWidget {
+  const new();
+
+  Widget _link(String text, String url) => InkWell(
+    onTap: () => unawaited(launchUrl(Uri.parse(url))),
+    child: Text(text, style: const TextStyle(fontSize: 11)),
+  );
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white70,
+    borderRadius: BorderRadius.circular(4),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Wrap(
+        spacing: 8,
+        children: [
+          _link('© OpenStreetMap', 'https://www.openstreetmap.org/copyright'),
+          _link(
+            '${S.of(context).timetables}: Transitous',
+            'https://transitous.org/sources/',
+          ),
+        ],
+      ),
+    ),
+  );
+}

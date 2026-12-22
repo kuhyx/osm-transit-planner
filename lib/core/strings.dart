@@ -1,0 +1,157 @@
+import 'package:flutter/widgets.dart';
+import 'package:osm_transit_planner/core/place_store.dart';
+import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/core/zones.dart';
+
+/// Every text of the app, in Polish and English.
+class S {
+  const new(this.language);
+
+  factory of(BuildContext context) =>
+      S(Localizations.localeOf(context).languageCode);
+
+  static const locales = [Locale('en'), Locale('pl')];
+
+  final String language;
+
+  String _t(String en, String pl) => language == 'pl' ? pl : en;
+
+  String get from => _t('Choose starting point', 'Wybierz punkt początkowy');
+  String get to => _t('Where to?', 'Dokąd?');
+  String get swap => _t('Swap start and end', 'Zamień miejscami');
+  String get myLocation => _t('My location', 'Moja lokalizacja');
+  String get noLocation =>
+      _t('Your location is not available', 'Lokalizacja jest niedostępna');
+  String get pin => _t('Point on the map', 'Punkt na mapie');
+  String get fromHere => _t('Directions from here', 'Trasa stąd');
+  String get toHere => _t('Directions to here', 'Trasa dotąd');
+  String get refresh => _t('Refresh', 'Odśwież');
+  String get copy => _t('Copy trip', 'Kopiuj trasę');
+  String get copied => _t('Trip copied', 'Skopiowano trasę');
+  String get back => _t('Back', 'Wstecz');
+  String get close => _t('Close', 'Zamknij');
+  String get retry => _t('Try again', 'Spróbuj ponownie');
+  String get failed => _t(
+    'Could not load the data. Check your connection.',
+    'Nie udało się pobrać danych. Sprawdź połączenie.',
+  );
+  String get noTrips => _t(
+    'No connections found. Try another time or more vehicles.',
+    'Brak połączeń. Zmień godzinę lub środki transportu.',
+  );
+  String get noRoute => _t('No route found', 'Nie znaleziono trasy');
+  String get noPlaces => _t('Nothing found', 'Brak wyników');
+  String get earlier => _t('Earlier', 'Wcześniejsze');
+  String get later => _t('Later', 'Późniejsze');
+  String get hint => _t(
+    'Search for a destination or hold a point on the map.',
+    'Wyszukaj cel albo przytrzymaj punkt na mapie.',
+  );
+  String get setPlace => _t('Tap to set', 'Dotknij, aby ustawić');
+  String get change => _t('Change', 'Zmień');
+
+  String get departNow => _t('Leave now', 'Odjazd teraz');
+  String get departAt => _t('Depart at', 'Odjazd');
+  String get arriveBy => _t('Arrive by', 'Przyjazd do');
+  String get done => _t('Done', 'Gotowe');
+  String get vehicles => _t('Vehicles', 'Środki transportu');
+  String get allVehicles => _t('All vehicles', 'Wszystkie pojazdy');
+  String get wheelchair => _t('Wheelchair accessible', 'Dostępne dla wózków');
+  String get sortBy => _t('Sort by', 'Sortuj wg');
+
+  String get transfer => _t('Transfer', 'Przesiadka');
+  String get cancelled => _t('Cancelled', 'Odwołany');
+  String get scheduled => _t('Scheduled', 'Według rozkładu');
+  String get onTime => _t('On time', 'O czasie');
+  String get departures => _t('Departures', 'Odjazdy');
+  String get noDepartures => _t('No departures', 'Brak odjazdów');
+  String get timetables => _t('Timetable sources', 'Źródła rozkładów');
+
+  String favourite(Favourite f) => switch (f) {
+    Favourite.home => _t('Home', 'Dom'),
+    Favourite.work => _t('Work', 'Praca'),
+  };
+
+  String mode(TravelMode m) => switch (m) {
+    TravelMode.car => _t('Car', 'Samochód'),
+    TravelMode.transit => _t('Public transport', 'Transport publiczny'),
+    TravelMode.walk => _t('Walk', 'Pieszo'),
+    TravelMode.bike => _t('Bike', 'Rower'),
+  };
+
+  String street(String apiMode) =>
+      mode(TravelMode.values.firstWhere((m) => m.apiMode == apiMode));
+
+  String vehicle(Vehicle v) => switch (v) {
+    Vehicle.train => _t('Train', 'Pociąg'),
+    Vehicle.subway => _t('Subway', 'Metro'),
+    Vehicle.tram => _t('Tram', 'Tramwaj'),
+    Vehicle.bus => _t('Bus', 'Autobus'),
+    Vehicle.coach => _t('Coach', 'Autokar'),
+    Vehicle.ferry => _t('Ferry', 'Prom'),
+    Vehicle.plane => _t('Plane', 'Samolot'),
+  };
+
+  String order(TripOrder o) => switch (o) {
+    TripOrder.departure => _t('Departure time', 'Godzina odjazdu'),
+    TripOrder.fastest => _t('Shortest trip', 'Najkrótsza podróż'),
+    TripOrder.arrival => _t('Earliest arrival', 'Najwcześniejszy przyjazd'),
+    TripOrder.transfers => _t('Fewer transfers', 'Mniej przesiadek'),
+    TripOrder.walking => _t('Less walking', 'Mniej chodzenia'),
+  };
+
+  String departure(String clock, String stop) =>
+      _t('Departs $clock from $stop', 'Odjazd: $clock z: $stop');
+
+  String also(String clocks) => _t('Also at $clocks', 'A także: $clocks');
+
+  String platform(String track) => _t('Platform $track', 'Peron $track');
+
+  String delay(int minutes) => minutes > 0
+      ? _t('$minutes min late', 'Opóźnienie $minutes min')
+      : _t('${-minutes} min early', '${-minutes} min przed czasem');
+
+  String stops(int count) {
+    if (language != 'pl') return count == 1 ? '1 stop' : '$count stops';
+    if (count == 1) return '1 przystanek';
+    final few = count % 10 >= 2 && count % 10 <= 4 && (count % 100) ~/ 10 != 1;
+    return few ? '$count przystanki' : '$count przystanków';
+  }
+
+  String duration(Duration d) {
+    final minutes = (d.inSeconds / 60).round();
+    final days = minutes ~/ (24 * 60);
+    final hours = minutes ~/ 60 % 24;
+    if (days > 0) return hours == 0 ? '$days d' : '$days d $hours h';
+    if (hours == 0) return '$minutes min';
+    return minutes % 60 == 0 ? '$hours h' : '$hours h ${minutes % 60} min';
+  }
+
+  String distance(double meters) {
+    if (meters < 1000) return '${(meters / 10).round() * 10} m';
+    final km = (meters / 1000).toStringAsFixed(meters < 10000 ? 1 : 0);
+    return '${language == 'pl' ? km.replaceAll('.', ',') : km} km';
+  }
+
+  /// `20:41`, with the weekday added when that is not the day of [now].
+  String clock(DateTime time, String? zone, {DateTime? now}) {
+    final t = wallClock(time, zone);
+    final text = '${_two(t.hour)}:${_two(t.minute)}';
+    if (now == null) return text;
+    final today = wallClock(now, zone);
+    return t.day == today.day && t.month == today.month
+        ? text
+        : '$text (${weekday(t)})';
+  }
+
+  String weekday(DateTime wall) => _t(
+    const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][wall.weekday - 1],
+    const ['pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.', 'niedz.'][wall.weekday -
+        1],
+  );
+
+  String day(DateTime wall) =>
+      '${weekday(wall)} ${wall.day}.${_two(wall.month)}';
+
+  static String _two(int n) => n.toString().padLeft(2, '0');
+}

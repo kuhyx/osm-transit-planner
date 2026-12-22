@@ -1,0 +1,161 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/place.dart';
+import 'package:osm_transit_planner/core/place_store.dart';
+import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/transitous.dart';
+import 'package:osm_transit_planner/core/zones.dart';
+import 'package:osm_transit_planner/ui/app.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// A recorded answer. Trips too big for one file sit in a folder of its name.
+String fixture(String name) {
+  final text = File('test/fixtures/$name').readAsStringSync();
+  final folder = Directory('test/fixtures/${name.split('.').first}');
+  if (!folder.existsSync()) return text;
+  final parts = folder.listSync().map((f) => f.path).toList()..sort();
+  final trips = parts.map((path) => File(path).readAsStringSync()).join(',');
+  return text.replaceFirst('"itineraries":[]', '"itineraries":[$trips]');
+}
+
+Map<String, dynamic> fixtureMap(String name) =>
+    jsonDecode(fixture(name)) as Map<String, dynamic>;
+
+const home = Place(
+  name: 'Wolska 117',
+  area: 'Warszawa, Polska',
+  position: LatLng(52.2292, 20.9518),
+  kind: PlaceKind.address,
+  tz: 'Europe/Warsaw',
+);
+const work = Place(
+  name: 'Idzikowskiego 4',
+  position: LatLng(52.1893, 21.036),
+  tz: 'Europe/Warsaw',
+);
+const katowice = Place(
+  name: 'Katowice',
+  position: LatLng(50.2587, 19.017),
+  tz: 'Europe/Warsaw',
+);
+
+/// Plays the Transitous server from recorded answers.
+class FakeServer {
+  final requests = <Uri>[];
+  String transit = fixture('plan_warsaw.json');
+  String direct = fixture('direct_warsaw.json');
+  String geocode = fixture('geocode.json');
+  String reverse = fixture('reverse.json');
+  String stopTimes = fixture('stoptimes.json');
+
+  /// Paths (or `direct`) that answer with an error.
+  final broken = <String>{};
+
+  /// Holds back answers until completed.
+  Completer<void>? gate;
+  Map<String, String> lastHeaders = {};
+
+  late final client = MockClient((request) async {
+    requests.add(request.url);
+    lastHeaders = request.headers;
+    final path = request.url.pathSegments.last;
+    final isDirect = request.url.queryParameters.containsKey('directModes');
+    final broke = broken.contains(isDirect ? 'direct' : path);
+    await gate?.future;
+    if (broke) return http.Response('{"error":"x"}', 500);
+    return http.Response.bytes(
+      utf8.encode(switch (path) {
+        'plan' => isDirect ? direct : transit,
+        'geocode' => geocode,
+        'reverse-geocode' => reverse,
+        _ => stopTimes,
+      }),
+      200,
+    );
+  });
+
+  Iterable<Map<String, String>> queries(String path) => requests
+      .where((r) => r.pathSegments.last == path)
+      .map((r) => r.queryParameters);
+
+  /// Queries for public transport trips only.
+  List<Map<String, String>> get plans =>
+      queries('plan').where((q) => !q.containsKey('directModes')).toList();
+}
+
+final fixedNow = DateTime.utc(2026, 12, 23, 19, 25);
+
+Future<Planner> fakePlanner(
+  FakeServer server, {
+  LatLng? here,
+  Map<String, Object> saved = const {},
+}) async {
+  loadZones();
+  SharedPreferences.setMockInitialValues(saved);
+  final prefs = await SharedPreferences.getInstance();
+  return Planner(
+    api: Transitous(server.client),
+    store: PlaceStore(prefs),
+    locate: () async => here,
+    now: () => fixedNow,
+  );
+}
+
+const phone = Size(420, 900);
+const desktop = Size(1280, 800);
+
+Future<void> pumpApp(
+  WidgetTester tester,
+  Planner planner, {
+  Size size = phone,
+  Locale locale = const Locale('en'),
+}) async {
+  tester.view
+    ..physicalSize = size
+    ..devicePixelRatio = 1;
+  tester.platformDispatcher.localesTestValue = [locale];
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+  await tester.pumpWidget(
+    TransitApp(
+      planner: planner,
+      tileClient: MockClient((_) async => http.Response('', 404)),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> type(WidgetTester tester, String text) async {
+  await tester.enterText(find.byType(TextField), text);
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+}
+
+/// The app with a trip from home to work already planned.
+Future<Planner> planned(
+  WidgetTester tester,
+  FakeServer server, {
+  Size size = desktop,
+  Locale locale = const Locale('en'),
+  LatLng? here,
+}) async {
+  final planner = await fakePlanner(server, here: here);
+  await pumpApp(tester, planner, size: size, locale: locale);
+  unawaited(planner.setFrom(home));
+  unawaited(planner.setTo(work));
+  await tester.pumpAndSettle();
+  return planner;
+}

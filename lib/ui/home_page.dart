@@ -1,0 +1,282 @@
+import 'dart:async';
+
+import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/place.dart';
+import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/core/transitous.dart';
+import 'package:osm_transit_planner/ui/looks.dart';
+import 'package:osm_transit_planner/ui/map_view.dart';
+import 'package:osm_transit_planner/ui/results_panel.dart';
+import 'package:osm_transit_planner/ui/search_page.dart';
+import 'package:osm_transit_planner/ui/trip_details.dart';
+
+/// The map with the search card and the results: side by side on a wide
+/// window, stacked with a draggable sheet on a phone.
+class HomePage extends StatefulWidget {
+  const new({required this.planner, this.tileClient, super.key});
+
+  final Planner planner;
+  final http.Client? tileClient;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  static const _wide = 840.0;
+  static const _panelWidth = 420.0;
+  static const _sheetSize = 0.5;
+
+  final GlobalKey<State<StatefulWidget>> _mapKey = GlobalKey();
+
+  Planner get _planner => widget.planner;
+
+  Future<void> _pick({required bool start}) async {
+    final s = S.of(context);
+    final place = await Navigator.of(context).push<Place>(
+      MaterialPageRoute(
+        builder: (_) =>
+            SearchPage(planner: _planner, title: start ? s.from : s.to),
+      ),
+    );
+    if (place != null) await _use(place, start: start);
+  }
+
+  Future<void> _use(Place place, {required bool start}) async {
+    if (start) {
+      await _planner.setFrom(place);
+      return;
+    }
+    // Like any map app: without a start, the trip begins where you are.
+    if (_planner.from == null) {
+      final here = await _planner.myLocation(S.of(context).myLocation);
+      if (here != null) _planner.from = here;
+    }
+    await _planner.setTo(place);
+  }
+
+  Future<void> _holdMap(LatLng position) async {
+    final s = S.of(context);
+    final start = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.trip_origin),
+              title: Text(s.fromHere),
+              onTap: () => Navigator.pop(context, true),
+            ),
+            ListTile(
+              leading: const Icon(Icons.place_outlined),
+              title: Text(s.toHere),
+              onTap: () => Navigator.pop(context, false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (start == null) return;
+    Place? near;
+    try {
+      near = await _planner.api.reverse(position, language: s.language);
+    } on ApiException {
+      near = null;
+    }
+    if (!mounted) return;
+    await _use(
+      Place(
+        name: near?.name ?? s.pin,
+        area: near?.area ?? '',
+        position: position,
+        tz: near?.tz,
+      ),
+      start: start,
+    );
+  }
+
+  Future<void> _showMe() async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final here = await _planner.myLocation(s.myLocation);
+    if (here == null) {
+      messenger.showSnackBar(SnackBar(content: Text(s.noLocation)));
+    } else {
+      _planner.focusOn([here.position]);
+    }
+  }
+
+  Widget _panel(ScrollController? controller) => _planner.details == null
+      ? ResultsPanel(planner: _planner, controller: controller)
+      : TripDetails(planner: _planner, controller: controller);
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _planner,
+    builder: (context, _) => PopScope(
+      canPop: _planner.details == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _planner.closeDetails();
+      },
+      child: Scaffold(
+        body: LayoutBuilder(
+          builder: (context, box) {
+            final wide = box.maxWidth >= _wide;
+            final sheet = _planner.ready && !wide;
+            final top = MediaQuery.paddingOf(context).top;
+            final covered = sheet ? box.maxHeight * _sheetSize : 0.0;
+            final map = MapView(
+              key: _mapKey,
+              planner: _planner,
+              tileClient: widget.tileClient,
+              padding: EdgeInsets.only(
+                top: wide ? 0 : top + 136,
+                bottom: covered,
+              ),
+              onHold: _holdMap,
+              onShowMe: _showMe,
+            );
+            final card = _SearchCard(planner: _planner, onPick: _pick);
+            if (wide) {
+              return Row(
+                children: [
+                  SizedBox(
+                    width: _panelWidth,
+                    child: Column(
+                      children: [
+                        card,
+                        Expanded(
+                          child: _planner.ready ? _panel(null) : const _Hint(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(child: map),
+                ],
+              );
+            }
+            return Stack(
+              children: [
+                map,
+                SafeArea(bottom: false, child: card),
+                if (sheet)
+                  DraggableScrollableSheet(
+                    minChildSize: 0.15,
+                    maxChildSize: 0.92,
+                    snap: true,
+                    snapSizes: const [_sheetSize],
+                    builder: (context, controller) => Material(
+                      elevation: 8,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(24),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _panel(controller),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
+}
+
+class _Hint extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Text(S.of(context).hint),
+  );
+}
+
+class _SearchCard extends StatelessWidget {
+  const new({required this.planner, required this.onPick});
+
+  final Planner planner;
+  final Future<void> Function({required bool start}) onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Card(
+      margin: const EdgeInsets.all(12),
+      elevation: 3,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _PlaceRow(
+                  icon: const Icon(Icons.trip_origin),
+                  place: planner.from,
+                  empty: s.from,
+                  onTap: () => unawaited(onPick(start: true)),
+                ),
+                const Divider(height: 1, indent: 52),
+                _PlaceRow(
+                  icon: const Icon(Icons.place_outlined, color: lateColor),
+                  place: planner.to,
+                  empty: s.to,
+                  onTap: () => unawaited(onPick(start: false)),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: s.swap,
+            icon: const Icon(Icons.swap_vert),
+            onPressed: () => unawaited(planner.swap()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaceRow extends StatelessWidget {
+  const new({
+    required this.icon,
+    required this.place,
+    required this.empty,
+    required this.onTap,
+  });
+
+  final Widget icon;
+  final Place? place;
+  final String empty;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        spacing: 14,
+        children: [
+          icon,
+          Expanded(
+            child: Text(
+              place?.name ?? empty,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 16,
+                color: place == null ? Theme.of(context).hintColor : null,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
