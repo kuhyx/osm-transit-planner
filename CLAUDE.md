@@ -8,7 +8,7 @@ Created by todoImplementer from todo note `f4ce0990`.
 - run: `./run.sh`
 - test: `scripts/check_coverage.sh` (all tests + 100 % line coverage)
 - lint: `fvm flutter analyze`
-- deploy: `git -C ~/src/osm-transit-planner pull --ff-only && ~/src/osm-transit-planner/scripts/deploy.sh` (release build to the Pixel; needs `com.kuhy.osm_transit_planner` in phone-focus-mode's whitelist, else exit 31; never uninstalls)
+- deploy: `git -C ~/src/osm-transit-planner pull --ff-only && ~/src/osm-transit-planner/scripts/deploy.sh` (release build onto kuhy's app store, no phone attached; health = the store serves it)
 
 ## Rules
 
