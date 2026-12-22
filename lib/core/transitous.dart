@@ -54,7 +54,7 @@ class Transitous {
     final json = await _get('v5/plan', {
       'fromPlace': _coordinates(query.from),
       'toPlace': _coordinates(query.to),
-      'time': query.time.toUtc().toIso8601String(),
+      'time': _instant(query.time),
       'arriveBy': '${query.arriveBy}',
       'numItineraries': '6',
       if (!all)
@@ -75,7 +75,7 @@ class Transitous {
     final json = await _get('v5/plan', {
       'fromPlace': _coordinates(from),
       'toPlace': _coordinates(to),
-      'time': time.toUtc().toIso8601String(),
+      'time': _instant(time),
       'transitModes': '',
       'directModes': modes.map((m) => m.apiMode).join(','),
       'maxDirectTime': '86400',
@@ -128,7 +128,7 @@ class Transitous {
   }) async {
     final json = await _get('v5/stoptimes', {
       'stopId': stopId,
-      'time': time.toUtc().toIso8601String(),
+      'time': _instant(time),
       'n': '$count',
     });
     return ((json! as Map<String, dynamic>)['stopTimes'] as List<dynamic>)
@@ -137,6 +137,11 @@ class Transitous {
         .nonNulls
         .toList();
   }
+
+  /// Whole seconds: the server reads microseconds (Android has them, browsers
+  /// do not) as some other day, without an error.
+  static String _instant(DateTime time) =>
+      '${time.toUtc().toIso8601String().split('.').first}Z';
 
   static String _coordinates(LatLng p) => '${p.latitude},${p.longitude}';
 

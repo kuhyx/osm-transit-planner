@@ -216,7 +216,7 @@ void main() {
       );
       final query = server.plans.single;
       expect(query['fromPlace'], '52.2292,20.9518');
-      expect(query['time'], '2026-12-23T19:25:00.000Z');
+      expect(query['time'], '2026-12-23T19:25:00Z');
       expect(query['arriveBy'], 'true');
       expect(query['transitModes'], 'TRAM,FUNICULAR,AERIAL_LIFT,SUBWAY');
       expect(query['pedestrianProfile'], 'WHEELCHAIR');
@@ -348,6 +348,20 @@ void main() {
       }
       expect(en.delay(3), '3 min late');
       expect(en.delay(-3), '3 min early');
+    });
+  });
+
+  test('times are sent without fractions, which the server misreads', () async {
+    final server = FakeServer();
+    final api = Transitous(server.client);
+    final time = DateTime.utc(2026, 12, 22, 19, 48, 35, 123, 456);
+    await api.plan(
+      PlanQuery(from: home.position, to: work.position, time: time),
+    );
+    await api.direct(home.position, work.position, [TravelMode.walk], time);
+    await api.departures('stop', time);
+    expect(server.requests.map((r) => r.queryParameters['time']).toSet(), {
+      '2026-12-22T19:48:35Z',
     });
   });
 }

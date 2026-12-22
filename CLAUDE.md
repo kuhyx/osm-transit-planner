@@ -1,17 +1,22 @@
 # osm-transit-planner
 
-Done: Create google maps/osm style apllication that:
-
-Created by todoImplementer from todo note `f4ce0990`. The first session picks the stack that fits the note
-and replaces the placeholders below.
+Trip planner by public transport on an OpenStreetMap map: Flutter, Android + web.
+Created by todoImplementer from todo note `f4ce0990`.
 
 ## Commands
 
-- run: (not chosen yet)
-- test: (not chosen yet)
-- lint: (not chosen yet)
+- run: `./run.sh`
+- test: `scripts/check_coverage.sh` (all tests + 100 % line coverage)
+- lint: `fvm flutter analyze`
+- deploy: `git -C ~/src/osm-transit-planner pull --ff-only && ~/src/osm-transit-planner/scripts/deploy.sh` (release build to the Pixel; needs `com.kuhy.osm_transit_planner` in phone-focus-mode's whitelist, else exit 31; never uninstalls)
 
 ## Rules
 
 - Write the failing check first, then the code. Commit with a `Todo: f4ce0990` trailer.
-- Add a `- deploy: <command>` line (installs, releases and health-checks the change) before the first ship.
+- Line coverage stays at 100 % (kuhy's demand); no coverage-ignore comments.
+- `lib/core` is logic without widgets, `lib/ui` the screens. Widgets come from
+  `package:material_ui`, not `flutter/material`.
+- Every text goes through `S` (`lib/core/strings.dart`), English and Polish.
+- Data is Transitous (`lib/core/transitous.dart`). Its policy: open source,
+  non-commercial, at most 720 plans a day, contact in the User-Agent, link to
+  sources. Never poll it or call it from tests; tests replay `test/fixtures`.

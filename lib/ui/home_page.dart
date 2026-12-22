@@ -127,15 +127,14 @@ class _HomePageState extends State<HomePage> {
           builder: (context, box) {
             final wide = box.maxWidth >= _wide;
             final sheet = _planner.ready && !wide;
-            final top = MediaQuery.paddingOf(context).top;
-            final covered = sheet ? box.maxHeight * _sheetSize : 0.0;
+            final bars = MediaQuery.paddingOf(context);
             final map = MapView(
               key: _mapKey,
               planner: _planner,
               tileClient: widget.tileClient,
               padding: EdgeInsets.only(
-                top: wide ? 0 : top + 136,
-                bottom: covered,
+                top: bars.top + (wide ? 0 : 136),
+                bottom: sheet ? box.maxHeight * _sheetSize : bars.bottom,
               ),
               onHold: _holdMap,
               onShowMe: _showMe,
@@ -148,7 +147,7 @@ class _HomePageState extends State<HomePage> {
                     width: _panelWidth,
                     child: Column(
                       children: [
-                        card,
+                        SafeArea(bottom: false, right: false, child: card),
                         Expanded(
                           child: _planner.ready ? _panel(null) : const _Hint(),
                         ),

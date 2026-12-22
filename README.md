@@ -1,3 +1,40 @@
-# osm-transit-planner
+# OSM Transit
 
-Done: Create google maps/osm style apllication that:
+Plans trips by bus, tram, metro, train and coach on an OpenStreetMap map.
+Flutter app for Android and the web, in English and Polish.
+
+- Search for addresses, stops and places, hold a point on the map, or start
+  from where you are. Home, work and recent places are remembered.
+- Compare trips: total time, lines in their own colours, walking, live delays
+  and later departures of the same trip.
+- Leave now, depart at or arrive by a set time; choose vehicles; sort; ask for
+  wheelchair access.
+- Open a trip for every step: platforms, stops on the way, the next vehicles
+  and the departure board of a stop.
+- Car, walking and cycling times next to public transport.
+
+## Data
+
+Map: [OpenStreetMap](https://www.openstreetmap.org/copyright).
+Timetables, live times, routing and address search:
+[Transitous](https://transitous.org), a free community service
+([sources](https://transitous.org/sources/)).
+
+Transitous is for open-source, non-commercial apps and asks for at most 720
+trip plans a day. The OpenStreetMap tile server is for light use too. Before
+many people use this app, move it to your own servers.
+
+Ticket prices and crowding are not shown: the open data does not have them.
+
+## Development
+
+Needs [fvm](https://fvm.app); the Flutter version is in `.fvmrc`.
+
+    ./run.sh                    # open in Chrome
+    scripts/check_coverage.sh   # all tests; fails below 100 % line coverage
+    fvm flutter analyze
+
+`scripts/trim_fixture.py` shrinks newly recorded server answers in
+`test/fixtures`.
+
+Licence: MIT.

@@ -18,8 +18,8 @@ class TripDetails extends StatelessWidget {
   final ScrollController? controller;
 
   String _asText(S s, Itinerary trip) {
-    final start = s.clock(trip.start, planner.from!.tz);
-    final end = s.clock(trip.end, planner.to!.tz);
+    final start = s.clock(trip.start, planner.from!.tz, now: planner.now());
+    final end = s.clock(trip.end, planner.to!.tz, now: planner.now());
     String ride(Leg leg, Line line) {
       final on = '${s.clock(leg.start, leg.from.tz)} ${leg.from.name}';
       final off = '${s.clock(leg.end, leg.to.tz)} ${leg.to.name}';
@@ -46,7 +46,9 @@ class TripDetails extends StatelessWidget {
     final others = planner.selected!.trips.where((t) => t != trip);
     return ListView(
       controller: controller,
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: EdgeInsets.only(
+        bottom: 24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         if (controller != null) const SheetHandle(),
         Row(
@@ -90,7 +92,7 @@ class TripDetails extends StatelessWidget {
         _EndRow(
           icon: Icons.trip_origin,
           name: planner.from!.name,
-          clock: s.clock(trip.start, planner.from!.tz),
+          clock: s.clock(trip.start, planner.from!.tz, now: planner.now()),
         ),
         for (final (i, leg) in trip.legs.indexed)
           if (leg.line == null)
@@ -108,7 +110,7 @@ class TripDetails extends StatelessWidget {
         _EndRow(
           icon: Icons.place,
           name: planner.to!.name,
-          clock: s.clock(trip.end, planner.to!.tz),
+          clock: s.clock(trip.end, planner.to!.tz, now: planner.now()),
         ),
       ],
     );

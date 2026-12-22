@@ -21,7 +21,9 @@ class ResultsPanel extends StatelessWidget {
     final transit = planner.mode == TravelMode.transit;
     return ListView(
       controller: controller,
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: EdgeInsets.only(
+        bottom: 24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         if (controller != null) const SheetHandle(),
         Padding(

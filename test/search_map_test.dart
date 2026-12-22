@@ -157,6 +157,28 @@ void main() {
       expect(planner.from, isNull);
     });
 
+    testWidgets('system bars cover no controls', (tester) async {
+      addTearDown(tester.view.reset);
+      tester.view
+        ..padding = const FakeViewPadding(top: 50, bottom: 100)
+        ..viewPadding = const FakeViewPadding(top: 50, bottom: 100);
+      final planner = await fakePlanner(server);
+      await pumpApp(tester, planner);
+      final edge = phone.height - 100;
+      final button = find.byIcon(Icons.my_location);
+      expect(tester.getBottomRight(button).dy, lessThan(edge));
+      expect(
+        tester.getBottomRight(find.text('© OpenStreetMap')).dy,
+        lessThan(edge),
+      );
+      await pumpApp(tester, planner, size: desktop);
+      expect(
+        tester.getTopLeft(find.byIcon(Icons.trip_origin)).dy,
+        greaterThan(50),
+      );
+      expect(tester.getBottomRight(button).dy, lessThan(desktop.height - 100));
+    });
+
     testWidgets('a grey route is chosen by its time', (tester) async {
       final planner = await planned(tester, server);
       final first = planner.selected;
