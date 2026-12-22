@@ -31,7 +31,7 @@ Created by todoImplementer from todo note `f4ce0990`.
   `offline` to `/sdcard/Android/data/com.kuhy.osm_transit_planner/files/import`
   and the app imports it, or downloads the offline data, when next opened. Push as
   `*.part`, then rename. If adb makes the folder, `chmod 777` it: the app cannot
-  read it otherwise (tried on Android 16).
+  read it otherwise (tried on Android 16 and 17).
 - Data is Transitous (`lib/core/transitous.dart`). Its policy: open source,
   non-commercial, at most 720 plans a day, contact in the User-Agent, link to
   sources. Never poll it or call it from tests; tests replay `test/fixtures`.
