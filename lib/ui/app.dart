@@ -4,6 +4,7 @@ import 'package:osm_transit_planner/core/inbox.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/home_page.dart';
 
 class TransitApp extends StatelessWidget {
@@ -12,6 +13,7 @@ class TransitApp extends StatelessWidget {
     this.downloads,
     this.inbox,
     this.tileClient,
+    this.site,
     super.key,
   });
 
@@ -23,6 +25,9 @@ class TransitApp extends StatelessWidget {
 
   /// Replaces the network for map tiles (used by tests).
   final http.Client? tileClient;
+
+  /// The bundled data of the public page; null in the app.
+  final SiteData? site;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -36,6 +41,7 @@ class TransitApp extends StatelessWidget {
       downloads: downloads,
       inbox: inbox,
       tileClient: tileClient,
+      site: site,
     ),
   );
 }

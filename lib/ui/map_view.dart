@@ -14,6 +14,7 @@ import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/links.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/offline_map.dart';
@@ -32,6 +33,7 @@ class MapView extends StatefulWidget {
     this.downloads,
     this.onShowOffline,
     this.tileClient,
+    this.site,
     super.key,
   });
 
@@ -48,6 +50,9 @@ class MapView extends StatefulWidget {
   final VoidCallback onShowSaved;
   final VoidCallback? onShowOffline;
   final http.Client? tileClient;
+
+  /// Its map replaces the one from the network.
+  final SiteData? site;
 
   @override
   State<MapView> createState() => _MapViewState();
@@ -125,6 +130,14 @@ class _MapViewState extends State<MapView> {
               file: file,
             );
     },
+  );
+
+  /// The map that comes with the page.
+  Widget _siteMap(SiteData site) => ValueListenableBuilder(
+    valueListenable: site.map,
+    builder: (context, tiles, _) => tiles == null
+        ? const Center(child: CircularProgressIndicator())
+        : OfflineMapLayer.held(tiles: tiles),
   );
 
   Marker _timeLabel(TripOption option, {required bool selected}) {
@@ -209,6 +222,15 @@ class _MapViewState extends State<MapView> {
             initialCenter: _warsaw,
             initialZoom: 12,
             maxZoom: 19,
+            minZoom: widget.site == null ? null : 11,
+            cameraConstraint: widget.site == null
+                ? const CameraConstraint.unconstrained()
+                : CameraConstraint.containCenter(
+                    bounds: LatLngBounds(
+                      LatLng(siteBox.south, siteBox.west),
+                      LatLng(siteBox.north, siteBox.east),
+                    ),
+                  ),
             onLongPress: (_, point) => unawaited(widget.onHold(point)),
             onSecondaryTap: (_, point) => unawaited(widget.onHold(point)),
             interactionOptions: const InteractionOptions(
@@ -217,11 +239,14 @@ class _MapViewState extends State<MapView> {
           ),
           children: [
             if (widget.downloads case final downloads?) _offlineMap(downloads),
-            TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              tileProvider: _tiles,
-              reset: _reload.stream,
-            ),
+            if (widget.site case final site?)
+              _siteMap(site)
+            else
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                tileProvider: _tiles,
+                reset: _reload.stream,
+              ),
             PolylineLayer(
               polylines: [
                 for (final option in others)
@@ -290,7 +315,7 @@ class _MapViewState extends State<MapView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              const Flexible(child: _Credits()),
+              Flexible(child: _Credits(widget.site)),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -345,7 +370,9 @@ class _HereDot extends StatelessWidget {
 
 /// The credits OSM and Transitous require to be visible.
 class _Credits extends StatelessWidget {
-  const new();
+  const new(this.site);
+
+  final SiteData? site;
 
   Widget _link(BuildContext context, String text, String url) => InkWell(
     onTap: () => unawaited(openPage(context, Uri.parse(url))),
@@ -366,11 +393,21 @@ class _Credits extends StatelessWidget {
             '© OpenStreetMap',
             'https://www.openstreetmap.org/copyright',
           ),
-          _link(
-            context,
-            '${S.of(context).timetables}: Transitous',
-            'https://transitous.org/sources/',
-          ),
+          if (site case final site?)
+            ValueListenableBuilder(
+              valueListenable: site.date,
+              builder: (context, date, _) => _link(
+                context,
+                S.of(context).siteSources(date),
+                'https://mkuran.pl/gtfs/',
+              ),
+            )
+          else
+            _link(
+              context,
+              '${S.of(context).timetables}: Transitous',
+              'https://transitous.org/sources/',
+            ),
         ],
       ),
     ),

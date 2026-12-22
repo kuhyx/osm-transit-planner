@@ -65,7 +65,8 @@ class Router {
   static const _rides = 6;
   static const _changeSeconds = 60;
   static const _changeMetres = 600.0;
-  static const int _never = 1 << 40;
+  // A literal: compiled to JavaScript, `1 << 40` is 0.
+  static const int _never = 0x10000000000;
 
   final Timetable table;
   final LatLng from;
@@ -113,12 +114,8 @@ class Router {
       DateTime.fromMillisecondsSinceEpoch(time * 1000, isUtc: true),
     );
     _days = [
-      for (
-        var d = max(0, day(first) - 1);
-        d <= min(table.dayCount - 1, day(last) + 1);
-        d++
-      )
-        (d, table.startOf(d)),
+      for (var d = max(0, day(first) - 1); d <= day(last) + 1; d++)
+        if (table.knownDay(d) != null) (d, table.startOf(d)),
     ];
     final count = table.stops.length;
     _ready = List.generate(_rides, (_) => List.filled(count, null));
@@ -304,7 +301,7 @@ class Router {
   }
 
   bool _runs(Run run, int day) =>
-      run.runsOn(day) && (!wheelchair || run.wheelchair);
+      run.runsOn(table.knownDay(day)!) && (!wheelchair || run.wheelchair);
 
   /// Where to leave [a] and board [b] to walk the least.
   (int, int) _bestChange(Ride a, Ride b) {

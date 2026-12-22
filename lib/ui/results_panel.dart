@@ -5,6 +5,7 @@ import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/zones.dart';
+import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/option_sheets.dart';
 
@@ -50,7 +51,7 @@ class ResultsPanel extends StatelessWidget {
       if (planner.offline && planner.canPage)
         ListTile(
           leading: const Icon(Icons.cloud_off),
-          title: Text(s.offlineTrips),
+          title: Text(siteApp ? s.siteTrips : s.offlineTrips),
           trailing: IconButton(
             tooltip: s.retry,
             icon: const Icon(Icons.refresh),
@@ -142,7 +143,11 @@ class _ModeTabs extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
-        for (final mode in TravelMode.values)
+        // The page has no streets to drive or ride along.
+        for (final mode
+            in siteApp
+                ? const [TravelMode.transit, TravelMode.walk]
+                : TravelMode.values)
           Expanded(
             child: Semantics(
               label: s.mode(mode),

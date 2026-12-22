@@ -14,6 +14,8 @@ import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/zones.dart';
+import 'package:osm_transit_planner/site/site_data.dart';
+import 'package:osm_transit_planner/site/site_start.dart';
 import 'package:osm_transit_planner/ui/app.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,7 +41,11 @@ Future<Inbox?> _openInbox(SavedPlaces saved, Downloads? downloads) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   loadZones();
-  final client = http.Client();
+  // The public page has its own start; being const, the choice drops the other.
+  await (siteApp ? runSite : _runFull)(http.Client());
+}
+
+Future<void> _runFull(http.Client client) async {
   final online = Transitous(client, sendUserAgent: !kIsWeb);
   final downloads = await _openDownloads(client);
   final api = downloads == null

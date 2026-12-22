@@ -12,7 +12,7 @@ const offlineCursor = 'offline:';
 /// Answers a [PlanQuery] from downloaded timetables.
 PlanPage planOffline(Timetable table, PlanQuery query, {String? cursor}) {
   final day = table.dayOf(query.time);
-  if (day < 0 || day >= table.dayCount) {
+  if (table.knownDay(day) == null) {
     throw const ApiException('no timetable for this day');
   }
   final router = Router(
@@ -150,12 +150,13 @@ List<Departure> departuresOffline(
       final pattern = table.patterns[p];
       if (!pattern.canBoard(i)) continue;
       for (var day = today - 1; day <= today + 1; day++) {
-        if (day < 0 || day >= table.dayCount) continue;
+        final known = table.knownDay(day);
+        if (known == null) continue;
         final start = table.startOf(day);
         for (final run in pattern.runs) {
           final leaves = start + run.departure(i);
           if (leaves < from || leaves > from + 12 * _hour) continue;
-          if (!run.runsOn(day)) continue;
+          if (!run.runsOn(known)) continue;
           found.add(
             Departure(
               line: pattern.line,

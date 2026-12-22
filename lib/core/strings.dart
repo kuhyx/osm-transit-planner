@@ -120,6 +120,22 @@ class S {
     'No connection: planned times, estimated walks',
     'Brak połączenia: godziny z rozkładu, szacowane dojścia',
   );
+  String siteSources(DateTime? taken) {
+    final when = taken == null ? '' : ', ${day(taken)}';
+    return _t(
+      'Timetables: ZTM Warszawa, WKD, PKP PLK, KM (processed by '
+          'mkuran.pl$when) · map: Protomaps',
+      'Rozkłady: ZTM Warszawa, WKD, PKP PLK, KM (oprac. mkuran.pl$when) · '
+          'mapa: Protomaps',
+    );
+  }
+
+  String get siteTrips => _t(
+    'Planned times from saved timetables (later weeks repeat them); walks '
+        'are estimated',
+    'Godziny z zapisanych rozkładów (dalsze tygodnie je powtarzają); dojścia '
+        'szacowane',
+  );
   String get cancel => _t('Cancel', 'Anuluj');
 
   String size(int bytes) => '${(bytes / 1e6).ceil()} MB';

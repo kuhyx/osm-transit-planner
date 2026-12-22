@@ -10,6 +10,7 @@ import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
+import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/map_view.dart';
 import 'package:osm_transit_planner/ui/offline_page.dart';
@@ -27,6 +28,7 @@ class HomePage extends StatefulWidget {
     this.downloads,
     this.inbox,
     this.tileClient,
+    this.site,
     super.key,
   });
 
@@ -34,6 +36,7 @@ class HomePage extends StatefulWidget {
   final Downloads? downloads;
   final Inbox? inbox;
   final http.Client? tileClient;
+  final SiteData? site;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -234,6 +237,7 @@ class _HomePageState extends State<HomePage> {
               onSaved: _openSaved,
               onShowSaved: _showSaved,
               downloads: widget.downloads,
+              site: widget.site,
               onShowOffline: _showOffline,
             );
             final card = _SearchCard(planner: _planner, onPick: _pick);

@@ -9,13 +9,10 @@ typedef _Entry = ({int id, int offset, int length, int run});
 /// Reads map tiles from one file in the PMTiles format, version 3.
 /// https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md
 class PmTiles {
-  new _(this._file, ByteData header)
-    : _leaves = header.getUint64(40, Endian.little),
-      _tiles = header.getUint64(56, Endian.little),
-      _root = (
-        header.getUint64(8, Endian.little),
-        header.getUint64(16, Endian.little),
-      ),
+  new _(this._bytes, this.close, this._gunzip, ByteData header)
+    : _leaves = _long(header, 40),
+      _tiles = _long(header, 56),
+      _root = (_long(header, 8), _long(header, 16)),
       _packed = header.getUint8(97) == _gzip,
       _tilesPacked = header.getUint8(98) == _gzip,
       minZoom = header.getUint8(100),
@@ -23,20 +20,59 @@ class PmTiles {
 
   factory open(File file) {
     final access = file.openSync();
-    final header = access.readSync(_headerSize);
+    Uint8List read(int offset, int length) {
+      access.setPositionSync(offset);
+      return access.readSync(length);
+    }
+
+    try {
+      return PmTiles._checked(read, access.closeSync, gzip.decode);
+    } on FormatException {
+      access.closeSync();
+      rethrow;
+    }
+  }
+
+  /// A map held in memory: browsers have no files. [gunzip] unpacks a part.
+  factory bytes(
+    Uint8List data, {
+    required List<int> Function(List<int> packed) gunzip,
+  }) => PmTiles._checked(
+    (offset, length) => Uint8List.sublistView(
+      data,
+      offset,
+      offset + length > data.length ? data.length : offset + length,
+    ),
+    () {},
+    gunzip,
+  );
+
+  factory _checked(
+    Uint8List Function(int offset, int length) read,
+    void Function() close,
+    List<int> Function(List<int> packed) gunzip,
+  ) {
+    final header = read(0, _headerSize);
     if (header.length < _headerSize ||
         String.fromCharCodes(header, 0, 7) != 'PMTiles' ||
         header[7] != 3) {
-      access.closeSync();
       throw const FormatException('not a PMTiles file');
     }
-    return PmTiles._(access, ByteData.sublistView(header));
+    return PmTiles._(read, close, gunzip, ByteData.sublistView(header));
   }
 
   static const _headerSize = 127;
   static const _gzip = 2;
 
-  final RandomAccessFile _file;
+  /// A 64-bit number in two halves: compiled to JavaScript there is no
+  /// `getUint64`.
+  static int _long(ByteData data, int at) =>
+      data.getUint32(at, Endian.little) +
+      data.getUint32(at + 4, Endian.little) * 0x100000000;
+
+  final Uint8List Function(int offset, int length) _bytes;
+  final List<int> Function(List<int> packed) _gunzip;
+  final void Function() close;
   final int _leaves;
   final int _tiles;
   final (int, int) _root;
@@ -47,9 +83,8 @@ class PmTiles {
   final Map<int, List<_Entry>> _directories = {};
 
   Uint8List _read(int offset, int length, {required bool packed}) {
-    _file.setPositionSync(offset);
-    final bytes = _file.readSync(length);
-    return packed ? Uint8List.fromList(gzip.decode(bytes)) : bytes;
+    final bytes = _bytes(offset, length);
+    return packed ? Uint8List.fromList(_gunzip(bytes)) : bytes;
   }
 
   List<_Entry> _directory(
@@ -93,8 +128,6 @@ class PmTiles {
       (offset, length) = (_leaves + entry.offset, entry.length);
     }
   }
-
-  void close() => _file.closeSync();
 
   /// Tiles are numbered zoom by zoom, along a Hilbert curve.
   static int tileId(int zoom, int column, int row) {

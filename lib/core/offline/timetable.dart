@@ -175,6 +175,18 @@ class Timetable {
   /// The first service day, as a date in UTC.
   final DateTime firstDay;
   final int dayCount;
+
+  /// Whether a day after the last known one runs like the latest known day of
+  /// the same weekday. For the public page, whose files get old.
+  bool repeats = false;
+
+  /// The known day that tells what runs on [day]; null when there is none.
+  int? knownDay(int day) {
+    if (day >= 0 && day < dayCount) return day;
+    if (!repeats || day < 0 || dayCount < 7) return null;
+    return day - 7 * ((day - dayCount) ~/ 7 + 1);
+  }
+
   final List<OfflineStop> stops;
   final List<Pattern> patterns;
   final Map<(int, int), List<LatLng>> _shapes;
