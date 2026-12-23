@@ -25,13 +25,15 @@ WORLD = "https://build.protomaps.com/{:%Y%m%d}.pmtiles"
 # closest zoom.
 LIMIT = 2**31
 ZOOMS = (15, 14, 13)
+# The server turns away what does not say who it is.
+HEADERS = {"User-Agent": "osm-transit-planner (+https://github.com/kuhyx)"}
 CURL = ("curl", "-fsSL", "--retry", "8", "--retry-all-errors", "--retry-delay", "20")
 
 
 def newest_world() -> str:
     for days in range(6):
         url = WORLD.format(datetime.now(UTC) - timedelta(days=days))
-        request = urllib.request.Request(url, method="HEAD")
+        request = urllib.request.Request(url, headers=HEADERS, method="HEAD")
         try:
             with urllib.request.urlopen(request, timeout=60):
                 return url
