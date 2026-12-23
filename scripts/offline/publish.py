@@ -155,7 +155,8 @@ def versions(releases: dict[str, list[dict]]) -> dict[tuple[str, str], list[dict
 
 
 def manifest(releases: dict[str, list[dict]]) -> dict[str, list]:
-    """The catalogue with the files there are; what has none is left out."""
+    """The catalogue with the files there are. A region without a map is left out:
+    it would be on the device with a timetable only."""
     parts: dict[str, dict] = defaultdict(dict)
     for (region, part), (newest, *_) in versions(releases).items():
         about = {
@@ -168,14 +169,16 @@ def manifest(releases: dict[str, list[dict]]) -> dict[str, list]:
             about["until"] = date.fromisoformat(newest["until"]).isoformat()
         parts[region][part] = about
     known = catalogue()
+    regions = [r for r in known["regions"] if "map" in parts.get(r["id"], ())]
+    whole = {r.get("country") for r in regions}
+    countries = [c for c in known["countries"] if c["id"] in whole]
     return {"continents": known["continents"]} | {
         kind: [
             {k: v for k, v in one.items() if k not in OURS}
-            | {"parts": parts[one["id"]]}
-            for one in known[kind]
-            if one["id"] in parts
+            | {"parts": parts.get(one["id"], {})}
+            for one in some
         ]
-        for kind in ("countries", "regions")
+        for kind, some in (("countries", countries), ("regions", regions))
     }
 
 
