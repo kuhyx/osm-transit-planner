@@ -1,10 +1,10 @@
 {
 "regions": [
-{"id": "nord-norge", "name": {"pl": "Norwegia Północna", "en": "Northern Norway"}, "box": [7.8402, 64.93917, 33.63965, 72.4056], "pbf": "europe/norway/nord-norge/nord-norge-latest.osm.pbf", "country": "norway"},
-{"id": "ostlandet", "name": {"pl": "Norwegia Wschodnia (Oslo)", "en": "Eastern Norway (Oslo)"}, "box": [7.09539, 58.5968, 12.88071, 62.69734], "pbf": "europe/norway/ostlandet/ostlandet-latest.osm.pbf", "country": "norway"},
-{"id": "sorlandet", "name": {"pl": "Norwegia Południowa", "en": "Southern Norway"}, "box": [5.69866, 57.58445, 10.10434, 59.67468], "pbf": "europe/norway/sorlandet/sorlandet-latest.osm.pbf", "country": "norway"},
-{"id": "svalbard-janmayen", "name": {"pl": "Svalbard i Jan Mayen", "en": "Svalbard and Jan Mayen"}, "box": [-10.49539, 70.26127, 35.34074, 81.05183], "pbf": "europe/norway/svalbard-janmayen/svalbard-janmayen-latest.osm.pbf", "country": "norway"},
-{"id": "trondelag", "name": {"pl": "Trøndelag (Trondheim)", "en": "Trøndelag (Trondheim)"}, "box": [5.79087, 62.25533, 14.33543, 65.94955], "pbf": "europe/norway/trondelag/trondelag-latest.osm.pbf", "country": "norway"},
-{"id": "vestlandet", "name": {"pl": "Norwegia Zachodnia (Bergen)", "en": "Western Norway (Bergen)"}, "box": [2.32908, 57.63122, 9.37466, 65.12362], "pbf": "europe/norway/vestlandet/vestlandet-latest.osm.pbf", "country": "norway"}
+{"id": "nord-norge", "name": {"pl": "Norwegia Północna", "en": "Northern Norway"}, "box": [7.8402, 64.93917, 33.63965, 72.4056], "pbf": "europe/norway/nord-norge/nord-norge-latest.osm.pbf", "country": "norway", "mb": 408},
+{"id": "ostlandet", "name": {"pl": "Norwegia Wschodnia (Oslo)", "en": "Eastern Norway (Oslo)"}, "box": [7.09539, 58.5968, 12.88071, 62.69734], "pbf": "europe/norway/ostlandet/ostlandet-latest.osm.pbf", "country": "norway", "mb": 458},
+{"id": "sorlandet", "name": {"pl": "Norwegia Południowa", "en": "Southern Norway"}, "box": [5.69866, 57.58445, 10.10434, 59.67468], "pbf": "europe/norway/sorlandet/sorlandet-latest.osm.pbf", "country": "norway", "mb": 77},
+{"id": "svalbard-janmayen", "name": {"pl": "Svalbard i Jan Mayen", "en": "Svalbard and Jan Mayen"}, "box": [-10.49539, 70.26127, 35.34074, 81.05183], "pbf": "europe/norway/svalbard-janmayen/svalbard-janmayen-latest.osm.pbf", "country": "norway", "mb": 3},
+{"id": "trondelag", "name": {"pl": "Trøndelag (Trondheim)", "en": "Trøndelag (Trondheim)"}, "box": [5.79087, 62.25533, 14.33543, 65.94955], "pbf": "europe/norway/trondelag/trondelag-latest.osm.pbf", "country": "norway", "mb": 183},
+{"id": "vestlandet", "name": {"pl": "Norwegia Zachodnia (Bergen)", "en": "Western Norway (Bergen)"}, "box": [2.32908, 57.63122, 9.37466, 65.12362], "pbf": "europe/norway/vestlandet/vestlandet-latest.osm.pbf", "country": "norway", "mb": 259}
 ]
 }

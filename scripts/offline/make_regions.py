@@ -10,10 +10,12 @@ the others from names.txt.
 """
 
 import json
+import time
 import urllib.request
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
-from regions import FOLDER, Outline, geofabrik
+from regions import DOWNLOADS, FOLDER, Outline, geofabrik
 
 CLDR = (
     "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json/"
@@ -72,9 +74,11 @@ FEEDS = {
     "ireland-and-northern-ireland": ["ie", "gb"],
     "isle-of-man": ["im", "gb"],
     "italy": ["it", "sm", "va"],
+    "liechtenstein": ["li", "ch"],
     "kosovo": ["xk"],
     "martinique": ["mq", "fr"],
     "mayotte": ["yt", "fr"],
+    "monaco": ["mc", "fr"],
     "morocco": ["ma", "eh"],
     "reunion": ["re", "fr"],
     "russia": ["ru"],
@@ -100,6 +104,19 @@ def cldr(language: str) -> dict[str, str]:
     with urllib.request.urlopen(CLDR.format(language), timeout=60) as answer:
         names = json.load(answer)["main"][language]
     return names["localeDisplayNames"]["territories"]
+
+
+def megabytes(region: dict) -> int:
+    request = urllib.request.Request(DOWNLOADS + region["pbf"], method="HEAD")
+    for last in (False, False, True):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as answer:
+                return round(int(answer.headers["Content-Length"]) / 1e6)
+        except OSError:
+            if last:
+                raise
+            time.sleep(5)
+    raise AssertionError
 
 
 def box_of(shape: dict) -> list[float]:
@@ -193,6 +210,9 @@ def main() -> None:
                     "single": True,
                 }
             )
+    with ThreadPoolExecutor(4) as pool:
+        for region, size in zip(regions, pool.map(megabytes, regions), strict=True):
+            region["mb"] = size
     continents = [
         {"id": key, "name": {"pl": pl, "en": en}}
         for key, (pl, en) in CONTINENTS.items()

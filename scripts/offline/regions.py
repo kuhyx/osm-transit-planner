@@ -10,7 +10,7 @@ from pathlib import Path
 FOLDER = Path(__file__).parent
 # The edges of an outline are kept by strips of this height, in 1e-5 degrees.
 STRIP = 1000
-INDEX = "https://download.geofabrik.de/index-v1.json"
+DOWNLOADS = "https://download.geofabrik.de/"
 
 
 def catalogue() -> dict[str, list]:
@@ -28,7 +28,7 @@ def geofabrik() -> dict[str, dict]:
     is no good for a file, is us-texas here."""
     kept = FOLDER / "outlines/index-v1.json"
     if not kept.exists():
-        with urllib.request.urlopen(INDEX, timeout=120) as answer:
+        with urllib.request.urlopen(DOWNLOADS + "index-v1.json", timeout=120) as answer:
             data = answer.read()
         kept.write_bytes(data)
     areas = {}
@@ -39,7 +39,7 @@ def geofabrik() -> dict[str, dict]:
             "name": about["name"],
             "parent": about.get("parent"),
             "codes": about.get("iso3166-1:alpha2") or [],
-            "pbf": pbf.removeprefix("https://download.geofabrik.de/"),
+            "pbf": pbf.removeprefix(DOWNLOADS),
             "shape": one["geometry"],
         }
     return areas

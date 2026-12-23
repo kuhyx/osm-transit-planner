@@ -62,7 +62,7 @@ def main(feeds: Path, out: Path, *wanted: str) -> None:
     out.mkdir(parents=True, exist_ok=True)
     known_ones = catalogue()
     with ProcessPoolExecutor() as pool:
-        jobs = []
+        jobs, failed = {}, []
         for country in wanted:
             (one,) = (
                 c
@@ -71,9 +71,14 @@ def main(feeds: Path, out: Path, *wanted: str) -> None:
             )
             inner = [r for r in known_ones["regions"] if r.get("country") == country]
             own = [p for p in feeds.glob("*.zip") if is_of(p.name, one)]
-            jobs.append(pool.submit(pack, country, inner or [one], own, out))
-        for job in jobs:
-            print(job.result(), flush=True)
+            jobs[country] = pool.submit(pack, country, inner or [one], own, out)
+        for country, job in jobs.items():
+            if error := job.exception():
+                failed.append(f"{country}: {error!r}")
+            else:
+                print(job.result(), flush=True)
+    if failed:
+        raise SystemExit("\n".join(failed))
 
 
 if __name__ == "__main__":

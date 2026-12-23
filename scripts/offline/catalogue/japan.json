@@ -1,12 +1,12 @@
 {
 "regions": [
-{"id": "chubu", "name": {"pl": "Chūbu (Nagoja)", "en": "Chūbu (Nagoya)"}, "box": [135.4393, 34.26649, 139.909, 38.90717], "pbf": "asia/japan/chubu/chubu-latest.osm.pbf", "country": "japan"},
-{"id": "chugoku", "name": {"pl": "Chūgoku (Hiroszima)", "en": "Chūgoku (Hiroshima)"}, "box": [129.8975, 33.54225, 134.5244, 36.9681], "pbf": "asia/japan/chugoku/chugoku-latest.osm.pbf", "country": "japan"},
-{"id": "hokkaido", "name": {"pl": "Hokkaido (Sapporo)", "en": "Hokkaidō (Sapporo)"}, "box": [137.9346, 41.15098, 146.2476, 45.8154], "pbf": "asia/japan/hokkaido/hokkaido-latest.osm.pbf", "country": "japan"},
-{"id": "kansai", "name": {"pl": "Kansai (Osaka, Kioto)", "en": "Kansai (Osaka, Kyoto)"}, "box": [133.9644, 33.07898, 137.6573, 36.4582], "pbf": "asia/japan/kansai/kansai-latest.osm.pbf", "country": "japan"},
-{"id": "kanto", "name": {"pl": "Kantō (Tokio)", "en": "Kantō (Tokyo)"}, "box": [134.5757, 20.08228, 154.4709, 37.15988], "pbf": "asia/japan/kanto/kanto-latest.osm.pbf", "country": "japan"},
-{"id": "kyushu", "name": {"pl": "Kiusiu i Okinawa", "en": "Kyūshū and Okinawa"}, "box": [122.5814, 21.38691, 132.8044, 35.09724], "pbf": "asia/japan/kyushu/kyushu-latest.osm.pbf", "country": "japan"},
-{"id": "shikoku", "name": {"pl": "Sikoku", "en": "Shikoku"}, "box": [131.7698, 32.22959, 135.1794, 34.65151], "pbf": "asia/japan/shikoku/shikoku-latest.osm.pbf", "country": "japan"},
-{"id": "tohoku", "name": {"pl": "Tōhoku (Sendai)", "en": "Tōhoku (Sendai)"}, "box": [138.9325, 36.52861, 142.8782, 41.64179], "pbf": "asia/japan/tohoku/tohoku-latest.osm.pbf", "country": "japan"}
+{"id": "chubu", "name": {"pl": "Chūbu (Nagoja)", "en": "Chūbu (Nagoya)"}, "box": [135.4393, 34.26649, 139.909, 38.90717], "pbf": "asia/japan/chubu/chubu-latest.osm.pbf", "country": "japan", "mb": 526},
+{"id": "chugoku", "name": {"pl": "Chūgoku (Hiroszima)", "en": "Chūgoku (Hiroshima)"}, "box": [129.8975, 33.54225, 134.5244, 36.9681], "pbf": "asia/japan/chugoku/chugoku-latest.osm.pbf", "country": "japan", "mb": 240},
+{"id": "hokkaido", "name": {"pl": "Hokkaido (Sapporo)", "en": "Hokkaidō (Sapporo)"}, "box": [137.9346, 41.15098, 146.2476, 45.8154], "pbf": "asia/japan/hokkaido/hokkaido-latest.osm.pbf", "country": "japan", "mb": 190},
+{"id": "kansai", "name": {"pl": "Kansai (Osaka, Kioto)", "en": "Kansai (Osaka, Kyoto)"}, "box": [133.9644, 33.07898, 137.6573, 36.4582], "pbf": "asia/japan/kansai/kansai-latest.osm.pbf", "country": "japan", "mb": 358},
+{"id": "kanto", "name": {"pl": "Kantō (Tokio)", "en": "Kantō (Tokyo)"}, "box": [134.5757, 20.08228, 154.4709, 37.15988], "pbf": "asia/japan/kanto/kanto-latest.osm.pbf", "country": "japan", "mb": 532},
+{"id": "kyushu", "name": {"pl": "Kiusiu i Okinawa", "en": "Kyūshū and Okinawa"}, "box": [122.5814, 21.38691, 132.8044, 35.09724], "pbf": "asia/japan/kyushu/kyushu-latest.osm.pbf", "country": "japan", "mb": 320},
+{"id": "shikoku", "name": {"pl": "Sikoku", "en": "Shikoku"}, "box": [131.7698, 32.22959, 135.1794, 34.65151], "pbf": "asia/japan/shikoku/shikoku-latest.osm.pbf", "country": "japan", "mb": 93},
+{"id": "tohoku", "name": {"pl": "Tōhoku (Sendai)", "en": "Tōhoku (Sendai)"}, "box": [138.9325, 36.52861, 142.8782, 41.64179], "pbf": "asia/japan/tohoku/tohoku-latest.osm.pbf", "country": "japan", "mb": 315}
 ]
 }

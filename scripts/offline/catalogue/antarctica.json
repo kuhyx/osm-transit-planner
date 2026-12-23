@@ -1,5 +1,5 @@
 {
 "regions": [
-{"id": "antarctica", "name": {"pl": "Antarktyda", "en": "Antarctica"}, "box": [-180.0, -90.0, 180.0, -60.0], "pbf": "antarctica/antarctica-latest.osm.pbf", "continent": "antarctica", "feeds": ["aq"], "single": true}
+{"id": "antarctica", "name": {"pl": "Antarktyda", "en": "Antarctica"}, "box": [-180.0, -90.0, 180.0, -60.0], "pbf": "antarctica/antarctica-latest.osm.pbf", "continent": "antarctica", "feeds": ["aq"], "single": true, "mb": 33}
 ]
 }
