@@ -1,0 +1,20 @@
+{
+"countries": [
+{"id": "brazil", "name": {"pl": "Brazylia", "en": "Brazil"}, "box": [-74.02313, -35.46552, -27.67249, 5.5229], "continent": "south-america", "feeds": ["br"]}
+],
+"regions": [
+{"id": "argentina", "name": {"pl": "Argentyna", "en": "Argentina"}, "box": [-73.61453, -55.68296, -53.63534, -21.72575], "pbf": "south-america/argentina/argentina-latest.osm.pbf", "continent": "south-america", "feeds": ["ar"], "single": true, "mb": 440},
+{"id": "bolivia", "name": {"pl": "Boliwia", "en": "Bolivia"}, "box": [-69.65675, -22.92551, -57.43481, -9.63866], "pbf": "south-america/bolivia/bolivia-latest.osm.pbf", "continent": "south-america", "feeds": ["bo"], "single": true, "mb": 176},
+{"id": "chile", "name": {"pl": "Chile", "en": "Chile"}, "box": [-113.2233, -58.45195, -65.5141, -17.45743], "pbf": "south-america/chile/chile-latest.osm.pbf", "continent": "south-america", "feeds": ["cl"], "single": true, "mb": 354},
+{"id": "colombia", "name": {"pl": "Kolumbia", "en": "Colombia"}, "box": [-83.23104, -4.25732, -66.81472, 16.41924], "pbf": "south-america/colombia/colombia-latest.osm.pbf", "continent": "south-america", "feeds": ["co"], "single": true, "mb": 336},
+{"id": "ecuador", "name": {"pl": "Ekwador", "en": "Ecuador"}, "box": [-93.56487, -5.02417, -75.16149, 2.84349], "pbf": "south-america/ecuador/ecuador-latest.osm.pbf", "continent": "south-america", "feeds": ["ec"], "single": true, "mb": 126},
+{"id": "falklands", "name": {"pl": "Falklandy", "en": "Falkland Islands"}, "box": [-62.20142, -53.40604, -56.44453, -50.67405], "pbf": "europe/united-kingdom/falklands/falklands-latest.osm.pbf", "continent": "south-america", "feeds": ["fk"], "single": true, "mb": 6},
+{"id": "guyana", "name": {"pl": "Gujana", "en": "Guyana"}, "box": [-61.42101, 1.14937, -56.42321, 9.18254], "pbf": "south-america/guyana/guyana-latest.osm.pbf", "continent": "south-america", "feeds": ["gy"], "single": true, "mb": 16},
+{"id": "guyane", "name": {"pl": "Gujana Francuska", "en": "French Guiana"}, "box": [-54.62299, 2.09312, -50.8667, 6.37029], "pbf": "europe/france/guyane/guyane-latest.osm.pbf", "continent": "south-america", "feeds": ["gf", "fr"], "single": true, "mb": 14},
+{"id": "paraguay", "name": {"pl": "Paragwaj", "en": "Paraguay"}, "box": [-62.69475, -27.65675, -54.20176, -19.24012], "pbf": "south-america/paraguay/paraguay-latest.osm.pbf", "continent": "south-america", "feeds": ["py"], "single": true, "mb": 155},
+{"id": "peru", "name": {"pl": "Peru", "en": "Peru"}, "box": [-86.02509, -20.30552, -68.55439, 0.06005], "pbf": "south-america/peru/peru-latest.osm.pbf", "continent": "south-america", "feeds": ["pe"], "single": true, "mb": 260},
+{"id": "suriname", "name": {"pl": "Surinam", "en": "Suriname"}, "box": [-58.08461, 1.81677, -53.32819, 7.7617], "pbf": "south-america/suriname/suriname-latest.osm.pbf", "continent": "south-america", "feeds": ["sr"], "single": true, "mb": 21},
+{"id": "uruguay", "name": {"pl": "Urugwaj", "en": "Uruguay"}, "box": [-58.52589, -36.2487, -52.7723, -30.07355], "pbf": "south-america/uruguay/uruguay-latest.osm.pbf", "continent": "south-america", "feeds": ["uy"], "single": true, "mb": 57},
+{"id": "venezuela", "name": {"pl": "Wenezuela", "en": "Venezuela"}, "box": [-73.38098, 0.62173, -59.51474, 15.96134], "pbf": "south-america/venezuela/venezuela-latest.osm.pbf", "continent": "south-america", "feeds": ["ve"], "single": true, "mb": 129}
+]
+}

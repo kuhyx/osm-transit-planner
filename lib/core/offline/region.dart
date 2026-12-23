@@ -8,6 +8,7 @@ class PartInfo {
     required this.file,
     required this.size,
     required this.date,
+    this.release = '',
     this.until,
   });
 
@@ -15,6 +16,7 @@ class PartInfo {
     file: json['file'] as String,
     size: json['size'] as int,
     date: DateTime.parse(json['date'] as String),
+    release: json['release'] as String? ?? '',
     until: switch (json['until']) {
       final String day => DateTime.parse(day),
       _ => null,
@@ -25,6 +27,9 @@ class PartInfo {
   final int size;
   final DateTime date;
 
+  /// Where on GitHub it is. Not known of files from before there were several.
+  final String release;
+
   /// The last day a timetable knows.
   final DateTime? until;
 
@@ -32,6 +37,7 @@ class PartInfo {
     'file': file,
     'size': size,
     'date': date.toIso8601String(),
+    'release': release,
     'until': ?until?.toIso8601String(),
   };
 }
@@ -48,6 +54,8 @@ class Region {
     required this.parts,
     this.country,
     this.within,
+    this.continent,
+    this.single = false,
   });
 
   factory fromJson(Map<String, dynamic> json) => Region(
@@ -56,6 +64,8 @@ class Region {
     box: (json['box'] as List<dynamic>).cast<num>(),
     country: json['country'] as String?,
     within: json['within'] as String?,
+    continent: json['continent'] as String?,
+    single: json['single'] as bool? ?? false,
     parts: partsOf(json['parts'] as Map<String, dynamic>),
   );
 
@@ -72,6 +82,15 @@ class Region {
 
   /// The country it is in; null for a country.
   final String? country;
+
+  /// The continent of a country.
+  final String? continent;
+
+  /// A country that is one region.
+  final bool single;
+
+  /// A country with only what its regions share.
+  bool get shared => country == null && !single;
 
   /// The bigger region that has all of this one.
   final String? within;
@@ -92,6 +111,8 @@ class Region {
     parts: parts,
     country: country,
     within: within,
+    continent: continent,
+    single: single,
   );
 
   /// Whether [at] is in the region or a few kilometres from it.
@@ -109,6 +130,8 @@ class Region {
     'box': box,
     'country': ?country,
     'within': ?within,
+    'continent': ?continent,
+    if (single) 'single': single,
     'parts': {
       for (final MapEntry(key: part, value: info) in parts.entries)
         part.name: info.toJson(),

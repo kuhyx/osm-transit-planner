@@ -1,0 +1,22 @@
+{
+"regions": [
+{"id": "andalucia", "name": {"pl": "Andaluzja", "en": "Andalusia"}, "box": [-7.52466, 35.70638, -1.3321, 38.73347], "pbf": "europe/spain/andalucia/andalucia-latest.osm.pbf", "country": "spain", "mb": 200},
+{"id": "aragon", "name": {"pl": "Aragonia", "en": "Aragon"}, "box": [-2.17907, 39.83833, 0.77256, 42.92677], "pbf": "europe/spain/aragon/aragon-latest.osm.pbf", "country": "spain", "mb": 97},
+{"id": "asturias", "name": {"pl": "Asturia", "en": "Asturias"}, "box": [-7.18858, 42.87886, -4.39956, 44.01101], "pbf": "europe/spain/asturias/asturias-latest.osm.pbf", "country": "spain", "mb": 37},
+{"id": "cantabria", "name": {"pl": "Kantabria", "en": "Cantabria"}, "box": [-4.86162, 42.75458, -3.14498, 43.86548], "pbf": "europe/spain/cantabria/cantabria-latest.osm.pbf", "country": "spain", "mb": 36},
+{"id": "castilla-la-mancha", "name": {"pl": "Kastylia-La Mancha", "en": "Castilla-La Mancha"}, "box": [-5.41111, 38.0201, -0.91255, 41.33223], "pbf": "europe/spain/castilla-la-mancha/castilla-la-mancha-latest.osm.pbf", "country": "spain", "mb": 108},
+{"id": "castilla-y-leon", "name": {"pl": "Kastylia i León", "en": "Castile and León"}, "box": [-7.08052, 40.08044, -1.76605, 43.24095], "pbf": "europe/spain/castilla-y-leon/castilla-y-leon-latest.osm.pbf", "country": "spain", "mb": 180},
+{"id": "cataluna", "name": {"pl": "Katalonia (Barcelona)", "en": "Catalonia (Barcelona)"}, "box": [0.15638, 40.21245, 4.17479, 42.8632], "pbf": "europe/spain/cataluna/cataluna-latest.osm.pbf", "country": "spain", "mb": 276},
+{"id": "ceuta", "name": {"pl": "Ceuta", "en": "Ceuta"}, "box": [-5.39102, 35.86702, -5.25662, 35.95869], "pbf": "europe/spain/ceuta/ceuta-latest.osm.pbf", "country": "spain", "mb": 1},
+{"id": "extremadura", "name": {"pl": "Estremadura", "en": "Extremadura"}, "box": [-7.54369, 37.93851, -4.64241, 40.48913], "pbf": "europe/spain/extremadura/extremadura-latest.osm.pbf", "country": "spain", "mb": 40},
+{"id": "galicia", "name": {"pl": "Galicja", "en": "Galicia"}, "box": [-9.77901, 41.80443, -6.72707, 44.14855], "pbf": "europe/spain/galicia/galicia-latest.osm.pbf", "country": "spain", "mb": 113},
+{"id": "islas-baleares", "name": {"pl": "Baleary", "en": "Balearic Islands"}, "box": [0.61523, 38.05675, 4.93835, 40.7098], "pbf": "europe/spain/islas-baleares/islas-baleares-latest.osm.pbf", "country": "spain", "mb": 47},
+{"id": "la-rioja", "name": {"pl": "La Rioja", "en": "La Rioja"}, "box": [-3.1402, 41.91403, -1.67301, 42.64621], "pbf": "europe/spain/la-rioja/la-rioja-latest.osm.pbf", "country": "spain", "mb": 15},
+{"id": "madrid", "name": {"pl": "Madryt", "en": "Madrid"}, "box": [-4.58954, 39.88116, -3.05042, 41.16864], "pbf": "europe/spain/madrid/madrid-latest.osm.pbf", "country": "spain", "mb": 86},
+{"id": "melilla", "name": {"pl": "Melilla", "en": "Melilla"}, "box": [-2.97242, 35.26393, -2.9082, 35.32393], "pbf": "europe/spain/melilla/melilla-latest.osm.pbf", "country": "spain", "mb": 1},
+{"id": "murcia", "name": {"pl": "Murcja", "en": "Murcia"}, "box": [-2.35125, 37.11215, -0.24719, 38.76024], "pbf": "europe/spain/murcia/murcia-latest.osm.pbf", "country": "spain", "mb": 35},
+{"id": "navarra", "name": {"pl": "Nawarra", "en": "Navarre"}, "box": [-2.50231, 41.90611, -0.71652, 43.31655], "pbf": "europe/spain/navarra/navarra-latest.osm.pbf", "country": "spain", "mb": 38},
+{"id": "pais-vasco", "name": {"pl": "Kraj Basków", "en": "Basque Country"}, "box": [-3.45434, 42.46919, -1.66628, 43.74729], "pbf": "europe/spain/pais-vasco/pais-vasco-latest.osm.pbf", "country": "spain", "mb": 70},
+{"id": "valencia", "name": {"pl": "Walencja", "en": "Valencia"}, "box": [-1.53165, 37.84341, 1.6864, 40.79328], "pbf": "europe/spain/valencia/valencia-latest.osm.pbf", "country": "spain", "mb": 143}
+]
+}

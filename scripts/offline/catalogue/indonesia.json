@@ -1,0 +1,11 @@
+{
+"regions": [
+{"id": "java", "name": {"pl": "Jawa (Dżakarta)", "en": "Java (Jakarta)"}, "box": [104.1394, -9.54115, 116.5814, -3.95194], "pbf": "asia/indonesia/java/java-latest.osm.pbf", "country": "indonesia", "mb": 901},
+{"id": "kalimantan", "name": {"pl": "Kalimantan (Borneo)", "en": "Kalimantan (Borneo)"}, "box": [104.9606, -5.59958, 119.9267, 4.40417], "pbf": "asia/indonesia/kalimantan/kalimantan-latest.osm.pbf", "country": "indonesia", "mb": 148},
+{"id": "maluku", "name": {"pl": "Moluki", "en": "Maluku"}, "box": [123.8928, -9.5249, 135.412, 3.72723], "pbf": "asia/indonesia/maluku/maluku-latest.osm.pbf", "country": "indonesia", "mb": 27},
+{"id": "nusa-tenggara", "name": {"pl": "Bali i Małe Wyspy Sundajskie", "en": "Bali and Nusa Tenggara"}, "box": [114.4089, -11.60655, 128.408, -6.67551], "pbf": "asia/indonesia/nusa-tenggara/nusa-tenggara-latest.osm.pbf", "country": "indonesia", "mb": 178},
+{"id": "papua", "name": {"pl": "Papua", "en": "Papua"}, "box": [128.2819, -9.49512, 141.0217, 2.07597], "pbf": "asia/indonesia/papua/papua-latest.osm.pbf", "country": "indonesia", "mb": 37},
+{"id": "sulawesi", "name": {"pl": "Celebes", "en": "Sulawesi"}, "box": [116.2518, -8.02115, 127.9523, 5.94826], "pbf": "asia/indonesia/sulawesi/sulawesi-latest.osm.pbf", "country": "indonesia", "mb": 159},
+{"id": "sumatra", "name": {"pl": "Sumatra", "en": "Sumatra"}, "box": [92.76481, -7.16993, 109.7524, 6.99933], "pbf": "asia/indonesia/sumatra/sumatra-latest.osm.pbf", "country": "indonesia", "mb": 284}
+]
+}

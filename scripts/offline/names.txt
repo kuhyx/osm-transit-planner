@@ -1,0 +1,245 @@
+# id: Polish, or Polish | English where Geofabrik's name does not do.
+comores: Komory | Comoros
+american-oceania: Samoa Amerykańskie, Guam i Mariany Płn. | American Samoa, Guam, N. Marianas
+azores: Azory | Azores
+bermuda: Bermudy
+canary-islands: Wyspy Kanaryjskie | Canary Islands
+caribbean: Małe Antyle, Trynidad, Kajmany | Lesser Antilles, Trinidad, Cayman
+falklands: Falklandy
+gcc-states: Arabia Saudyjska, Emiraty, Katar, Oman, Kuwejt, Bahrajn | Saudi Arabia, Emirates, Qatar, Oman, Kuwait, Bahrain
+guernsey-jersey: Guernsey i Jersey | Guernsey and Jersey
+haiti-and-domrep: Haiti i Dominikana | Haiti and Dominican Republic
+ile-de-clipperton: Clipperton
+ireland-and-northern-ireland: Irlandia i Irlandia Północna | Ireland and Northern Ireland
+isle-of-man: Wyspa Man | Isle of Man
+israel-and-palestine: Izrael i Palestyna | Israel and Palestine
+kosovo: Kosowo
+malaysia-singapore-brunei: Malezja, Singapur i Brunei | Malaysia, Singapore, Brunei
+russia: Rosja | Russia
+senegal-and-gambia: Senegal i Gambia | Senegal and Gambia
+united-kingdom: Wielka Brytania | United Kingdom
+us: Stany Zjednoczone | United States
+
+alsace: Alzacja
+aquitaine: Akwitania
+auvergne: Owernia
+basse-normandie: Dolna Normandia | Lower Normandy
+bourgogne: Burgundia | Burgundy
+bretagne: Bretania | Brittany
+centre: Region Centralny (Orlean, Tours) | Centre-Val de Loire
+champagne-ardenne: Szampania-Ardeny | Champagne-Ardenne
+corse: Korsyka | Corsica
+franche-comte: Franche-Comté | Franche-Comté
+guadeloupe: Gwadelupa
+guyane: Gujana Francuska | French Guiana
+haute-normandie: Górna Normandia | Upper Normandy
+ile-de-france: Paryż i Île-de-France | Paris and Île-de-France
+languedoc-roussillon: Langwedocja-Roussillon
+limousin: Limousin
+lorraine: Lotaryngia
+martinique: Martynika
+mayotte: Majotta
+midi-pyrenees: Midi-Pireneje (Tuluza) | Midi-Pyrénées
+nord-pas-de-calais: Nord-Pas-de-Calais
+pays-de-la-loire: Kraj Loary | Pays de la Loire
+picardie: Pikardia | Picardy
+poitou-charentes: Poitou-Charentes
+provence-alpes-cote-d-azur: Prowansja-Alpy-Lazurowe Wybrzeże | Provence-Alpes-Côte d'Azur
+reunion: Reunion | Réunion
+rhone-alpes: Rodan-Alpy (Lyon) | Rhône-Alpes (Lyon)
+
+baden-wuerttemberg: Badenia-Wirtembergia
+bayern: Bawaria (Monachium) | Bavaria
+berlin: Berlin
+brandenburg: Brandenburgia z Berlinem | Brandenburg with Berlin
+bremen: Brema
+hamburg: Hamburg
+hessen: Hesja | Hesse
+mecklenburg-vorpommern: Meklemburgia-Pomorze Przednie
+niedersachsen: Dolna Saksonia z Bremą | Lower Saxony with Bremen
+nordrhein-westfalen: Nadrenia Północna-Westfalia | North Rhine-Westphalia
+rheinland-pfalz: Nadrenia-Palatynat | Rhineland-Palatinate
+saarland: Saara
+sachsen: Saksonia | Saxony
+sachsen-anhalt: Saksonia-Anhalt | Saxony-Anhalt
+schleswig-holstein: Szlezwik-Holsztyn
+thueringen: Turyngia | Thuringia
+
+jihocesky: południowoczeski | South Bohemia
+jihomoravsky: południowomorawski (Brno) | South Moravia (Brno)
+karlovarsky: karlowarski | Karlovy Vary Region
+kralovehradecky: hradecki | Hradec Králové Region
+liberecky: liberecki | Liberec Region
+moravskoslezky: morawsko-śląski (Ostrawa) | Moravia-Silesia (Ostrava)
+olomoucky: ołomuniecki | Olomouc Region
+pardubicky: pardubicki | Pardubice Region
+plzensky: pilzneński | Plzeň Region
+praha: Praga | Prague
+stredocesky: środkowoczeski z Pragą | Central Bohemia with Prague
+ustecky: ustecki | Ústí nad Labem Region
+vysocina: Wysoczyna | Vysočina
+zlinsky: zliński | Zlín Region
+
+centro: Środkowe (Rzym, Florencja) | Central (Rome, Florence)
+isole: Sycylia i Sardynia | Sicily and Sardinia
+nord-est: Północno-wschodnie (Wenecja, Bolonia) | Northeast (Venice, Bologna)
+nord-ovest: Północno-zachodnie (Mediolan, Turyn) | Northwest (Milan, Turin)
+sud: Południowe (Neapol, Bari) | South (Naples, Bari)
+
+drenthe: Drenthe
+flevoland: Flevoland
+friesland: Fryzja
+gelderland: Geldria
+groningen: Groningen
+limburg: Limburgia
+noord-brabant: Brabancja Północna (Eindhoven) | North Brabant (Eindhoven)
+noord-holland: Holandia Północna (Amsterdam) | North Holland (Amsterdam)
+overijssel: Overijssel
+utrecht: Utrecht
+zeeland: Zelandia
+zuid-holland: Holandia Południowa (Rotterdam, Haga) | South Holland (Rotterdam, The Hague)
+
+nord-norge: Norwegia Północna | Northern Norway
+ostlandet: Norwegia Wschodnia (Oslo) | Eastern Norway (Oslo)
+sorlandet: Norwegia Południowa | Southern Norway
+svalbard-janmayen: Svalbard i Jan Mayen
+trondelag: Trøndelag (Trondheim) | Trøndelag (Trondheim)
+vestlandet: Norwegia Zachodnia (Bergen) | Western Norway (Bergen)
+
+andalucia: Andaluzja | Andalusia
+aragon: Aragonia | Aragon
+asturias: Asturia
+cantabria: Kantabria
+castilla-la-mancha: Kastylia-La Mancha
+castilla-y-leon: Kastylia i León | Castile and León
+cataluna: Katalonia (Barcelona) | Catalonia (Barcelona)
+ceuta: Ceuta
+extremadura: Estremadura
+galicia: Galicja
+islas-baleares: Baleary | Balearic Islands
+la-rioja: La Rioja
+madrid: Madryt
+melilla: Melilla
+murcia: Murcja
+navarra: Nawarra | Navarre
+pais-vasco: Kraj Basków | Basque Country
+valencia: Walencja
+
+greater-london: Londyn | London
+scotland: Szkocja
+wales: Walia
+cornwall: Kornwalia
+isle-of-wight: Wyspa Wight
+bristol: Bristol
+greater-manchester: Manchester | Greater Manchester
+merseyside: Merseyside (Liverpool) | Merseyside (Liverpool)
+west-midlands: West Midlands (Birmingham) | West Midlands (Birmingham)
+west-yorkshire: West Yorkshire (Leeds) | West Yorkshire (Leeds)
+tyne-and-wear: Tyne and Wear (Newcastle) | Tyne and Wear (Newcastle)
+east-yorkshire-with-hull: East Yorkshire i Hull | East Yorkshire with Hull
+
+central-fed-district: Okręg Centralny (Moskwa) | Central District (Moscow)
+far-eastern-fed-district: Okręg Dalekowschodni | Far Eastern District
+kaliningrad: Kaliningrad
+north-caucasus-fed-district: Okręg Północnokaukaski | North Caucasus District
+northwestern-fed-district: Okręg Północno-Zachodni (Petersburg) | Northwestern District (Saint Petersburg)
+siberian-fed-district: Okręg Syberyjski | Siberian District
+south-fed-district: Okręg Południowy | Southern District
+ural-fed-district: Okręg Uralski | Ural District
+volga-fed-district: Okręg Nadwołżański | Volga District
+
+alberta: Alberta
+british-columbia: Kolumbia Brytyjska (Vancouver) | British Columbia (Vancouver)
+manitoba: Manitoba
+new-brunswick: Nowy Brunszwik
+newfoundland-and-labrador: Nowa Fundlandia i Labrador
+northwest-territories: Terytoria Północno-Zachodnie
+nova-scotia: Nowa Szkocja
+nunavut: Nunavut
+ontario: Ontario (Toronto) | Ontario (Toronto)
+prince-edward-island: Wyspa Księcia Edwarda
+quebec: Quebec (Montreal) | Quebec (Montreal)
+saskatchewan: Saskatchewan
+yukon: Jukon
+
+us-alaska: Alaska
+us-california: Kalifornia
+us-district-of-columbia: Waszyngton, Dystrykt Kolumbii | Washington, D.C.
+us-florida: Floryda
+us-hawaii: Hawaje
+us-louisiana: Luizjana
+us-new-mexico: Nowy Meksyk
+us-new-york: Nowy Jork
+us-north-carolina: Karolina Północna
+us-north-dakota: Dakota Północna
+us-pennsylvania: Pensylwania
+us-puerto-rico: Portoryko
+us-south-carolina: Karolina Południowa
+us-south-dakota: Dakota Południowa
+us-texas: Teksas
+us-us-virgin-islands: Wyspy Dziewicze USA | US Virgin Islands
+us-virginia: Wirginia
+us-washington: Waszyngton (Seattle) | Washington (Seattle)
+us-west-virginia: Wirginia Zachodnia
+
+centro-oeste: Region Środkowo-Zachodni (Brasília) | Central-West (Brasília)
+nordeste: Region Północno-Wschodni (Salvador) | Northeast (Salvador)
+norte: Region Północny (Manaus) | North (Manaus)
+sudeste: Region Południowo-Wschodni (São Paulo, Rio) | Southeast (São Paulo, Rio)
+sul: Region Południowy (Kurytyba) | South (Curitiba)
+
+beijing: Pekin
+chongqing: Chongqing
+fujian: Fujian
+guangdong: Guangdong z Hongkongiem i Makau | Guangdong with Hong Kong and Macau
+guangxi: Kuangsi
+hainan: Hajnan
+hebei: Hebei z Pekinem i Tiencinem | Hebei with Beijing and Tianjin
+hong-kong: Hongkong
+inner-mongolia: Mongolia Wewnętrzna
+macau: Makau
+shanghai: Szanghaj
+sichuan: Syczuan
+tianjin: Tiencin
+tibet: Tybet
+xinjiang: Sinciang
+yunnan: Junnan
+
+central-zone: Strefa środkowa | Central
+eastern-zone: Strefa wschodnia (Kalkuta) | East (Kolkata)
+north-eastern-zone: Strefa północno-wschodnia | Northeast
+northern-zone: Strefa północna (Delhi) | North (Delhi)
+southern-zone: Strefa południowa (Bengaluru, Ćennaj) | South (Bengaluru, Chennai)
+western-zone: Strefa zachodnia (Mumbaj) | West (Mumbai)
+
+java: Jawa (Dżakarta) | Java (Jakarta)
+kalimantan: Kalimantan (Borneo) | Kalimantan (Borneo)
+maluku: Moluki
+nusa-tenggara: Bali i Małe Wyspy Sundajskie | Bali and Nusa Tenggara
+papua: Papua
+sulawesi: Celebes
+sumatra: Sumatra
+
+chubu: Chūbu (Nagoja) | Chūbu (Nagoya)
+chugoku: Chūgoku (Hiroszima) | Chūgoku (Hiroshima)
+hokkaido: Hokkaido (Sapporo) | Hokkaidō (Sapporo)
+kansai: Kansai (Osaka, Kioto) | Kansai (Osaka, Kyoto)
+kanto: Kantō (Tokio) | Kantō (Tokyo)
+kyushu: Kiusiu i Okinawa | Kyūshū and Okinawa
+shikoku: Sikoku
+tohoku: Tōhoku (Sendai) | Tōhoku (Sendai)
+
+act: Terytorium Stołeczne (Canberra) | Capital Territory (Canberra)
+ashmore-cartier: Wyspy Ashmore i Cartiera
+christmas-island: Wyspa Bożego Narodzenia
+cocos-islands: Wyspy Kokosowe | Cocos Islands
+coral-sea-islands: Wyspy Morza Koralowego
+heard-mcdonald: Wyspy Heard i McDonalda
+new-south-wales: Nowa Południowa Walia (Sydney) | New South Wales (Sydney)
+norfolk-island: Norfolk
+northern-territory: Terytorium Północne
+queensland: Queensland (Brisbane) | Queensland (Brisbane)
+south-australia: Australia Południowa (Adelajda) | South Australia (Adelaide)
+tasmania: Tasmania
+victoria: Wiktoria (Melbourne) | Victoria (Melbourne)
+western-australia: Australia Zachodnia (Perth) | Western Australia (Perth)

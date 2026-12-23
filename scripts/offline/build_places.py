@@ -11,17 +11,20 @@ for are read.
 
 import re
 import sys
+import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from itertools import batched
 from pathlib import Path
 
 import osmium
+
+from gtfs import latin
 from packing import Pool, Writer, grid
 from regions import Outline, catalogue
+from zones import zones_of
 
 VERSION = 2
-ZONE = "Europe/Warsaw"
 BLOCK = 64
 # The order of the kinds in lib/core/offline/offline_places.dart.
 STOP, POI, AREA = range(3)
@@ -46,8 +49,26 @@ CELL = 200
 # Houses further apart than this are in another village of the same name.
 VILLAGE = 2000
 UNKNOWN = "?"
-# The same as in lib/core/place.dart: how words are compared.
-FOLDS = str.maketrans("ąćęłńóśźżäöüáéíčěřšůýž", "acelnoszzaouaeicersuyz")
+# How names in our letters are tagged, the best first.
+OTHERS = ("name:en", "int_name", "name:pl")
+ROMAN = re.compile(r"name:\w+(-Latn|_rm|_pinyin)")
+
+
+def _folds() -> dict[int, str]:
+    """How words are compared: without accents. lib/core/place.dart has the same."""
+    whole = {"ł": "l", "ø": "o", "đ": "d", "ð": "d", "ħ": "h", "ŧ": "t", "ı": "i"}
+    whole |= {"ß": "ss", "æ": "ae", "œ": "oe", "þ": "th"}
+    folds = {ord(a): b for a, b in whole.items()} | dict.fromkeys(
+        range(0x300, 0x370), ""
+    )
+    for i in (*range(0xE0, 0x250), *range(0x1E00, 0x1F00)):
+        base = unicodedata.normalize("NFD", chr(i))[0]
+        if base != chr(i) and base in "abcdefghijklmnopqrstuvwxyz":
+            folds[i] = base
+    return folds
+
+
+FOLDS = _folds()
 GAPS = re.compile(r"[\W_]+")
 
 
@@ -108,8 +129,16 @@ def lines(texts: Iterable[str]) -> str:
     return "\n".join(text.replace("\n", " ") for text in texts)
 
 
-def words(texts: Iterable[str]) -> str:
-    return lines(GAPS.sub(" ", t.lower().translate(FOLDS)).strip() for t in texts)
+def plain(text: str) -> str:
+    return GAPS.sub(" ", text.lower().translate(FOLDS)).strip()
+
+
+def others(tags: osmium.osm.TagList) -> list[str]:
+    """Other names of a place, in letters people here can read."""
+    found = [tags[key] for key in OTHERS if key in tags]
+    if not found and not latin(tags["name"]):
+        found = [t.v for t in tags if ROMAN.match(t.k)]
+    return [name for name in dict.fromkeys(found) if latin(name)]
 
 
 class Places:
@@ -119,6 +148,8 @@ class Places:
         self.streets: dict = defaultdict(list)
         # (name, kind) -> [(position, own address)]
         self.named: dict = defaultdict(list)
+        # name -> its other ones
+        self.others: dict[str, list[str]] = {}
 
     def read(self, path: str) -> None:
         wanted = osmium.filter.KeyFilter(
@@ -131,7 +162,12 @@ class Places:
         )
         for o in osmium.FileProcessor(path).with_locations().with_filter(wanted):
             tags = o.tags
-            kind = kind_of(tags) if "name" in tags else None
+            name = tags.get("name")
+            kind = kind_of(tags) if name else None
+            # Houses only say the name of their street: its own has the others.
+            new = name and (kind == AREA or name not in self.others)
+            if new and (known := others(tags)):
+                self.others[name] = known
             number = tags.get("addr:housenumber")
             if kind is None and number is None:
                 continue
@@ -143,7 +179,7 @@ class Places:
                 for one in re.split(r"[;,]\s*", number):
                     self.streets[address].append((one, at))
             if kind is not None:
-                self._name(tags["name"], kind, at, address)
+                self._name(name, kind, at, address)
 
     def _nearest(self, streets: list) -> Callable[[tuple[int, int]], tuple | None]:
         cells = defaultdict(list)
@@ -186,6 +222,18 @@ class Places:
         if all(distance(at, other) > SAME for other, _ in same):
             same.append((at, address))
 
+    def _shown(self, name: str) -> str:
+        """The name, with one that people here can read before it."""
+        other = "" if latin(name) else self.others.get(name, [""])[0]
+        return name if other in name else f"{other} ({name})"
+
+    def _words(self, names: Iterable[str]) -> str:
+        """What each can be found by: "wien/vienna/wieden"."""
+        return lines(
+            "/".join(dict.fromkeys(map(plain, (name, *self.others.get(name, ())))))
+            for name in names
+        )
+
     def write(self) -> bytes:
         self._find_cities()
         nearest = self._nearest(list(self.streets))
@@ -197,10 +245,10 @@ class Places:
         streets = []
         for address, houses in self.streets.items():
             for village in clusters(houses):
-                numbers: dict = {}
+                houses_there: dict = {}
                 for number, at in village:
-                    numbers.setdefault(number, at)
-                inner = sorted(numbers.items(), key=lambda n: _natural(n[0]))
+                    houses_there.setdefault(number, at)
+                inner = sorted(houses_there.items(), key=lambda n: _natural(n[0]))
                 streets.append((inner[len(inner) // 2][1], address, inner))
         streets.sort(key=lambda s: (along_space(s[0]), s[1]))
         blocks = [_block(some) for some in batched(streets, BLOCK)]
@@ -210,13 +258,14 @@ class Places:
         cities = Pool()
         for _, (_, city), _ in streets:
             cities.of(city)
+        zones, numbers = zones_of([s[0] for s in streets] + [n[2] for n in named])
         head = Writer()
-        head.text(ZONE)
-        head.text(lines(cities))
-        head.text(words(cities))
+        head.text(zones[0])
+        head.text(lines(map(self._shown, cities)))
+        head.text(self._words(cities))
         names = [street for _, (street, _), _ in streets] + [n[0] for n in named]
-        head.text(lines(names))
-        head.text(words(names))
+        head.text(lines(map(self._shown, names)))
+        head.text(self._words(names))
         head.number(len(streets))
         last = (0, 0)
         for middle, (_, city), _ in streets:
@@ -233,6 +282,13 @@ class Places:
             head.number(len(data))
             head.position((south, west), (0, 0))
             head.position((north, east), (south, west))
+        # Versions of the app before this was here do not read so far.
+        head.number(len(zones))
+        for zone in zones:
+            head.text(zone)
+        if len(zones) > 1:
+            for number in numbers:
+                head.number(number)
         out = Writer()
         out.text("OTL")
         out.number(VERSION)
@@ -242,7 +298,8 @@ class Places:
             out.data += data
         print(
             f"{len(streets)} streets, {sum(len(s[2]) for s in streets)} addresses,"
-            f" {len(named)} places, {len(packed)} + {len(out.data) - len(packed)} bytes"
+            f" {len(named)} places, {len(packed)} + {len(out.data) - len(packed)} bytes,"
+            f" {' '.join(zones)}"
         )
         return bytes(out.data)
 
@@ -266,9 +323,9 @@ def _natural(number: str) -> tuple[int, str]:
 
 
 def main(region: str, extract: str, out: str) -> None:
-    # Geofabrik cuts its extracts along the same outlines; ours are smaller.
-    parts = {r["id"] for r in catalogue()["regions"] if "within" in r}
-    places = Places(Outline.of(region) if region in parts else None)
+    known = catalogue()
+    (one,) = (r for r in known["countries"] + known["regions"] if r["id"] == region)
+    places = Places(Outline.of(region) if one.get("clip") else None)
     places.read(extract)
     Path(out).write_bytes(places.write())
 

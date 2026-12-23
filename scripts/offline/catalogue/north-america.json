@@ -1,0 +1,11 @@
+{
+"countries": [
+{"id": "canada", "name": {"pl": "Kanada", "en": "Canada"}, "box": [-141.7761, 41.66009, -44.17684, 85.04032], "continent": "north-america", "feeds": ["ca"]},
+{"id": "us", "name": {"pl": "Stany Zjednoczone", "en": "United States"}, "box": [-180.0, 15.92097, 180.0, 72.98845], "continent": "north-america", "feeds": ["us", "pr"]}
+],
+"regions": [
+{"id": "bermuda", "name": {"pl": "Bermudy", "en": "Bermuda"}, "box": [-65.2005, 32.02158, -64.39406, 32.62324], "pbf": "europe/united-kingdom/bermuda/bermuda-latest.osm.pbf", "continent": "north-america", "feeds": ["bm"], "single": true, "mb": 2},
+{"id": "greenland", "name": {"pl": "Grenlandia", "en": "Greenland"}, "box": [-75.3894, 58.67169, -9.45438, 84.44358], "pbf": "north-america/greenland/greenland-latest.osm.pbf", "continent": "north-america", "feeds": ["gl"], "single": true, "mb": 27},
+{"id": "mexico", "name": {"pl": "Meksyk", "en": "Mexico"}, "box": [-132.4952, 9.45671, -85.49087, 32.72067], "pbf": "north-america/mexico/mexico-latest.osm.pbf", "continent": "north-america", "feeds": ["mx"], "single": true, "mb": 652}
+]
+}

@@ -44,11 +44,17 @@ Created by todoImplementer from todo note `f4ce0990`.
   non-commercial, at most 720 plans a day, contact in the User-Agent, link to
   sources. Never poll it or call it from tests; tests replay `test/fixtures`.
 - Offline (`lib/core/offline`, Android only; hidden on the web): one file per part
-  (timetable, places, map) and region of `scripts/offline/regions.json`; trains
-  are the timetable of the country, which comes with any of its regions.
-  `.github/workflows/{timetable,map}.yml` pack them and `publish.py` uploads to
-  the release `offline-2`. A format change needs a new tag, in `publish.py`,
-  `site_data.py` and `downloads.dart`: installed apps keep reading the old one.
+  (timetable, places, map) and region of `scripts/offline/catalogue` (the world as
+  Geofabrik divides it, made by `make_regions.py`); a country with several regions
+  has its timetable itself, which comes with any of them (in Poland: the trains).
+- `.github/workflows/{timetable,map}.yml` pack them in the jobs `batches.py` makes;
+  what fails runs again on another machine (`again.yml`);
+  by hand: `gh workflow run map.yml -f ids="japan kanto"` (empty: the world, a day).
+  `publish.py` uploads to releases `offline-3-CONTINENT-PART` and makes the manifest
+  from the list of all files, so jobs may run side by side. It is the only file of
+  the branch `offline-3-manifest`: replaced in a release it was gone for a minute. A format
+  change needs a new tag, in `publish.py`, `site_data.py` and `downloads.dart`:
+  installed apps keep reading the old one.
 - A region `within` another goes away once the bigger one is there. File names
   carry their date, so a half download only goes on with the same file.
 - `FailoverSource` asks Transitous first and the files only when that fails or

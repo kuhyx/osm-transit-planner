@@ -220,6 +220,10 @@ class Itinerary {
 
   Duration get duration => end.difference(start);
 
+  /// The time zones of its ends, when known.
+  String? get startZone => legs.firstOrNull?.from.tz;
+  String? get endZone => legs.lastOrNull?.to.tz;
+
   Iterable<Leg> get rides => legs.where((l) => l.line != null);
 
   Duration get walking => legs

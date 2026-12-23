@@ -78,6 +78,10 @@ class Planner extends ChangeNotifier {
   bool get canPage => _trips.isNotEmpty;
   List<TripOption> get options => order.sort(TripOption.group(_trips));
 
+  /// The clocks to show times by. Pins and saved places do not know theirs.
+  String? get startZone => from?.tz ?? _trips.firstOrNull?.startZone ?? to?.tz;
+  String? get endZone => to?.tz ?? _trips.firstOrNull?.endZone ?? from?.tz;
+
   /// The time shown on a mode's tab.
   Duration? durationOf(TravelMode m) => m == TravelMode.transit
       ? _trips

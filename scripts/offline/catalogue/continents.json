@@ -1,0 +1,12 @@
+{
+"continents": [
+{"id": "europe", "name": {"pl": "Europa", "en": "Europe"}},
+{"id": "asia", "name": {"pl": "Azja", "en": "Asia"}},
+{"id": "africa", "name": {"pl": "Afryka", "en": "Africa"}},
+{"id": "north-america", "name": {"pl": "Ameryka Północna", "en": "North America"}},
+{"id": "central-america", "name": {"pl": "Ameryka Środkowa i Karaiby", "en": "Central America, Caribbean"}},
+{"id": "south-america", "name": {"pl": "Ameryka Południowa", "en": "South America"}},
+{"id": "australia-oceania", "name": {"pl": "Australia i Oceania", "en": "Australia and Oceania"}},
+{"id": "antarctica", "name": {"pl": "Antarktyda", "en": "Antarctica"}}
+]
+}

@@ -130,6 +130,17 @@ class S {
     'Could not download. Check the connection and the free space.',
     'Nie udało się pobrać. Sprawdź połączenie i wolne miejsce.',
   );
+  String get searchRegion =>
+      _t('Search for a country or region', 'Szukaj kraju lub regionu');
+  String get noRegion =>
+      _t('No such country or region', 'Nie ma takiego kraju ani regionu');
+  String chosenRegions(int count) => _t('Chosen ($count)', 'Wybrane ($count)');
+  String get nothingChosen => _t(
+    'Nothing yet. Download a region from the list of all countries.',
+    'Jeszcze nic. Pobierz region z listy wszystkich krajów.',
+  );
+  String get allRegions => _t('All countries', 'Wszystkie kraje');
+  String regionCount(int count) => _t('Regions: $count', 'Regiony: $count');
   String wholeCountry(int bytes) => _t(
     'Download the whole country (${size(bytes)})',
     'Pobierz cały kraj (${size(bytes)})',

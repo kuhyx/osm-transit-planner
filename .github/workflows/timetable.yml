@@ -1,46 +1,83 @@
-# Packs new timetables of all regions for offline use every night.
+# Packs new timetables for offline use: those of Poland every night, those of all
+# other countries every week.
 name: timetable
 
 on:
   schedule:
     - cron: "17 2 * * *"
+    - cron: "17 4 * * 1"
   workflow_dispatch:
+    inputs:
+      ids:
+        description: Only these continents or countries, with spaces between (empty for all)
 
 permissions:
   actions: write
   contents: write
 
-# Both workflows write the manifest of the release: one at a time.
-concurrency:
-  group: publish
+env:
+  GH_TOKEN: ${{ github.token }}
+  NIGHTLY: ${{ github.event.schedule == '17 2 * * *' }}
 
 jobs:
-  publish:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      GH_TOKEN: ${{ github.token }}
+    timeout-minutes: 10
+    outputs:
+      batches: ${{ steps.divide.outputs.batches }}
     steps:
       - uses: actions/checkout@v4
-      # Only what changed since the night before is downloaded.
-      - uses: actions/cache@v4
-        with:
-          path: feeds
-          key: feeds-${{ github.run_id }}
-          restore-keys: feeds-
-      - run: python3 scripts/offline/fetch_feeds.py feeds
-      - run: curl -fsSL --retry 5 -o trains.zip https://mkuran.pl/gtfs/polish_trains.zip
-      - run: python3 scripts/offline/build_timetable.py feeds trains.zip packed
-      - name: Upload
+      - id: divide
+        env:
+          IDS: ${{ github.event.schedule == '17 2 * * *' && 'poland' || inputs.ids }}
         run: |
-          for file in packed/*.bin.gz; do
-            region=$(basename "$file" .bin.gz)
-            python3 scripts/offline/publish.py upload timetable "$region" "$file" --out entries
-          done
-          python3 scripts/offline/publish.py merge entries
+          # shellcheck disable=SC2086
+          echo "batches=$(python3 scripts/offline/batches.py timetable $IDS)" >> "$GITHUB_OUTPUT"
+      - if: env.NIGHTLY == 'true'
+        run: python3 scripts/offline/publish.py clean
       # GitHub stops schedules after 60 days without a commit, unless asked.
       - if: always()
         run: |
           for flow in timetable map; do
             gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$flow.yml/enable"
           done
+
+  countries:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      # One that fails keeps its old files; the others go on.
+      fail-fast: false
+      # Each reads from the same free server.
+      max-parallel: 2
+      matrix:
+        ids: ${{ fromJSON(needs.plan.outputs.batches) }}
+    env:
+      IDS: ${{ matrix.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      # The outlines hardly ever change, and their server turns some machines away.
+      - uses: actions/cache@v4
+        with:
+          path: scripts/offline/outlines/index-v1.json
+          key: outlines-1
+      # Only what changed since the night before is downloaded.
+      - if: env.NIGHTLY == 'true'
+        uses: actions/cache@v4
+        with:
+          path: feeds
+          key: feeds-${{ github.run_id }}
+          restore-keys: feeds-
+      - run: |
+          # shellcheck disable=SC2086
+          python3 scripts/offline/fetch_feeds.py feeds $IDS
+      - run: |
+          python3 -m venv venv
+          venv/bin/pip install --quiet tzfpy==2.2.0 tzdata
+      - run: |
+          # shellcheck disable=SC2086
+          venv/bin/python scripts/offline/build_timetable.py feeds packed $IDS
+      # Those that could be packed, when others could not.
+      - if: ${{ !cancelled() }}
+        run: python3 scripts/offline/publish.py timetables packed

@@ -1,0 +1,20 @@
+{
+"regions": [
+{"id": "baden-wuerttemberg", "name": {"pl": "Badenia-Wirtembergia", "en": "Baden-Württemberg"}, "box": [7.50649, 47.53076, 10.51495, 49.79456], "pbf": "europe/germany/baden-wuerttemberg/baden-wuerttemberg-latest.osm.pbf", "country": "germany", "mb": 657},
+{"id": "bayern", "name": {"pl": "Bawaria (Monachium)", "en": "Bavaria"}, "box": [8.97519, 47.26543, 13.84947, 50.56623], "pbf": "europe/germany/bayern/bayern-latest.osm.pbf", "country": "germany", "mb": 862},
+{"id": "berlin", "name": {"pl": "Berlin", "en": "Berlin"}, "box": [13.08283, 52.33446, 13.76225, 52.6783], "pbf": "europe/germany/berlin/berlin-latest.osm.pbf", "country": "germany", "within": "brandenburg", "mb": 101},
+{"id": "brandenburg", "name": {"pl": "Brandenburgia z Berlinem", "en": "Brandenburg with Berlin"}, "box": [11.26064, 51.35613, 14.77495, 53.56295], "pbf": "europe/germany/brandenburg/brandenburg-latest.osm.pbf", "country": "germany", "mb": 299},
+{"id": "bremen", "name": {"pl": "Brema", "en": "Bremen"}, "box": [8.48096, 53.01034, 8.99127, 53.61063], "pbf": "europe/germany/bremen/bremen-latest.osm.pbf", "country": "germany", "within": "niedersachsen", "mb": 21},
+{"id": "hamburg", "name": {"pl": "Hamburg", "en": "Hamburg"}, "box": [7.96783, 53.39183, 10.33196, 54.06261], "pbf": "europe/germany/hamburg/hamburg-latest.osm.pbf", "country": "germany", "mb": 54},
+{"id": "hessen", "name": {"pl": "Hesja", "en": "Hesse"}, "box": [7.76802, 49.39321, 10.24595, 51.65916], "pbf": "europe/germany/hessen/hessen-latest.osm.pbf", "country": "germany", "mb": 350},
+{"id": "mecklenburg-vorpommern", "name": {"pl": "Meklemburgia-Pomorze Przednie", "en": "Mecklenburg-Vorpommern"}, "box": [10.58807, 53.10619, 14.42292, 54.9837], "pbf": "europe/germany/mecklenburg-vorpommern/mecklenburg-vorpommern-latest.osm.pbf", "country": "germany", "mb": 129},
+{"id": "niedersachsen", "name": {"pl": "Dolna Saksonia z Bremą", "en": "Lower Saxony with Bremen"}, "box": [6.29534, 51.29348, 11.60731, 54.23955], "pbf": "europe/germany/niedersachsen/niedersachsen-latest.osm.pbf", "country": "germany", "mb": 513},
+{"id": "nordrhein-westfalen", "name": {"pl": "Nadrenia Północna-Westfalia", "en": "North Rhine-Westphalia"}, "box": [5.86442, 50.32088, 9.46831, 52.53345], "pbf": "europe/germany/nordrhein-westfalen/nordrhein-westfalen-latest.osm.pbf", "country": "germany", "mb": 920},
+{"id": "rheinland-pfalz", "name": {"pl": "Nadrenia-Palatynat", "en": "Rhineland-Palatinate"}, "box": [6.10913, 48.96377, 8.51123, 50.94404], "pbf": "europe/germany/rheinland-pfalz/rheinland-pfalz-latest.osm.pbf", "country": "germany", "mb": 279},
+{"id": "saarland", "name": {"pl": "Saara", "en": "Saarland"}, "box": [6.35447, 49.10807, 7.40629, 49.64146], "pbf": "europe/germany/saarland/saarland-latest.osm.pbf", "country": "germany", "mb": 56},
+{"id": "sachsen", "name": {"pl": "Saksonia", "en": "Saxony"}, "box": [11.86685, 50.16658, 15.05078, 51.68735], "pbf": "europe/germany/sachsen/sachsen-latest.osm.pbf", "country": "germany", "mb": 271},
+{"id": "sachsen-anhalt", "name": {"pl": "Saksonia-Anhalt", "en": "Saxony-Anhalt"}, "box": [10.54725, 50.92887, 13.21268, 53.0566], "pbf": "europe/germany/sachsen-anhalt/sachsen-anhalt-latest.osm.pbf", "country": "germany", "mb": 179},
+{"id": "schleswig-holstein", "name": {"pl": "Szlezwik-Holsztyn", "en": "Schleswig-Holstein"}, "box": [7.46458, 53.3569, 11.79931, 55.14634], "pbf": "europe/germany/schleswig-holstein/schleswig-holstein-latest.osm.pbf", "country": "germany", "mb": 160},
+{"id": "thueringen", "name": {"pl": "Turyngia", "en": "Thuringia"}, "box": [9.86318, 50.19971, 12.66106, 51.65237], "pbf": "europe/germany/thueringen/thueringen-latest.osm.pbf", "country": "germany", "mb": 161}
+]
+}

@@ -1,0 +1,13 @@
+{
+"regions": [
+{"id": "central-fed-district", "name": {"pl": "Okręg Centralny (Moskwa)", "en": "Central District (Moscow)"}, "box": [30.69976, 49.50446, 47.67023, 59.6533], "pbf": "russia/central-fed-district/central-fed-district-latest.osm.pbf", "country": "russia", "mb": 894},
+{"id": "far-eastern-fed-district", "name": {"pl": "Okręg Dalekowschodni", "en": "Far Eastern District"}, "box": [-180.0, 37.34659, 180.0, 82.00023], "pbf": "russia/far-eastern-fed-district/far-eastern-fed-district-latest.osm.pbf", "country": "russia", "mb": 410},
+{"id": "kaliningrad", "name": {"pl": "Kaliningrad", "en": "Kaliningrad"}, "box": [19.40837, 54.31723, 22.88747, 55.3899], "pbf": "russia/kaliningrad/kaliningrad-latest.osm.pbf", "country": "russia", "within": "northwestern-fed-district", "mb": 30},
+{"id": "north-caucasus-fed-district", "name": {"pl": "Okręg Północnokaukaski", "en": "North Caucasus District"}, "box": [40.67265, 41.1355, 48.86453, 46.23914], "pbf": "russia/north-caucasus-fed-district/north-caucasus-fed-district-latest.osm.pbf", "country": "russia", "mb": 130},
+{"id": "northwestern-fed-district", "name": {"pl": "Okręg Północno-Zachodni (Petersburg)", "en": "Northwestern District (Saint Petersburg)"}, "box": [19.40837, 54.31282, 72.62481, 82.54561], "pbf": "russia/northwestern-fed-district/northwestern-fed-district-latest.osm.pbf", "country": "russia", "mb": 664},
+{"id": "siberian-fed-district", "name": {"pl": "Okręg Syberyjski", "en": "Siberian District"}, "box": [70.27478, 49.02101, 147.7133, 81.88747], "pbf": "russia/siberian-fed-district/siberian-fed-district-latest.osm.pbf", "country": "russia", "mb": 593},
+{"id": "south-fed-district", "name": {"pl": "Okręg Południowy", "en": "Southern District"}, "box": [36.52315, 43.18958, 49.93666, 51.2554], "pbf": "russia/south-fed-district/south-fed-district-latest.osm.pbf", "country": "russia", "mb": 319},
+{"id": "ural-fed-district", "name": {"pl": "Okręg Uralski", "en": "Ural District"}, "box": [57.04259, 51.8264, 86.0952, 75.011], "pbf": "russia/ural-fed-district/ural-fed-district-latest.osm.pbf", "country": "russia", "mb": 398},
+{"id": "volga-fed-district", "name": {"pl": "Okręg Nadwołżański", "en": "Volga District"}, "box": [41.72107, 49.75097, 61.73371, 61.71971], "pbf": "russia/volga-fed-district/volga-fed-district-latest.osm.pbf", "country": "russia", "mb": 782}
+]
+}

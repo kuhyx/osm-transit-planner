@@ -1,0 +1,18 @@
+{
+"regions": [
+{"id": "act", "name": {"pl": "Terytorium Stołeczne (Canberra)", "en": "Capital Territory (Canberra)"}, "box": [148.7583, -35.92548, 149.4018, -35.12093], "pbf": "australia-oceania/australia/act/act-latest.osm.pbf", "country": "australia", "within": "new-south-wales", "mb": 20},
+{"id": "ashmore-cartier", "name": {"pl": "Wyspy Ashmore i Cartiera", "en": "Ashmore and Cartier Islands"}, "box": [122.5681, -12.8482, 124.0416, -11.89266], "pbf": "australia-oceania/australia/ashmore-cartier/ashmore-cartier-latest.osm.pbf", "country": "australia", "mb": 0},
+{"id": "christmas-island", "name": {"pl": "Wyspa Bożego Narodzenia", "en": "Christmas Island"}, "box": [105.2993, -10.82656, 105.9946, -10.171], "pbf": "australia-oceania/australia/christmas-island/christmas-island-latest.osm.pbf", "country": "australia", "mb": 0},
+{"id": "cocos-islands", "name": {"pl": "Wyspy Kokosowe", "en": "Cocos Islands"}, "box": [96.45345, -12.5527, 97.24842, -11.54681], "pbf": "australia-oceania/australia/cocos-islands/cocos-islands-latest.osm.pbf", "country": "australia", "mb": 0},
+{"id": "coral-sea-islands", "name": {"pl": "Wyspy Morza Koralowego", "en": "Coral Sea Islands"}, "box": [146.8651, -30.57831, 160.4218, -14.98146], "pbf": "australia-oceania/australia/coral-sea-islands/coral-sea-islands-latest.osm.pbf", "country": "australia", "mb": 0},
+{"id": "heard-mcdonald", "name": {"pl": "Wyspy Heard i McDonalda", "en": "Heard Island and McDonald Islands"}, "box": [71.99912, -53.54549, 74.45294, -52.66308], "pbf": "australia-oceania/australia/heard-mcdonald/heard-mcdonald-latest.osm.pbf", "country": "australia", "mb": 0},
+{"id": "new-south-wales", "name": {"pl": "Nowa Południowa Walia (Sydney)", "en": "New South Wales (Sydney)"}, "box": [140.9948, -37.75984, 160.0747, -28.13898], "pbf": "australia-oceania/australia/new-south-wales/new-south-wales-latest.osm.pbf", "country": "australia", "mb": 274},
+{"id": "norfolk-island", "name": {"pl": "Norfolk", "en": "Norfolk Island"}, "box": [167.6245, -29.46068, 168.3456, -28.75781], "pbf": "australia-oceania/australia/norfolk-island/norfolk-island-latest.osm.pbf", "country": "australia", "mb": 0},
+{"id": "northern-territory", "name": {"pl": "Terytorium Północne", "en": "Northern Territory"}, "box": [128.6705, -26.00085, 140.4241, -9.97193], "pbf": "australia-oceania/australia/northern-territory/northern-territory-latest.osm.pbf", "country": "australia", "mb": 18},
+{"id": "queensland", "name": {"pl": "Queensland (Brisbane)", "en": "Queensland (Brisbane)"}, "box": [137.9902, -29.1831, 154.2005, -8.84163], "pbf": "australia-oceania/australia/queensland/queensland-latest.osm.pbf", "country": "australia", "mb": 201},
+{"id": "south-australia", "name": {"pl": "Australia Południowa (Adelajda)", "en": "South Australia (Adelaide)"}, "box": [128.9993, -39.83156, 141.0073, -25.99303], "pbf": "australia-oceania/australia/south-australia/south-australia-latest.osm.pbf", "country": "australia", "mb": 69},
+{"id": "tasmania", "name": {"pl": "Tasmania", "en": "Tasmania"}, "box": [143.4704, -56.86236, 161.6707, -39.19687], "pbf": "australia-oceania/australia/tasmania/tasmania-latest.osm.pbf", "country": "australia", "mb": 55},
+{"id": "victoria", "name": {"pl": "Wiktoria (Melbourne)", "en": "Victoria (Melbourne)"}, "box": [140.9574, -39.23224, 150.4683, -33.97931], "pbf": "australia-oceania/australia/victoria/victoria-latest.osm.pbf", "country": "australia", "mb": 247},
+{"id": "western-australia", "name": {"pl": "Australia Zachodnia (Perth)", "en": "Western Australia (Perth)"}, "box": [109.9281, -41.16427, 130.32, -12.83116], "pbf": "australia-oceania/australia/western-australia/western-australia-latest.osm.pbf", "country": "australia", "mb": 117}
+]
+}

@@ -1,0 +1,16 @@
+{
+"regions": [
+{"id": "drenthe", "name": {"pl": "Drenthe", "en": "Drenthe"}, "box": [6.11859, 52.61093, 7.09541, 53.20513], "pbf": "europe/netherlands/drenthe/drenthe-latest.osm.pbf", "country": "netherlands", "mb": 64},
+{"id": "flevoland", "name": {"pl": "Flevoland", "en": "Flevoland"}, "box": [5.05959, 52.24826, 6.01828, 52.84516], "pbf": "europe/netherlands/flevoland/flevoland-latest.osm.pbf", "country": "netherlands", "mb": 37},
+{"id": "friesland", "name": {"pl": "Fryzja", "en": "Friesland"}, "box": [4.59729, 52.76362, 6.42836, 53.68089], "pbf": "europe/netherlands/friesland/friesland-latest.osm.pbf", "country": "netherlands", "mb": 90},
+{"id": "gelderland", "name": {"pl": "Geldria", "en": "Gelderland"}, "box": [4.99265, 51.73231, 6.83575, 52.52322], "pbf": "europe/netherlands/gelderland/gelderland-latest.osm.pbf", "country": "netherlands", "mb": 196},
+{"id": "groningen", "name": {"pl": "Groningen", "en": "Groningen"}, "box": [6.16646, 52.83734, 7.23046, 53.65732], "pbf": "europe/netherlands/groningen/groningen-latest.osm.pbf", "country": "netherlands", "mb": 57},
+{"id": "limburg", "name": {"pl": "Limburgia", "en": "Limburg"}, "box": [5.5633, 50.74753, 6.22939, 51.77992], "pbf": "europe/netherlands/limburg/limburg-latest.osm.pbf", "country": "netherlands", "mb": 101},
+{"id": "noord-brabant", "name": {"pl": "Brabancja Północna (Eindhoven)", "en": "North Brabant (Eindhoven)"}, "box": [4.18915, 51.21808, 6.04935, 51.83181], "pbf": "europe/netherlands/noord-brabant/noord-brabant-latest.osm.pbf", "country": "netherlands", "mb": 208},
+{"id": "noord-holland", "name": {"pl": "Holandia Północna (Amsterdam)", "en": "North Holland (Amsterdam)"}, "box": [3.89691, 52.16497, 5.37848, 53.28945], "pbf": "europe/netherlands/noord-holland/noord-holland-latest.osm.pbf", "country": "netherlands", "mb": 191},
+{"id": "overijssel", "name": {"pl": "Overijssel", "en": "Overijssel"}, "box": [5.77679, 52.11349, 7.07507, 52.85539], "pbf": "europe/netherlands/overijssel/overijssel-latest.osm.pbf", "country": "netherlands", "mb": 115},
+{"id": "utrecht", "name": {"pl": "Utrecht", "en": "Utrecht"}, "box": [4.79085, 51.85615, 5.62829, 52.30494], "pbf": "europe/netherlands/utrecht/utrecht-latest.osm.pbf", "country": "netherlands", "mb": 100},
+{"id": "zeeland", "name": {"pl": "Zelandia", "en": "Zeeland"}, "box": [3.23394, 51.19717, 4.27841, 51.87013], "pbf": "europe/netherlands/zeeland/zeeland-latest.osm.pbf", "country": "netherlands", "mb": 45},
+{"id": "zuid-holland", "name": {"pl": "Holandia Południowa (Rotterdam, Haga)", "en": "South Holland (Rotterdam, The Hague)"}, "box": [3.34533, 51.64252, 5.03239, 52.47611], "pbf": "europe/netherlands/zuid-holland/zuid-holland-latest.osm.pbf", "country": "netherlands", "mb": 214}
+]
+}

@@ -98,4 +98,19 @@ void main() {
     );
     expect(places.reverse(const LatLng(52.3, 21.2)), isNull);
   });
+
+  test('names in other alphabets and languages, each with its clock', () {
+    final abroad = fakePlaces(abroadPlacesFile);
+    List<String> ask(String text) => [
+      for (final p in OfflinePlaces.best([abroad.search(text)]))
+        '${p.name} | ${p.area} | ${p.tz}',
+    ];
+    const vienna = 'Wien | Große Straße, Wien | Europe/Vienna';
+    expect(ask('vienna'), contains(vienna));
+    expect(ask('wieden'), contains(vienna));
+    expect(ask('grosse strasse 3'), ['Große Straße 3 | Wien | Europe/Vienna']);
+    expect(ask('khreshchatyk 22 kyiv').single, contains('Europe/Kyiv'));
+    expect(ask('tokyo').single, startsWith('Tōkyō-eki (東京駅) |'));
+    expect(ask('神社').single, endsWith('Asia/Tokyo'));
+  });
 }

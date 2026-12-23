@@ -48,7 +48,7 @@ class CalendarEvent {
       location: trip.rides.firstOrNull?.from.name ?? from.name,
       description: [
         for (final (i, leg) in trip.legs.indexed) step(i, leg),
-        s.arrival(to.name, s.clock(trip.end, to.tz)),
+        s.arrival(to.name, s.clock(trip.end, to.tz ?? trip.endZone)),
       ].join('\n\n'),
     );
   }

@@ -1,96 +1,64 @@
-# Cuts the maps and packs the addresses of all regions every month.
+# Cuts the maps and packs the places of the world four times a year, those of Poland
+# every month.
 name: map
 
 on:
   schedule:
-    - cron: "41 3 3 * *"
+    - cron: "41 3 3 1,4,7,10 *"
+    - cron: "41 3 3 2,3,5,6,8,9,11,12 *"
   workflow_dispatch:
     inputs:
       ids:
-        description: Only these regions, with spaces between (empty for all)
+        description: Only these continents, countries or regions, with spaces between (empty for all)
 
 permissions:
   contents: write
-
-# Both workflows write the manifest of the release: one at a time.
-concurrency:
-  group: publish
 
 env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
-  regions:
+  plan:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      ids: ${{ steps.read.outputs.ids }}
-      map: ${{ steps.find.outputs.map }}
+      batches: ${{ steps.divide.outputs.batches }}
     steps:
       - uses: actions/checkout@v4
-      - id: read
+      - id: divide
         env:
-          ONLY: ${{ inputs.ids }}
+          IDS: ${{ github.event.schedule == '41 3 3 2,3,5,6,8,9,11,12 *' && 'poland' || inputs.ids }}
         run: |
-          ids=$(jq -c --arg only "$ONLY" '($only | split(" ")) as $some
-            | [.regions[].id | select($some == [] or IN($some[]))]' scripts/offline/regions.json)
-          echo "ids=$ids" >> "$GITHUB_OUTPUT"
-      - name: Find the newest world map
-        id: find
-        run: |
-          for days in 0 1 2 3; do
-            url="https://build.protomaps.com/$(date -u -d "-$days days" +%Y%m%d).pmtiles"
-            curl -fsI "$url" >/dev/null || continue
-            echo "map=$url" >> "$GITHUB_OUTPUT"
-            exit
-          done
-          exit 1
+          # shellcheck disable=SC2086
+          echo "batches=$(python3 scripts/offline/batches.py map $IDS)" >> "$GITHUB_OUTPUT"
 
-  region:
-    needs: regions
+  regions:
+    needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 340
     strategy:
       # One that fails keeps its old files; the others go on.
       fail-fast: false
       # Each reads from the same free servers.
       max-parallel: 4
       matrix:
-        id: ${{ fromJSON(needs.regions.outputs.ids) }}
+        ids: ${{ fromJSON(needs.plan.outputs.batches) }}
     env:
-      ID: ${{ matrix.id }}
-      WORLD: ${{ needs.regions.outputs.map }}
+      IDS: ${{ matrix.ids }}
       GOBIN: /usr/local/bin
     steps:
+      # Whom this server turns away needs not begin; again.yml tries another machine.
+      - run: curl -fsSI --retry 2 --retry-all-errors https://download.geofabrik.de/
       - uses: actions/checkout@v4
+      # The outlines hardly ever change, and their server turns some machines away.
+      - uses: actions/cache@v4
+        with:
+          path: scripts/offline/outlines/index-v1.json
+          key: outlines-1
       - run: go install github.com/protomaps/go-pmtiles@v1.31.2
-      - name: Cut the map
-        run: |
-          go-pmtiles extract "$WORLD" map.pmtiles --region="scripts/offline/outlines/$ID.geojson" --maxzoom=15
-          python3 scripts/offline/publish.py upload map "$ID" map.pmtiles --out entries
-      - name: Pack the addresses and places
-        run: |
-          whole=$(jq -r --arg id "$ID" '.regions[] | select(.id == $id) | .within // .id' scripts/offline/regions.json)
-          curl -fsSL --retry 8 --retry-all-errors --retry-delay 20 -o region.osm.pbf "https://download.geofabrik.de/europe/poland/$whole-latest.osm.pbf"
+      - run: |
           python3 -m venv venv
-          venv/bin/pip install --quiet osmium==4.4.0
-          venv/bin/python scripts/offline/build_places.py "$ID" region.osm.pbf packed.places
-          python3 scripts/offline/publish.py upload places "$ID" packed.places --out entries
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: entries-${{ matrix.id }}
-          path: entries
-          if-no-files-found: ignore
-
-  manifest:
-    needs: region
-    if: always() && needs.region.result != 'skipped'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: entries
-      - run: python3 scripts/offline/publish.py merge entries
+          venv/bin/pip install --quiet osmium==4.4.0 tzfpy==2.2.0 tzdata
+      - run: |
+          # shellcheck disable=SC2086
+          venv/bin/python scripts/offline/build_regions.py $IDS

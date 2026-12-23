@@ -9,6 +9,7 @@ the map cut to the middle of Warsaw.
 usage: site_data.py OUT
 """
 
+import gzip
 import json
 import math
 import os
@@ -21,7 +22,11 @@ from pmtiles.reader import MmapSource, Reader, all_tiles
 from pmtiles.tile import zxy_to_tileid
 from pmtiles.writer import Writer
 
-RELEASE = "https://github.com/kuhyx/osm-transit-planner/releases/download/offline-2"
+RELEASES = "https://github.com/kuhyx/osm-transit-planner/releases/download"
+LISTING = (
+    "https://raw.githubusercontent.com/kuhyx/osm-transit-planner"
+    "/offline-3-manifest/manifest.json.gz"
+)
 # The same box as siteBox in lib/site/site_data.dart.
 WEST, SOUTH, EAST, NORTH = 20.85, 52.13, 21.15, 52.33
 # Deeper zooms are drawn from these tiles; one more doubles the download.
@@ -71,8 +76,9 @@ def main(out: Path) -> None:
     cache.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
 
-    get(f"{RELEASE}/manifest.json", cache / "manifest.json")
-    manifest = json.loads((cache / "manifest.json").read_text())
+    listing = cache / "manifest.json.gz"
+    get(LISTING, listing)
+    manifest = json.loads(gzip.decompress(listing.read_bytes()))
     parts = {
         owner["id"]: owner["parts"]
         for owner in (*manifest["countries"], *manifest["regions"])
@@ -84,14 +90,14 @@ def main(out: Path) -> None:
         "trains.bin.gz": parts["poland"]["timetable"],
     }
     # The names of the release say what is inside: a new file has a new name.
-    names = {"manifest.json", *(part["file"] for part in wanted.values())}
+    names = {listing.name, *(part["file"] for part in wanted.values())}
     for old in cache.iterdir():
         if old.name not in names:
             old.unlink()
     for name, part in wanted.items():
         kept = cache / part["file"]
         if not kept.exists() or kept.stat().st_size != part["size"]:
-            get(f"{RELEASE}/{part['file']}", kept)
+            get(f"{RELEASES}/{part['release']}/{part['file']}", kept)
         if name == "map.pmtiles":
             cut(kept, out / name)
         else:

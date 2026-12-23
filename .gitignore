@@ -11,3 +11,4 @@ coverage/
 .idea/
 *.iml
 .fvm/
+scripts/offline/outlines/index-v1.json

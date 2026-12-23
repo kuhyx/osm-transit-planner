@@ -1,0 +1,21 @@
+{
+"regions": [
+{"id": "dolnoslaskie", "name": {"pl": "dolnośląskie", "en": "Lower Silesia"}, "country": "poland", "box": [14.80839, 50.08251, 17.80584, 51.81417], "pbf": "europe/poland/dolnoslaskie/dolnoslaskie-latest.osm.pbf", "mb": 183},
+{"id": "kujawsko-pomorskie", "name": {"pl": "kujawsko-pomorskie", "en": "Kuyavia-Pomerania"}, "country": "poland", "box": [17.23935, 52.32112, 19.77239, 53.7917], "pbf": "europe/poland/kujawsko-pomorskie/kujawsko-pomorskie-latest.osm.pbf", "mb": 106},
+{"id": "lodzkie", "name": {"pl": "łódzkie", "en": "Łódź Province"}, "country": "poland", "box": [18.06227, 50.83091, 20.6691, 52.40624], "pbf": "europe/poland/lodzkie/lodzkie-latest.osm.pbf", "mb": 134},
+{"id": "lubelskie", "name": {"pl": "lubelskie", "en": "Lublin Province"}, "country": "poland", "box": [21.60285, 50.23654, 24.16102, 52.30035], "pbf": "europe/poland/lubelskie/lubelskie-latest.osm.pbf", "mb": 140},
+{"id": "lubuskie", "name": {"pl": "lubuskie", "en": "Lubusz"}, "country": "poland", "box": [14.49548, 51.34865, 16.42999, 53.12806], "pbf": "europe/poland/lubuskie/lubuskie-latest.osm.pbf", "mb": 63},
+{"id": "malopolskie", "name": {"pl": "małopolskie", "en": "Lesser Poland"}, "country": "poland", "box": [19.07492, 49.16487, 21.43328, 50.53221], "pbf": "europe/poland/malopolskie/malopolskie-latest.osm.pbf", "mb": 205},
+{"id": "mazowieckie", "name": {"pl": "mazowieckie", "en": "Mazovia"}, "country": "poland", "box": [19.23355, 50.98451, 23.15637, 53.5116], "pbf": "europe/poland/mazowieckie/mazowieckie-latest.osm.pbf", "mb": 304},
+{"id": "opolskie", "name": {"pl": "opolskie", "en": "Opole Province"}, "country": "poland", "box": [16.9015, 49.95766, 18.70219, 51.2014], "pbf": "europe/poland/opolskie/opolskie-latest.osm.pbf", "mb": 56},
+{"id": "podkarpackie", "name": {"pl": "podkarpackie", "en": "Subcarpathia"}, "country": "poland", "box": [21.13433, 48.98642, 23.5536, 50.82591], "pbf": "europe/poland/podkarpackie/podkarpackie-latest.osm.pbf", "mb": 157},
+{"id": "podlaskie", "name": {"pl": "podlaskie", "en": "Podlasie"}, "country": "poland", "box": [21.58465, 52.27112, 23.96141, 54.4254], "pbf": "europe/poland/podlaskie/podlaskie-latest.osm.pbf", "mb": 78},
+{"id": "pomorskie", "name": {"pl": "pomorskie", "en": "Pomerania"}, "country": "poland", "box": [16.68699, 53.4806, 19.66069, 55.07949], "pbf": "europe/poland/pomorskie/pomorskie-latest.osm.pbf", "mb": 119},
+{"id": "slaskie", "name": {"pl": "śląskie", "en": "Silesia"}, "country": "poland", "box": [18.02213, 49.38, 19.98542, 51.1129], "pbf": "europe/poland/slaskie/slaskie-latest.osm.pbf", "mb": 188},
+{"id": "swietokrzyskie", "name": {"pl": "świętokrzyskie", "en": "Holy Cross Province"}, "country": "poland", "box": [19.69901, 50.17974, 21.8758, 51.34824], "pbf": "europe/poland/swietokrzyskie/swietokrzyskie-latest.osm.pbf", "mb": 90},
+{"id": "warminsko-mazurskie", "name": {"pl": "warmińsko-mazurskie", "en": "Warmia-Masuria"}, "country": "poland", "box": [19.11666, 53.12575, 22.82058, 54.51456], "pbf": "europe/poland/warminsko-mazurskie/warminsko-mazurskie-latest.osm.pbf", "mb": 86},
+{"id": "wielkopolskie", "name": {"pl": "wielkopolskie", "en": "Greater Poland"}, "country": "poland", "box": [15.76036, 51.08403, 19.12931, 53.68105], "pbf": "europe/poland/wielkopolskie/wielkopolskie-latest.osm.pbf", "mb": 160},
+{"id": "zachodniopomorskie", "name": {"pl": "zachodniopomorskie", "en": "West Pomerania"}, "country": "poland", "box": [13.99022, 52.61742, 16.98847, 55.00664], "pbf": "europe/poland/zachodniopomorskie/zachodniopomorskie-latest.osm.pbf", "mb": 99},
+{"id": "warsaw", "name": {"pl": "Warszawa i okolice", "en": "Warsaw and around"}, "country": "poland", "within": "mazowieckie", "box": [20.7, 52.0, 21.4, 52.45], "pbf": "europe/poland/mazowieckie/mazowieckie-latest.osm.pbf", "clip": true, "mb": 304}
+]
+}

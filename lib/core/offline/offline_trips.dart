@@ -70,7 +70,12 @@ DateTime _instant(int seconds) =>
 
 Itinerary _itinerary(Timetable table, PlanQuery query, Journey journey) {
   final legs = <Leg>[];
-  var at = StopCall(name: 'START', position: query.from, tz: table.zone);
+  final (start, end) = (journey.rides.first, journey.rides.last);
+  var at = StopCall(
+    name: 'START',
+    position: query.from,
+    tz: _call(table, start, start.board).tz,
+  );
   var time = journey.start;
   void walkTo(StopCall place, int seconds) {
     if (seconds > 0) {
@@ -87,8 +92,14 @@ Itinerary _itinerary(Timetable table, PlanQuery query, Journey journey) {
     at = leg.to;
     time = ride.arrival;
   }
-  final end = StopCall(name: 'END', position: query.to, tz: table.zone);
-  walkTo(end, journey.egress);
+  walkTo(
+    StopCall(
+      name: 'END',
+      position: query.to,
+      tz: _call(table, end, end.leave).tz,
+    ),
+    journey.egress,
+  );
   return Itinerary(
     start: _instant(journey.start),
     end: _instant(journey.end),
@@ -110,11 +121,12 @@ Leg walkLeg(StopCall from, StopCall to, DateTime start, Duration duration) =>
     );
 
 StopCall _call(Timetable table, Ride ride, int i) {
-  final stop = table.stops[ride.pattern.stops[i]];
+  final number = ride.pattern.stops[i];
+  final stop = table.stops[number];
   return StopCall(
     name: stop.name,
     position: stop.position,
-    tz: table.zone,
+    tz: table.zoneAt(number),
     arrival: _instant(ride.day + ride.run.arrival(i)),
     departure: _instant(ride.day + ride.run.departure(i)),
     track: stop.platform.isEmpty ? null : stop.platform,
@@ -152,7 +164,7 @@ List<Departure> departuresOffline(
       for (var day = today - 1; day <= today + 1; day++) {
         final known = table.knownDay(day);
         if (known == null) continue;
-        final start = table.startOf(day);
+        final start = table.startOf(day, pattern.zone);
         for (final run in pattern.runs) {
           final leaves = start + run.departure(i);
           if (leaves < from || leaves > from + 12 * _hour) continue;
@@ -164,7 +176,7 @@ List<Departure> departuresOffline(
               scheduled: _instant(leaves),
               realTime: false,
               cancelled: false,
-              tz: table.zone,
+              tz: table.zoneAt(id),
               track: _call(table, Ride(pattern, run, start, i, i), i).track,
             ),
           );
