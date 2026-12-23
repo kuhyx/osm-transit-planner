@@ -27,7 +27,13 @@ LIMIT = 2**31
 ZOOMS = (15, 14, 13)
 # The server turns away what does not say who it is.
 HEADERS = {"User-Agent": "osm-transit-planner (+https://github.com/kuhyx)"}
-CURL = ("curl", "-fsSL", "--retry", "8", "--retry-all-errors", "--retry-delay", "20")
+CURL = (
+    *("curl", "-fsSL", "--retry", "8", "--retry-all-errors", "--retry-delay", "20"),
+    # A connection may go silent without an end.
+    *("--connect-timeout", "30", "--speed-limit", "50000", "--speed-time", "60"),
+)
+# In seconds; most maps take one minute.
+PATIENCE = 3600
 
 
 def newest_world() -> str:
@@ -47,7 +53,8 @@ def cut(world: str, region: str, folder: Path) -> Path:
     outline.write_text(json.dumps(shape_of(region)))
     for zoom in ZOOMS:
         options = (f"--region={outline}", f"--maxzoom={zoom}")
-        subprocess.run(["go-pmtiles", "extract", world, out, *options], check=True)
+        command = ("go-pmtiles", "extract", world, out, *options)
+        subprocess.run(command, check=True, timeout=PATIENCE)
         if out.stat().st_size < LIMIT:
             break
     return out
