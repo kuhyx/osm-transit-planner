@@ -35,6 +35,7 @@ class SavedPlace {
     required this.position,
     this.note = '',
     this.exact = true,
+    this.id,
   });
 
   factory fromJson(Map<String, dynamic> json) => SavedPlace(
@@ -45,6 +46,7 @@ class SavedPlace {
       (json['lon'] as num).toDouble(),
     ),
     exact: json['exact'] as bool,
+    id: json['id'] as String?,
   );
 
   final String name;
@@ -55,8 +57,11 @@ class SavedPlace {
   /// shop, but up to a few km off for something large.
   final bool exact;
 
+  /// What Google calls the place, to know it again in a new export.
+  final String? id;
+
   SavedPlace movedTo(LatLng position) =>
-      SavedPlace(name: name, note: note, position: position);
+      SavedPlace(name: name, note: note, position: position, id: id);
 
   Map<String, dynamic> toJson() => {
     'name': name,
@@ -64,6 +69,7 @@ class SavedPlace {
     'lat': position.latitude,
     'lon': position.longitude,
     'exact': exact,
+    'id': id,
   };
 }
 

@@ -25,6 +25,8 @@ Created by todoImplementer from todo note `f4ce0990`.
   Lists hold only links; most have no coordinates, just a place id, whose first
   half is an S2 cell near the place. `SavedPlaces.settle` then asks OSM by name.
   An `emoji.json` added to the ZIP gives the lists the emoji Google leaves out.
+  The second half (`SavedPlace.id`) tells places apart: exact positions once known
+  outlive a new export, which has rough ones or none (`0x0`).
 - Android code is only `MainActivity.kt`: it says whether the network is
   metered and opens the calendar's own form, so the app needs no calendar
   permission. Browsers get the Google Calendar page. Android calls a VPN metered

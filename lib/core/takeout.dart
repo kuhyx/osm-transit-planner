@@ -15,7 +15,14 @@ import 'package:osm_transit_planner/core/saved_list.dart';
 ///
 /// Google leaves out the emoji of the lists. A file `emoji.json` added to the
 /// ZIP can give them: `{"Kebab": "🌯"}`.
-List<SavedList> readTakeout(String fileName, Uint8List bytes) {
+///
+/// Many links have only a rough position or none. [known] gives those of the
+/// places met before, by the id of [placeId].
+List<SavedList> readTakeout(
+  String fileName,
+  Uint8List bytes, {
+  Map<String, LatLng> known = const {},
+}) {
   final name = fileName.split('/').last;
   final dot = name.lastIndexOf('.');
   final base = dot < 0 ? name : name.substring(0, dot);
@@ -23,8 +30,8 @@ List<SavedList> readTakeout(String fileName, Uint8List bytes) {
       .substring(dot < 0 ? name.length : dot)
       .toLowerCase()) {
     '.zip' => null,
-    '.csv' => _csvList(base, utf8.decode(bytes, allowMalformed: true)),
-    '.json' => _jsonList(utf8.decode(bytes, allowMalformed: true)),
+    '.csv' => _csvList(base, utf8.decode(bytes, allowMalformed: true), known),
+    '.json' => _jsonList(utf8.decode(bytes, allowMalformed: true), known),
     _ => null,
   };
   if (list != null) return [if (list.places.isNotEmpty) list];
@@ -39,16 +46,16 @@ List<SavedList> readTakeout(String fileName, Uint8List bytes) {
     for (final file in files)
       // An archive in the archive would not be from Google.
       if (!file.name.toLowerCase().endsWith('.zip'))
-        for (final list in readTakeout(file.name, file.content))
+        for (final list in readTakeout(file.name, file.content, known: known))
           list.copyWith(emoji: emoji[list.name] as String?),
   ];
 }
 
-SavedList _csvList(String name, String text) {
+SavedList _csvList(String name, String text, Map<String, LatLng> known) {
   final places = <SavedPlace>[];
   for (final row in _rows(text)) {
     final link = row.indexWhere((cell) => cell.startsWith('http'));
-    final position = link < 0 ? null : linkPosition(row[link]);
+    final position = link < 0 ? null : _position(row[link], known);
     if (position == null) continue;
     final (at, exact) = position;
     final title = link == 0 ? '' : row.first;
@@ -61,6 +68,7 @@ SavedList _csvList(String name, String text) {
         ].join('\n'),
         position: at,
         exact: exact,
+        id: placeId(row[link]),
       ),
     );
   }
@@ -84,7 +92,7 @@ Iterable<List<String>> _rows(String text) sync* {
   if (row.isNotEmpty) yield row;
 }
 
-SavedList? _jsonList(String text) {
+SavedList? _jsonList(String text, Map<String, LatLng> known) {
   final Object? json;
   try {
     json = jsonDecode(text);
@@ -113,7 +121,7 @@ SavedList? _jsonList(String text) {
       ),
       _ => null,
     };
-    final fromLink = link is String ? linkPosition(link) : null;
+    final fromLink = link is String ? _position(link, known) : null;
     final position = at ?? fromLink?.$1;
     if (position == null) continue;
     final address = location['address'] ?? location['Address'];
@@ -133,6 +141,7 @@ SavedList? _jsonList(String text) {
         ].nonNulls.where((n) => n != name).join('\n'),
         position: position,
         exact: at != null || fromLink!.$2,
+        id: link is String ? placeId(link) : null,
       ),
     );
   }
@@ -145,6 +154,19 @@ SavedList? _jsonList(String text) {
 
 Map<String, dynamic> _map(Object? value) =>
     value is Map<String, dynamic> ? value : const {};
+
+/// The position behind a link and whether it is exact: its own, or else the one
+/// already [known].
+(LatLng, bool)? _position(String link, Map<String, LatLng> known) {
+  final own = linkPosition(link);
+  if (own != null && own.$2) return own;
+  final before = known[placeId(link)];
+  return before == null ? own : (before, true);
+}
+
+/// The number Google gives the place in a link, in hexadecimal.
+String? placeId(String link) =>
+    RegExp('0x[0-9a-f]+(?::|%3[Aa])0x([0-9a-f]+)').firstMatch(link)?[1];
 
 /// The position in a Google Maps link and whether it is exact, or null.
 (LatLng, bool)? linkPosition(String link) {

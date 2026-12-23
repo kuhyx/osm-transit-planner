@@ -40,7 +40,15 @@ class SavedPlaces extends ChangeNotifier {
   Future<int> import(String fileName, Uint8List bytes) async {
     final List<SavedList> found;
     try {
-      found = readTakeout(fileName, bytes);
+      found = readTakeout(
+        fileName,
+        bytes,
+        known: {
+          for (final list in _lists)
+            for (final place in list.places)
+              if (place.exact) ?place.id: place.position,
+        },
+      );
     } on Exception {
       // Not a ZIP file, or a damaged one.
       return 0;
