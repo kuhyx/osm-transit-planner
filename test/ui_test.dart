@@ -56,7 +56,7 @@ void main() {
       expect(planner.mode, TravelMode.car);
       expect(find.textContaining(' km'), findsOneWidget);
       final revision = planner.focusRevision;
-      await tap(tester, find.byType(ListTile));
+      await tap(tester, find.textContaining(' km'));
       expect(planner.focusRevision, revision + 1);
       planner
         ..direct = {}

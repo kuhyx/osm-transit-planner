@@ -167,9 +167,9 @@ class S {
   String get setPlace => _t('Tap to set', 'Dotknij, aby ustawić');
   String get change => _t('Change', 'Zmień');
 
-  String get departNow => _t('Leave now', 'Odjazd teraz');
-  String get departAt => _t('Depart at', 'Odjazd');
-  String get arriveBy => _t('Arrive by', 'Przyjazd do');
+  String get departNow => _t('Leave now', 'Wyrusz teraz');
+  String get departAt => _t('Depart at', 'Wyrusz o');
+  String get arriveBy => _t('Arrive by', 'Dotrzyj do');
   String get done => _t('Done', 'Gotowe');
   String get vehicles => _t('Vehicles', 'Środki transportu');
   String get allVehicles => _t('All vehicles', 'Wszystkie pojazdy');

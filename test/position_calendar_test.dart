@@ -6,6 +6,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/locator.dart';
+import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/core/trip.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'fake.dart';
@@ -132,6 +134,55 @@ void main() {
       opened = null;
       await tap(tester, find.byIcon(Icons.event));
       expect(find.textContaining('Nie znaleziono'), findsOneWidget);
+    });
+
+    testWidgets('a walk is planned to start or to end at a time', (
+      tester,
+    ) async {
+      const channel = MethodChannel('osm_transit_planner/calendar');
+      Map<Object?, Object?>? sent;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        sent = call.arguments as Map<Object?, Object?>;
+        return true;
+      });
+      final planner = await planned(tester, server);
+      planner.setMode(TravelMode.walk);
+      await tester.pumpAndSettle();
+      final walk = planner.direct[TravelMode.walk]!.duration;
+      Future<void> expectEvent(DateTime start) async {
+        const s = S('en');
+        final zone = planner.from!.tz;
+        final end = start.add(walk);
+        expect(
+          find.textContaining(
+            '${s.clock(start, zone, now: fixedNow)} – '
+            '${s.clock(end, zone, now: fixedNow)}',
+          ),
+          findsOneWidget,
+        );
+        await tap(tester, find.text('Add to calendar'));
+        expect(sent!['start'], start.millisecondsSinceEpoch);
+        expect(sent!['end'], end.millisecondsSinceEpoch);
+      }
+
+      await expectEvent(fixedNow);
+      expect(sent!['title'], 'Trip to Idzikowskiego 4');
+      expect(sent!['description'], startsWith('Walk '));
+
+      await tap(tester, find.text('Leave now'));
+      await tap(tester, find.text('Arrive by'));
+      await tap(tester, find.text('Done'));
+      expect(find.textContaining('Arrive by '), findsOneWidget);
+      await expectEvent(planner.time!.subtract(walk));
+
+      await planner.setTime(
+        fixedNow.add(const Duration(days: 1)),
+        arrive: false,
+      );
+      await tester.pumpAndSettle();
+      await expectEvent(fixedNow.add(const Duration(days: 1)));
     });
 
     testWidgets('elsewhere it is the Google Calendar page', (tester) async {

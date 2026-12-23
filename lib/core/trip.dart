@@ -228,6 +228,28 @@ class Itinerary {
 
   List<LatLng> get points => [for (final leg in legs) ...leg.points];
 
+  /// The same way, set off at [time]. For streets only: lines have timetables.
+  Itinerary startingAt(DateTime time) {
+    final by = time.difference(start);
+    return Itinerary(
+      start: time,
+      end: end.add(by),
+      transfers: transfers,
+      legs: [
+        for (final leg in legs)
+          Leg(
+            mode: leg.mode,
+            from: leg.from,
+            to: leg.to,
+            start: leg.start.add(by),
+            end: leg.end.add(by),
+            points: leg.points,
+            distance: leg.distance,
+          ),
+      ],
+    );
+  }
+
   /// Same lines from the same stops, whatever the time.
   String get signature =>
       rides.map((l) => '${l.line!.label}@${l.from.name}').join('>');

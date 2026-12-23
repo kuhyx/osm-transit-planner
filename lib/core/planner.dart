@@ -89,6 +89,14 @@ class Planner extends ChangeNotifier {
   Itinerary? get shown =>
       mode == TravelMode.transit ? details ?? selected?.best : direct[mode];
 
+  /// The way by car, bike or on foot for the current tab, at the time chosen.
+  Itinerary? get directTrip {
+    final trip = direct[mode];
+    if (trip == null) return null;
+    final at = time ?? now();
+    return trip.startingAt(arriveBy ? at.subtract(trip.duration) : at);
+  }
+
   Future<void> setFrom(Place place) {
     from = place;
     return _placesChanged();

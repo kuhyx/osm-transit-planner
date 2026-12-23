@@ -6,6 +6,7 @@ import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
+import 'package:osm_transit_planner/ui/calendar_tile.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/option_sheets.dart';
 
@@ -192,7 +193,8 @@ class _ModeTabs extends StatelessWidget {
   }
 }
 
-class _Chips extends StatelessWidget {
+/// When to set off or to be there.
+class _TimeChip extends StatelessWidget {
   const new(this.planner);
 
   final Planner planner;
@@ -202,13 +204,6 @@ class _Chips extends StatelessWidget {
     if (time == null) return s.departNow;
     final clock = s.clock(time, planner.from!.tz, now: planner.now());
     return '${planner.arriveBy ? s.arriveBy : s.departAt} $clock';
-  }
-
-  String _vehicleText(S s) {
-    final on = planner.vehicles;
-    if (on.length == Vehicle.values.length) return s.allVehicles;
-    final first = s.vehicle(Vehicle.values.firstWhere(on.contains));
-    return on.length == 1 ? first : '$first +${on.length - 1}';
   }
 
   Future<void> _pickTime(BuildContext context) async {
@@ -228,6 +223,26 @@ class _Chips extends StatelessWidget {
       choice.time == null ? null : instantOf(choice.time!, zone),
       arrive: choice.arriveBy,
     );
+  }
+
+  @override
+  Widget build(BuildContext context) => ActionChip(
+    avatar: const Icon(Icons.schedule),
+    label: Text(_timeText(S.of(context))),
+    onPressed: () => unawaited(_pickTime(context)),
+  );
+}
+
+class _Chips extends StatelessWidget {
+  const new(this.planner);
+
+  final Planner planner;
+
+  String _vehicleText(S s) {
+    final on = planner.vehicles;
+    if (on.length == Vehicle.values.length) return s.allVehicles;
+    final first = s.vehicle(Vehicle.values.firstWhere(on.contains));
+    return on.length == 1 ? first : '$first +${on.length - 1}';
   }
 
   Future<void> _pickVehicles(BuildContext context) async {
@@ -259,11 +274,7 @@ class _Chips extends StatelessWidget {
             icon: const Icon(Icons.refresh),
             onPressed: () => unawaited(planner.search()),
           ),
-          ActionChip(
-            avatar: const Icon(Icons.schedule),
-            label: Text(_timeText(s)),
-            onPressed: () => unawaited(_pickTime(context)),
-          ),
+          _TimeChip(planner),
           ActionChip(
             avatar: Icon(
               planner.wheelchair ? Icons.accessible : Icons.directions_transit,
@@ -357,16 +368,31 @@ class _DirectCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final trip = planner.direct[planner.mode];
+    final trip = planner.directTrip;
     if (trip == null) {
       return _Message(icon: Icons.wrong_location, text: s.noRoute);
     }
     final meters = trip.legs.fold<double>(0, (m, l) => m + (l.distance ?? 0));
-    return ListTile(
-      leading: Icon(modeIcon(planner.mode)),
-      title: Text(s.duration(trip.duration)),
-      subtitle: Text(s.distance(meters)),
-      onTap: () => planner.focusOn(trip.points),
+    final now = planner.now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: _TimeChip(planner),
+        ),
+        ListTile(
+          leading: Icon(modeIcon(planner.mode)),
+          title: Text(s.duration(trip.duration)),
+          subtitle: Text(
+            '${s.clock(trip.start, planner.from!.tz, now: now)} – '
+            '${s.clock(trip.end, planner.to!.tz, now: now)}'
+            ' · ${s.distance(meters)}',
+          ),
+          onTap: () => planner.focusOn(trip.points),
+        ),
+        CalendarTile(planner: planner, trip: trip),
+      ],
     );
   }
 }
