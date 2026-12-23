@@ -93,7 +93,8 @@ def upload(part: str, files: dict[str, Path]) -> None:
             name = f"{region}-{part}-{now.strftime(MADE)}{until}.{ENDINGS[part]}"
             named.append(Path(folder) / name)
             path.rename(named[-1])
-        send(tag, *map(str, named))
+        for path in named:
+            send(tag, path)
 
 
 def upload_timetables(folder: str) -> None:
@@ -107,18 +108,39 @@ def upload_timetables(folder: str) -> None:
     write_manifest()
 
 
-def send(tag: str, *paths: str) -> None:
-    """Uploads to a release, which is made when it is not there."""
-    where = (tag, "--repo", REPO)
+@cache
+def number_of(tag: str) -> str:
+    """The number of a release, which is made when it is not there."""
+    for tried in range(TRIES):
+        time.sleep(10 * tried)
+        found = gh("api", f"repos/{REPO}/releases/tags/{tag}", "--jq", ".id")
+        if found:
+            return found.strip()
+        # Another job may do the same: one of them wins.
+        about = ("--title", tag, "--notes", NOTES, "--latest=false")
+        gh("release", "create", tag, "--repo", REPO, *about)
+    raise SystemExit(f"no release {tag}")
+
+
+def send(tag: str, path: Path) -> None:
+    """Uploads to a release. `gh release upload` asks GitHub four times for each file,
+    which lets a workflow ask a thousand times an hour."""
+    where = f"repos/{REPO}/releases/{number_of(tag)}/assets?name={path.name}"
+    head = (
+        f"Authorization: Bearer {(gh('auth', 'token') or '').strip()}\n"
+        "Content-Type: application/octet-stream\n"
+    )
+    command = ("curl", "-fsS", "-o", "/dev/null", "-X", "POST", "-H", "@-", "-T", path)
     for tried in range(TRIES):
         # GitHub lets nobody upload too many files at once.
         time.sleep(60 * tried)
-        if gh("release", "upload", *where, *paths, "--clobber") is not None:
+        url = f"https://uploads.github.com/{where}"
+        if not subprocess.run(
+            [*command, url], check=False, input=head, text=True
+        ).returncode:
             return
-        # Another job may do the same: one of them wins.
-        about = ("--title", tag, "--notes", NOTES, "--latest=false")
-        if gh("release", "view", *where) is None:
-            gh("release", "create", *where, *about)
+        # A part of it may be there, in the way of the next try.
+        gh("release", "delete-asset", tag, path.name, "--yes", "--repo", REPO)
     raise SystemExit(f"cannot upload to {tag}")
 
 
@@ -152,6 +174,14 @@ def versions(releases: dict[str, list[dict]]) -> dict[tuple[str, str], list[dict
     for some in found.values():
         some.sort(key=lambda f: f["made"], reverse=True)
     return found
+
+
+def made_since(moment: datetime) -> set[tuple[str, str]]:
+    """The regions and parts with a file from after that."""
+    found = versions(listed())
+    return {
+        key for key, files in found.items() if files[0]["made"] >= f"{moment:{MADE}}"
+    }
 
 
 def manifest(releases: dict[str, list[dict]]) -> dict[str, list]:

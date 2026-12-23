@@ -39,13 +39,14 @@ jobs:
     strategy:
       # One that fails keeps its old files; the others go on.
       fail-fast: false
-      # Each reads from the same free servers.
-      max-parallel: 4
+      # Of the 20 jobs GitHub runs at once for an account.
+      max-parallel: 16
       matrix:
         ids: ${{ fromJSON(needs.plan.outputs.batches) }}
     env:
       IDS: ${{ matrix.ids }}
-      GOBIN: /usr/local/bin
+      PMTILES: https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz
+      PMTILES_SUM: 3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
     steps:
       # Whom this server turns away needs not begin; again.yml tries another machine.
       - run: curl -fsSI --retry 2 --retry-all-errors https://download.geofabrik.de/
@@ -55,10 +56,24 @@ jobs:
         with:
           path: scripts/offline/outlines/index-v1.json
           key: outlines-1
-      - run: go install github.com/protomaps/go-pmtiles@v1.31.2
+      - run: |
+          curl -fsSL --retry 3 -o pmtiles.tar.gz "$PMTILES"
+          echo "$PMTILES_SUM  pmtiles.tar.gz" | sha256sum --check
+          tar -xzf pmtiles.tar.gz pmtiles
+          mv pmtiles /usr/local/bin/go-pmtiles
       - run: |
           python3 -m venv venv
           venv/bin/pip install --quiet osmium==4.4.0 tzfpy==2.2.0 tzdata
       - run: |
           # shellcheck disable=SC2086
           venv/bin/python scripts/offline/build_regions.py $IDS
+
+  # Once for all, as GitHub lets a workflow ask it a thousand times an hour only.
+  manifest:
+    needs: regions
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/offline/publish.py manifest

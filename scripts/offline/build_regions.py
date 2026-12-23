@@ -3,16 +3,20 @@
 
 usage: build_regions.py REGION...
 
-Needs go-pmtiles and `gh`, logged in. A region that fails keeps its old files.
+Needs go-pmtiles and `gh`, logged in. A region that fails keeps its old files. The
+app sees the new ones after `publish.py manifest`.
 """
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -34,6 +38,8 @@ CURL = (
 )
 # In seconds; most maps take one minute.
 PATIENCE = 3600
+# When GitHub runs a job again, what it made before is not older than this.
+RECENT = timedelta(days=1)
 
 
 def newest_world() -> str:
@@ -70,21 +76,35 @@ def pack(region: str, folder: Path) -> Path:
     return out
 
 
-def main(*regions: str) -> None:
-    world, failed = newest_world(), []
+def build(part: str, make: Callable[[str, Path], Path], regions: list[str]) -> list:
+    """Makes and uploads one part of all regions; tells which failed."""
+    failed = []
     for region in regions:
-        for part, make in (("map", partial(cut, world)), ("places", pack)):
-            began = time.monotonic()
-            with tempfile.TemporaryDirectory(dir=".") as folder:
-                try:
-                    publish.upload(part, {region: make(region, Path(folder))})
-                except (OSError, subprocess.SubprocessError, SystemExit) as error:
-                    print(f"{region}: no {part}: {error}")
-                    failed.append(region)
-            print(f"{region}: {part}, {time.monotonic() - began:.0f} s", flush=True)
-    publish.write_manifest()
-    if failed:
-        raise SystemExit(f"failed: {' '.join(failed)}")
+        began = time.monotonic()
+        with tempfile.TemporaryDirectory(dir=".") as folder:
+            try:
+                publish.upload(part, {region: make(region, Path(folder))})
+            except (OSError, subprocess.SubprocessError, SystemExit) as error:
+                print(f"{region}: no {part}: {error}")
+                failed.append(f"{region} {part}")
+        print(f"{region}: {part}, {time.monotonic() - began:.0f} s", flush=True)
+    return failed
+
+
+def main(*regions: str) -> None:
+    again = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1")) > 1
+    done = publish.made_since(datetime.now(UTC) - RECENT) if again else set()
+    parts = {"map": partial(cut, newest_world()), "places": pack}
+    # Maps wait for the network and places for the processor.
+    with ThreadPoolExecutor() as pool:
+        running = [
+            pool.submit(
+                build, part, make, [r for r in regions if (r, part) not in done]
+            )
+            for part, make in parts.items()
+        ]
+    if failed := [one for each in running for one in each.result()]:
+        raise SystemExit(f"failed: {', '.join(failed)}")
 
 
 if __name__ == "__main__":
