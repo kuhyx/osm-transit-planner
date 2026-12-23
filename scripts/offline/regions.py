@@ -1,15 +1,51 @@
 """The regions the app offers for download, and which points are in them."""
 
 import json
+import urllib.request
+from functools import cache
 from itertools import pairwise
 from pathlib import Path
 
 FOLDER = Path(__file__).parent
+INDEX = "https://download.geofabrik.de/index-v1.json"
 
 
 def catalogue() -> dict[str, list]:
-    """The countries and regions, without what there is to download."""
-    return json.loads((FOLDER / "regions.json").read_text())
+    """The continents, countries and regions, without what there is to download."""
+    everything: dict[str, list] = {"continents": [], "countries": [], "regions": []}
+    for path in sorted((FOLDER / "catalogue").glob("*.json")):
+        for kind, some in json.loads(path.read_text()).items():
+            everything[kind] += some
+    return everything
+
+
+@cache
+def geofabrik() -> dict[str, dict]:
+    """The extracts of Geofabrik, with their outlines. A name like us/texas, which
+    is no good for a file, is us-texas here."""
+    kept = FOLDER / "outlines/index-v1.json"
+    if not kept.exists():
+        with urllib.request.urlopen(INDEX, timeout=120) as answer:
+            data = answer.read()
+        kept.write_bytes(data)
+    areas = {}
+    for one in json.loads(kept.read_text())["features"]:
+        about = one["properties"]
+        pbf = about["urls"].get("pbf", "")
+        areas[about["id"].replace("/", "-")] = {
+            "name": about["name"],
+            "parent": about.get("parent"),
+            "codes": about.get("iso3166-1:alpha2") or [],
+            "pbf": pbf.removeprefix("https://download.geofabrik.de/"),
+            "shape": one["geometry"],
+        }
+    return areas
+
+
+def shape_of(region: str) -> dict:
+    """The outline as GeoJSON: our own, or Geofabrik's."""
+    path = FOLDER / f"outlines/{region}.geojson"
+    return json.loads(path.read_text()) if path.exists() else geofabrik()[region]["shape"]
 
 
 class Outline:
@@ -27,8 +63,10 @@ class Outline:
 
     @classmethod
     def of(cls, region: str) -> "Outline":
-        path = FOLDER / f"outlines/{region}.geojson"
-        return cls(json.loads(path.read_text())["coordinates"])
+        shape = shape_of(region)
+        # A plain polygon is one of many.
+        nested = shape["type"] == "MultiPolygon"
+        return cls(shape["coordinates"] if nested else [shape["coordinates"]])
 
     @property
     def box(self) -> list[float]:

@@ -1,0 +1,17 @@
+{
+"regions": [
+{"id": "alberta", "name": {"pl": "Alberta", "en": "Alberta"}, "box": [-120.0043, 48.99251, -110.0018, 60.00254], "pbf": "north-america/canada/alberta/alberta-latest.osm.pbf", "country": "canada"},
+{"id": "british-columbia", "name": {"pl": "Kolumbia Brytyjska (Vancouver)", "en": "British Columbia (Vancouver)"}, "box": [-141.7761, 46.41459, -114.049, 60.00678], "pbf": "north-america/canada/british-columbia/british-columbia-latest.osm.pbf", "country": "canada"},
+{"id": "manitoba", "name": {"pl": "Manitoba", "en": "Manitoba"}, "box": [-102.014, 48.99056, -88.12183, 60.00845], "pbf": "north-america/canada/manitoba/manitoba-latest.osm.pbf", "country": "canada"},
+{"id": "new-brunswick", "name": {"pl": "Nowy Brunszwik", "en": "New Brunswick"}, "box": [-69.05975, 44.19205, -62.88575, 48.38075], "pbf": "north-america/canada/new-brunswick/new-brunswick-latest.osm.pbf", "country": "canada"},
+{"id": "newfoundland-and-labrador", "name": {"pl": "Nowa Fundlandia i Labrador", "en": "Newfoundland and Labrador"}, "box": [-67.87079, 44.45787, -44.17684, 60.50864], "pbf": "north-america/canada/newfoundland-and-labrador/newfoundland-and-labrador-latest.osm.pbf", "country": "canada"},
+{"id": "northwest-territories", "name": {"pl": "Terytoria Północno-Zachodnie", "en": "Northwest Territories"}, "box": [-136.6974, 59.9896, -101.976, 81.65483], "pbf": "north-america/canada/northwest-territories/northwest-territories-latest.osm.pbf", "country": "canada"},
+{"id": "nova-scotia", "name": {"pl": "Nowa Szkocja", "en": "Nova Scotia"}, "box": [-67.24728, 42.10691, -58.22593, 47.89793], "pbf": "north-america/canada/nova-scotia/nova-scotia-latest.osm.pbf", "country": "canada"},
+{"id": "nunavut", "name": {"pl": "Nunavut", "en": "Nunavut"}, "box": [-120.737, 51.1268, -53.26943, 84.95198], "pbf": "north-america/canada/nunavut/nunavut-latest.osm.pbf", "country": "canada"},
+{"id": "ontario", "name": {"pl": "Ontario (Toronto)", "en": "Ontario (Toronto)"}, "box": [-95.15965, 41.66009, -74.30998, 57.50826], "pbf": "north-america/canada/ontario/ontario-latest.osm.pbf", "country": "canada"},
+{"id": "prince-edward-island", "name": {"pl": "Wyspa Księcia Edwarda", "en": "Prince Edward Island"}, "box": [-64.60236, 45.82497, -61.24878, 47.68573], "pbf": "north-america/canada/prince-edward-island/prince-edward-island-latest.osm.pbf", "country": "canada"},
+{"id": "quebec", "name": {"pl": "Quebec (Montreal)", "en": "Quebec (Montreal)"}, "box": [-79.8404, 44.98552, -57.08908, 62.6262], "pbf": "north-america/canada/quebec/quebec-latest.osm.pbf", "country": "canada"},
+{"id": "saskatchewan", "name": {"pl": "Saskatchewan", "en": "Saskatchewan"}, "box": [-110.0069, 48.9876, -101.3614, 60.00052], "pbf": "north-america/canada/saskatchewan/saskatchewan-latest.osm.pbf", "country": "canada"},
+{"id": "yukon", "name": {"pl": "Jukon", "en": "Yukon"}, "box": [-141.2389, 59.99739, -123.8021, 70.16293], "pbf": "north-america/canada/yukon/yukon-latest.osm.pbf", "country": "canada"}
+]
+}

@@ -1,0 +1,18 @@
+{
+"regions": [
+{"id": "bahamas", "name": {"pl": "Bahamy", "en": "Bahamas"}, "box": [-81.51857, 20.27251, -71.86673, 27.97497], "pbf": "central-america/bahamas/bahamas-latest.osm.pbf", "continent": "central-america", "feeds": ["bs"], "single": true},
+{"id": "belize", "name": {"pl": "Belize", "en": "Belize"}, "box": [-89.22892, 15.88308, -86.85983, 18.4984], "pbf": "central-america/belize/belize-latest.osm.pbf", "continent": "central-america", "feeds": ["bz"], "single": true},
+{"id": "costa-rica", "name": {"pl": "Kostaryka", "en": "Costa Rica"}, "box": [-87.82473, 4.93775, -82.34952, 11.2237], "pbf": "central-america/costa-rica/costa-rica-latest.osm.pbf", "continent": "central-america", "feeds": ["cr"], "single": true},
+{"id": "cuba", "name": {"pl": "Kuba", "en": "Cuba"}, "box": [-85.4242, 19.2533, -73.70831, 23.60427], "pbf": "central-america/cuba/cuba-latest.osm.pbf", "continent": "central-america", "feeds": ["cu"], "single": true},
+{"id": "el-salvador", "name": {"pl": "Salwador", "en": "El Salvador"}, "box": [-90.50091, 12.03598, -87.58438, 14.45762], "pbf": "central-america/el-salvador/el-salvador-latest.osm.pbf", "continent": "central-america", "feeds": ["sv"], "single": true},
+{"id": "guadeloupe", "name": {"pl": "Gwadelupa", "en": "Guadeloupe"}, "box": [-62.15241, 15.49074, -60.60471, 16.82426], "pbf": "europe/france/guadeloupe/guadeloupe-latest.osm.pbf", "continent": "central-america", "feeds": ["gp", "fr"], "single": true},
+{"id": "guatemala", "name": {"pl": "Gwatemala", "en": "Guatemala"}, "box": [-92.73303, 12.74168, -87.95177, 17.83533], "pbf": "central-america/guatemala/guatemala-latest.osm.pbf", "continent": "central-america", "feeds": ["gt"], "single": true},
+{"id": "haiti-and-domrep", "name": {"pl": "Haiti i Dominikana", "en": "Haiti and Dominican Republic"}, "box": [-74.82529, 16.99901, -68.05482, 21.45307], "pbf": "central-america/haiti-and-domrep/haiti-and-domrep-latest.osm.pbf", "continent": "central-america", "feeds": ["ht", "do"], "single": true},
+{"id": "honduras", "name": {"pl": "Honduras", "en": "Honduras"}, "box": [-89.36005, 12.96943, -81.66138, 17.93171], "pbf": "central-america/honduras/honduras-latest.osm.pbf", "continent": "central-america", "feeds": ["hn"], "single": true},
+{"id": "jamaica", "name": {"pl": "Jamajka", "en": "Jamaica"}, "box": [-78.85, 16.35, -75.51, 19.16], "pbf": "central-america/jamaica/jamaica-latest.osm.pbf", "continent": "central-america", "feeds": ["jm"], "single": true},
+{"id": "martinique", "name": {"pl": "Martynika", "en": "Martinique"}, "box": [-61.63056, 14.13392, -60.42755, 15.15167], "pbf": "europe/france/martinique/martinique-latest.osm.pbf", "continent": "central-america", "feeds": ["mq", "fr"], "single": true},
+{"id": "nicaragua", "name": {"pl": "Nikaragua", "en": "Nicaragua"}, "box": [-87.9774, 10.70177, -82.37865, 15.1119], "pbf": "central-america/nicaragua/nicaragua-latest.osm.pbf", "continent": "central-america", "feeds": ["ni"], "single": true},
+{"id": "panama", "name": {"pl": "Panama", "en": "Panama"}, "box": [-83.46462, 6.64403, -77.08126, 11.20708], "pbf": "central-america/panama/panama-latest.osm.pbf", "continent": "central-america", "feeds": ["pa"], "single": true},
+{"id": "caribbean", "name": {"pl": "Małe Antyle, Trynidad, Kajmany", "en": "Lesser Antilles, Trinidad, Cayman"}, "box": [-81.5, 10.0, -59.3, 22.0], "pbf": "central-america/central-america-latest.osm.pbf", "clip": true, "continent": "central-america", "feeds": ["bb", "tt", "aw", "cw", "ky", "ag", "lc", "gd", "vc", "dm", "kn"], "single": true}
+]
+}

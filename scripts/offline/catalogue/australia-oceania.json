@@ -1,0 +1,29 @@
+{
+"countries": [
+{"id": "australia", "name": {"pl": "Australia", "en": "Australia"}, "box": [68.13342, -57.07106, 169.0016, -8.80956], "continent": "australia-oceania", "feeds": ["au"]}
+],
+"regions": [
+{"id": "american-oceania", "name": {"pl": "Samoa Amerykańskie, Guam i Mariany Płn.", "en": "American Samoa, Guam, N. Marianas"}, "box": [-179.9209, -17.644, 169.8706, 22.02463], "pbf": "australia-oceania/american-oceania/american-oceania-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["as", "gu", "mp", "us"], "single": true},
+{"id": "cook-islands", "name": {"pl": "Wyspy Cooka", "en": "Cook Islands"}, "box": [-168.4661, -25.28867, -154.8056, -5.80051], "pbf": "australia-oceania/cook-islands/cook-islands-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["ck"], "single": true},
+{"id": "fiji", "name": {"pl": "Fidżi", "en": "Fiji"}, "box": [-180.0, -25.08127, 180.0, -9.78332], "pbf": "australia-oceania/fiji/fiji-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["fj"], "single": true},
+{"id": "ile-de-clipperton", "name": {"pl": "Clipperton", "en": "French Polynesia"}, "box": [-110.1215, 9.59534, -108.3746, 11.15685], "pbf": "australia-oceania/ile-de-clipperton/ile-de-clipperton-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["pf"], "single": true},
+{"id": "kiribati", "name": {"pl": "Kiribati", "en": "Kiribati"}, "box": [-180.0, -13.83833, 180.0, 6.47228], "pbf": "australia-oceania/kiribati/kiribati-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["ki"], "single": true},
+{"id": "marshall-islands", "name": {"pl": "Wyspy Marshalla", "en": "Marshall Islands"}, "box": [156.8453, 1.77731, 175.5118, 17.94606], "pbf": "australia-oceania/marshall-islands/marshall-islands-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["mh"], "single": true},
+{"id": "micronesia", "name": {"pl": "Mikronezja", "en": "Micronesia"}, "box": [135.3124, -1.14744, 165.6345, 13.21917], "pbf": "australia-oceania/micronesia/micronesia-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["fm"], "single": true},
+{"id": "nauru", "name": {"pl": "Nauru", "en": "Nauru"}, "box": [163.7052, -3.7712, 168.5599, 2.69385], "pbf": "australia-oceania/nauru/nauru-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["nr"], "single": true},
+{"id": "new-caledonia", "name": {"pl": "Nowa Kaledonia", "en": "New Caledonia"}, "box": [157.9, -25.0, 174.1, -16.9], "pbf": "australia-oceania/new-caledonia/new-caledonia-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["nc"], "single": true},
+{"id": "new-zealand", "name": {"pl": "Nowa Zelandia", "en": "New Zealand"}, "box": [-179.989, -56.75268, 179.9999, -28.488], "pbf": "australia-oceania/new-zealand/new-zealand-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["nz"], "single": true},
+{"id": "niue", "name": {"pl": "Niue", "en": "Niue"}, "box": [-172.027, -22.47347, -166.2989, -16.63667], "pbf": "australia-oceania/niue/niue-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["nu"], "single": true},
+{"id": "palau", "name": {"pl": "Palau", "en": "Palau"}, "box": [130.1034, 1.62141, 136.9541, 11.48818], "pbf": "australia-oceania/palau/palau-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["pw"], "single": true},
+{"id": "papua-new-guinea", "name": {"pl": "Papua-Nowa Gwinea", "en": "Papua New Guinea"}, "box": [139.2014, -14.74845, 162.8034, 2.58781], "pbf": "australia-oceania/papua-new-guinea/papua-new-guinea-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["pg"], "single": true},
+{"id": "pitcairn-islands", "name": {"pl": "Pitcairn", "en": "Pitcairn Islands"}, "box": [-133.0664, -27.66403, -118.3448, -21.59613], "pbf": "australia-oceania/pitcairn-islands/pitcairn-islands-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["pn"], "single": true},
+{"id": "polynesie-francaise", "name": {"pl": "Polinezja Francuska", "en": "French Polynesia"}, "box": [-158.5547, -31.54105, -132.5391, -4.91579], "pbf": "australia-oceania/polynesie-francaise/polynesie-francaise-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["pf"], "single": true},
+{"id": "samoa", "name": {"pl": "Samoa", "en": "Samoa"}, "box": [-174.5114, -15.87838, -170.5427, -10.96083], "pbf": "australia-oceania/samoa/samoa-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["ws"], "single": true},
+{"id": "solomon-islands", "name": {"pl": "Wyspy Salomona", "en": "Solomon Islands"}, "box": [154.5856, -16.12694, 173.5934, -4.13994], "pbf": "australia-oceania/solomon-islands/solomon-islands-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["sb"], "single": true},
+{"id": "tokelau", "name": {"pl": "Tokelau", "en": "Tokelau"}, "box": [-176.8579, -11.08137, -167.4097, -6.66459], "pbf": "australia-oceania/tokelau/tokelau-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["tk"], "single": true},
+{"id": "tonga", "name": {"pl": "Tonga", "en": "Tonga"}, "box": [-178.6487, -25.68413, -171.3053, -14.15464], "pbf": "australia-oceania/tonga/tonga-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["to"], "single": true},
+{"id": "tuvalu", "name": {"pl": "Tuvalu", "en": "Tuvalu"}, "box": [-180.0, -13.24039, 180.0, -4.06165], "pbf": "australia-oceania/tuvalu/tuvalu-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["tv"], "single": true},
+{"id": "vanuatu", "name": {"pl": "Vanuatu", "en": "Vanuatu"}, "box": [163.3086, -21.64288, 173.6089, -12.29626], "pbf": "australia-oceania/vanuatu/vanuatu-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["vu"], "single": true},
+{"id": "wallis-et-futuna", "name": {"pl": "Wallis i Futuna", "en": "Wallis & Futuna"}, "box": [-179.978, -16.25685, -174.1553, -9.05868], "pbf": "australia-oceania/wallis-et-futuna/wallis-et-futuna-latest.osm.pbf", "continent": "australia-oceania", "feeds": ["wf"], "single": true}
+]
+}

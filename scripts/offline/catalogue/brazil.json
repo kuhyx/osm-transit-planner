@@ -1,0 +1,9 @@
+{
+"regions": [
+{"id": "centro-oeste", "name": {"pl": "Region Środkowo-Zachodni (Brasília)", "en": "Central-West (Brasília)"}, "box": [-61.66496, -24.18381, -45.87758, -7.31733], "pbf": "south-america/brazil/centro-oeste/centro-oeste-latest.osm.pbf", "country": "brazil"},
+{"id": "nordeste", "name": {"pl": "Region Północno-Wschodni (Salvador)", "en": "Northeast (Salvador)"}, "box": [-48.77554, -18.59514, -28.42028, 2.67301], "pbf": "south-america/brazil/nordeste/nordeste-latest.osm.pbf", "country": "brazil"},
+{"id": "norte", "name": {"pl": "Region Północny (Manaus)", "en": "North (Manaus)"}, "box": [-74.02313, -13.73407, -42.87915, 5.5229], "pbf": "south-america/brazil/norte/norte-latest.osm.pbf", "country": "brazil"},
+{"id": "sudeste", "name": {"pl": "Region Południowo-Wschodni (São Paulo, Rio)", "en": "Southeast (São Paulo, Rio)"}, "box": [-53.1189, -25.4993, -28.19195, -14.22445], "pbf": "south-america/brazil/sudeste/sudeste-latest.osm.pbf", "country": "brazil"},
+{"id": "sul", "name": {"pl": "Region Południowy (Kurytyba)", "en": "South (Curitiba)"}, "box": [-57.67273, -34.86424, -44.2463, -22.51383], "pbf": "south-america/brazil/sul/sul-latest.osm.pbf", "country": "brazil"}
+]
+}

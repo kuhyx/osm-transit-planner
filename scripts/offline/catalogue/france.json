@@ -1,0 +1,26 @@
+{
+"regions": [
+{"id": "alsace", "name": {"pl": "Alzacja", "en": "Alsace"}, "box": [6.83892, 47.41798, 8.23546, 49.07898], "pbf": "europe/france/alsace/alsace-latest.osm.pbf", "country": "france"},
+{"id": "aquitaine", "name": {"pl": "Akwitania", "en": "Aquitaine"}, "box": [-1.84277, 42.77334, 1.45058, 45.71724], "pbf": "europe/france/aquitaine/aquitaine-latest.osm.pbf", "country": "france"},
+{"id": "auvergne", "name": {"pl": "Owernia", "en": "Auvergne"}, "box": [2.06052, 44.6146, 4.49291, 46.80668], "pbf": "europe/france/auvergne/auvergne-latest.osm.pbf", "country": "france"},
+{"id": "basse-normandie", "name": {"pl": "Dolna Normandia", "en": "Lower Normandy"}, "box": [-2.08753, 48.17802, 0.97907, 49.88523], "pbf": "europe/france/basse-normandie/basse-normandie-latest.osm.pbf", "country": "france"},
+{"id": "bourgogne", "name": {"pl": "Burgundia", "en": "Burgundy"}, "box": [2.84328, 46.15484, 5.51997, 48.40136], "pbf": "europe/france/bourgogne/bourgogne-latest.osm.pbf", "country": "france"},
+{"id": "bretagne", "name": {"pl": "Bretania", "en": "Brittany"}, "box": [-5.84885, 47.07722, -1.01454, 49.40025], "pbf": "europe/france/bretagne/bretagne-latest.osm.pbf", "country": "france"},
+{"id": "centre", "name": {"pl": "Region Centralny (Orlean, Tours)", "en": "Centre-Val de Loire"}, "box": [0.05154, 46.34591, 3.12993, 48.9423], "pbf": "europe/france/centre/centre-latest.osm.pbf", "country": "france"},
+{"id": "champagne-ardenne", "name": {"pl": "Szampania-Ardeny", "en": "Champagne-Ardenne"}, "box": [3.38242, 47.57553, 5.89218, 50.17007], "pbf": "europe/france/champagne-ardenne/champagne-ardenne-latest.osm.pbf", "country": "france"},
+{"id": "corse", "name": {"pl": "Korsyka", "en": "Corsica"}, "box": [8.31788, 41.31103, 9.75124, 43.16589], "pbf": "europe/france/corse/corse-latest.osm.pbf", "country": "france"},
+{"id": "franche-comte", "name": {"pl": "Franche-Comté", "en": "Franche-Comté"}, "box": [5.25076, 46.25975, 7.14439, 48.02537], "pbf": "europe/france/franche-comte/franche-comte-latest.osm.pbf", "country": "france"},
+{"id": "haute-normandie", "name": {"pl": "Górna Normandia", "en": "Upper Normandy"}, "box": [0.00948, 48.66574, 1.80396, 50.08769], "pbf": "europe/france/haute-normandie/haute-normandie-latest.osm.pbf", "country": "france"},
+{"id": "ile-de-france", "name": {"pl": "Paryż i Île-de-France", "en": "Paris and Île-de-France"}, "box": [1.4451, 48.11918, 3.56041, 49.24271], "pbf": "europe/france/ile-de-france/ile-de-france-latest.osm.pbf", "country": "france"},
+{"id": "languedoc-roussillon", "name": {"pl": "Langwedocja-Roussillon", "en": "Languedoc-Roussillon"}, "box": [1.68626, 42.32755, 4.84798, 44.97821], "pbf": "europe/france/languedoc-roussillon/languedoc-roussillon-latest.osm.pbf", "country": "france"},
+{"id": "limousin", "name": {"pl": "Limousin", "en": "Limousin"}, "box": [0.6271, 44.91842, 2.61384, 46.45781], "pbf": "europe/france/limousin/limousin-latest.osm.pbf", "country": "france"},
+{"id": "lorraine", "name": {"pl": "Lotaryngia", "en": "Lorraine"}, "box": [4.88602, 47.81188, 7.64011, 49.61946], "pbf": "europe/france/lorraine/lorraine-latest.osm.pbf", "country": "france"},
+{"id": "midi-pyrenees", "name": {"pl": "Midi-Pireneje (Tuluza)", "en": "Midi-Pyrénées"}, "box": [-0.32754, 42.56793, 3.45326, 45.04779], "pbf": "europe/france/midi-pyrenees/midi-pyrenees-latest.osm.pbf", "country": "france"},
+{"id": "nord-pas-de-calais", "name": {"pl": "Nord-Pas-de-Calais", "en": "Nord-Pas-de-Calais"}, "box": [1.27831, 49.96764, 4.23662, 51.28121], "pbf": "europe/france/nord-pas-de-calais/nord-pas-de-calais-latest.osm.pbf", "country": "france"},
+{"id": "pays-de-la-loire", "name": {"pl": "Kraj Loary", "en": "Pays de la Loire"}, "box": [-2.67467, 46.21875, 0.919, 48.57002], "pbf": "europe/france/pays-de-la-loire/pays-de-la-loire-latest.osm.pbf", "country": "france"},
+{"id": "picardie", "name": {"pl": "Pikardia", "en": "Picardy"}, "box": [1.36008, 48.83599, 4.25674, 50.37125], "pbf": "europe/france/picardie/picardie-latest.osm.pbf", "country": "france"},
+{"id": "poitou-charentes", "name": {"pl": "Poitou-Charentes", "en": "Poitou-Charentes"}, "box": [-1.89857, 45.0868, 1.21499, 47.17837], "pbf": "europe/france/poitou-charentes/poitou-charentes-latest.osm.pbf", "country": "france"},
+{"id": "provence-alpes-cote-d-azur", "name": {"pl": "Prowansja-Alpy-Lazurowe Wybrzeże", "en": "Provence-Alpes-Côte d'Azur"}, "box": [4.14475, 42.31539, 7.74853, 45.12887], "pbf": "europe/france/provence-alpes-cote-d-azur/provence-alpes-cote-d-azur-latest.osm.pbf", "country": "france"},
+{"id": "rhone-alpes", "name": {"pl": "Rodan-Alpy (Lyon)", "en": "Rhône-Alpes (Lyon)"}, "box": [3.68608, 44.11274, 7.19206, 46.52248], "pbf": "europe/france/rhone-alpes/rhone-alpes-latest.osm.pbf", "country": "france"}
+]
+}

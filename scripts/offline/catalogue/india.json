@@ -1,0 +1,10 @@
+{
+"regions": [
+{"id": "central-zone", "name": {"pl": "Strefa środkowa", "en": "Central"}, "box": [74.01489, 17.77092, 84.64657, 31.49075], "pbf": "asia/india/central-zone/central-zone-latest.osm.pbf", "country": "india"},
+{"id": "eastern-zone", "name": {"pl": "Strefa wschodnia (Kalkuta)", "en": "East (Kolkata)"}, "box": [81.36749, 17.78056, 89.91829, 27.52837], "pbf": "asia/india/eastern-zone/eastern-zone-latest.osm.pbf", "country": "india"},
+{"id": "north-eastern-zone", "name": {"pl": "Strefa północno-wschodnia", "en": "Northeast"}, "box": [88.00852, 21.92712, 97.41989, 29.42883], "pbf": "asia/india/north-eastern-zone/north-eastern-zone-latest.osm.pbf", "country": "india"},
+{"id": "northern-zone", "name": {"pl": "Strefa północna (Delhi)", "en": "North (Delhi)"}, "box": [69.43908, 23.04688, 79.48883, 35.73091], "pbf": "asia/india/northern-zone/northern-zone-latest.osm.pbf", "country": "india"},
+{"id": "southern-zone", "name": {"pl": "Strefa południowa (Bengaluru, Ćennaj)", "en": "South (Bengaluru, Chennai)"}, "box": [70.20789, 5.94392, 95.51383, 19.92268], "pbf": "asia/india/southern-zone/southern-zone-latest.osm.pbf", "country": "india"},
+{"id": "western-zone", "name": {"pl": "Strefa zachodnia (Mumbaj)", "en": "West (Mumbai)"}, "box": [67.67457, 14.38929, 80.91362, 24.71756], "pbf": "asia/india/western-zone/western-zone-latest.osm.pbf", "country": "india"}
+]
+}

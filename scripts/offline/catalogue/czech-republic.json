@@ -1,0 +1,18 @@
+{
+"regions": [
+{"id": "jihocesky", "name": {"pl": "południowoczeski", "en": "South Bohemia"}, "box": [13.53386, 48.54292, 15.60644, 49.62122], "pbf": "europe/czech-republic/jihocesky/jihocesky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "jihomoravsky", "name": {"pl": "południowomorawski (Brno)", "en": "South Moravia (Brno)"}, "box": [15.54023, 48.61008, 17.64952, 49.63471], "pbf": "europe/czech-republic/jihomoravsky/jihomoravsky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "karlovarsky", "name": {"pl": "karlowarski", "en": "Karlovy Vary Region"}, "box": [12.08477, 49.88988, 13.30247, 50.47322], "pbf": "europe/czech-republic/karlovarsky/karlovarsky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "kralovehradecky", "name": {"pl": "hradecki", "en": "Hradec Králové Region"}, "box": [15.10268, 50.03735, 16.59925, 50.78739], "pbf": "europe/czech-republic/kralovehradecky/kralovehradecky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "liberecky", "name": {"pl": "liberecki", "en": "Liberec Region"}, "box": [14.34201, 50.47113, 15.63443, 51.03171], "pbf": "europe/czech-republic/liberecky/liberecky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "moravskoslezky", "name": {"pl": "morawsko-śląski (Ostrawa)", "en": "Moravia-Silesia (Ostrava)"}, "box": [17.14468, 49.37126, 18.86321, 50.3303], "pbf": "europe/czech-republic/moravskoslezky/moravskoslezky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "olomoucky", "name": {"pl": "ołomuniecki", "en": "Olomouc Region"}, "box": [16.70909, 49.26735, 17.92035, 50.45234], "pbf": "europe/czech-republic/olomoucky/olomoucky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "pardubicky", "name": {"pl": "pardubicki", "en": "Pardubice Region"}, "box": [15.3626, 49.57176, 16.86804, 50.21306], "pbf": "europe/czech-republic/pardubicky/pardubicky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "plzensky", "name": {"pl": "pilzneński", "en": "Plzeň Region"}, "box": [12.38887, 48.93387, 13.84247, 50.10566], "pbf": "europe/czech-republic/plzensky/plzensky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "praha", "name": {"pl": "Praga", "en": "Prague"}, "box": [14.22365, 49.94151, 14.70695, 50.17756], "pbf": "europe/czech-republic/praha/praha-latest.osm.pbf", "country": "czech-republic", "within": "stredocesky"},
+{"id": "stredocesky", "name": {"pl": "środkowoczeski z Pragą", "en": "Central Bohemia with Prague"}, "box": [13.39579, 49.50088, 15.53613, 50.61926], "pbf": "europe/czech-republic/stredocesky/stredocesky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "ustecky", "name": {"pl": "ustecki", "en": "Ústí nad Labem Region"}, "box": [12.93716, 50.07552, 14.66589, 51.06426], "pbf": "europe/czech-republic/ustecky/ustecky-latest.osm.pbf", "country": "czech-republic"},
+{"id": "vysocina", "name": {"pl": "Wysoczyna", "en": "Vysočina"}, "box": [14.88686, 48.9362, 16.41962, 49.8613], "pbf": "europe/czech-republic/vysocina/vysocina-latest.osm.pbf", "country": "czech-republic"},
+{"id": "zlinsky", "name": {"pl": "zliński", "en": "Zlín Region"}, "box": [17.10807, 48.8374, 18.45055, 49.54122], "pbf": "europe/czech-republic/zlinsky/zlinsky-latest.osm.pbf", "country": "czech-republic"}
+]
+}

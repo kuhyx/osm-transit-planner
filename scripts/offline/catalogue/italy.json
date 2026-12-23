@@ -1,0 +1,9 @@
+{
+"regions": [
+{"id": "centro", "name": {"pl": "Środkowe (Rzym, Florencja)", "en": "Central (Rome, Florence)"}, "box": [9.30646, 40.21443, 14.66855, 44.4797], "pbf": "europe/italy/centro/centro-latest.osm.pbf", "country": "italy"},
+{"id": "isole", "name": {"pl": "Sycylia i Sardynia", "en": "Sicily and Sardinia"}, "box": [7.71845, 35.07638, 15.70887, 41.51893], "pbf": "europe/italy/isole/isole-latest.osm.pbf", "country": "italy"},
+{"id": "nord-est", "name": {"pl": "Północno-wschodnie (Wenecja, Bolonia)", "en": "Northeast (Venice, Bologna)"}, "box": [9.19546, 43.72977, 13.92878, 47.10005], "pbf": "europe/italy/nord-est/nord-est-latest.osm.pbf", "country": "italy"},
+{"id": "nord-ovest", "name": {"pl": "Północno-zachodnie (Mediolan, Turyn)", "en": "Northwest (Milan, Turin)"}, "box": [6.6027, 43.48099, 11.43336, 46.64119], "pbf": "europe/italy/nord-ovest/nord-ovest-latest.osm.pbf", "country": "italy"},
+{"id": "sud", "name": {"pl": "Południowe (Neapol, Bari)", "en": "South (Naples, Bari)"}, "box": [13.00131, 37.80152, 19.12499, 42.91363], "pbf": "europe/italy/sud/sud-latest.osm.pbf", "country": "italy"}
+]
+}
