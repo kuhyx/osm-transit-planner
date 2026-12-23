@@ -202,12 +202,12 @@ class _TimeChip extends StatelessWidget {
   String _timeText(S s) {
     final time = planner.time;
     if (time == null) return s.departNow;
-    final clock = s.clock(time, planner.from!.tz, now: planner.now());
+    final clock = s.clock(time, planner.startZone, now: planner.now());
     return '${planner.arriveBy ? s.arriveBy : s.departAt} $clock';
   }
 
   Future<void> _pickTime(BuildContext context) async {
-    final zone = planner.from!.tz;
+    final zone = planner.startZone;
     final choice = await showModalBottomSheet<TimeChoice>(
       context: context,
       builder: (_) => TimeSheet(
@@ -334,8 +334,8 @@ class _TripCard extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             Text(
-              '${s.clock(trip.start, planner.from!.tz, now: now)} – '
-              '${s.clock(trip.end, planner.to!.tz, now: now)}',
+              '${s.clock(trip.start, planner.startZone, now: now)} – '
+              '${s.clock(trip.end, planner.endZone, now: now)}',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             LineChain(trip),
@@ -385,8 +385,8 @@ class _DirectCard extends StatelessWidget {
           leading: Icon(modeIcon(planner.mode)),
           title: Text(s.duration(trip.duration)),
           subtitle: Text(
-            '${s.clock(trip.start, planner.from!.tz, now: now)} – '
-            '${s.clock(trip.end, planner.to!.tz, now: now)}'
+            '${s.clock(trip.start, planner.startZone, now: now)} – '
+            '${s.clock(trip.end, planner.endZone, now: now)}'
             ' · ${s.distance(meters)}',
           ),
           onTap: () => planner.focusOn(trip.points),

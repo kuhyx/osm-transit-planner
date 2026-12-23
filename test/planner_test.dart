@@ -49,6 +49,21 @@ void main() {
     expect(server.plans.last['fromPlace'], '52.1893,21.036');
   });
 
+  test('places without a time zone have that of the trip', () async {
+    const pin = Place(name: 'Pin', position: LatLng(52.2292, 20.9518));
+    await planner.setFrom(pin);
+    expect(planner.startZone, isNull);
+    await planner.setTo(work);
+    expect(planner.startZone, work.tz);
+    server.transit = fixture('plan_warsaw.json')
+        .replaceAll('Europe/Warsaw', 'Europe/Athens');
+    await planner.setTo(pin);
+    expect(planner.startZone, 'Europe/Athens');
+    expect(planner.endZone, 'Europe/Athens');
+    await planner.setFrom(work);
+    expect(planner.startZone, work.tz);
+  });
+
   test('time and filters are sent; the street modes are kept', () async {
     await plan();
     final directBefore = server.queries('plan').length - server.plans.length;

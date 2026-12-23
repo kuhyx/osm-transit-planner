@@ -19,8 +19,8 @@ class TripDetails extends StatelessWidget {
   final ScrollController? controller;
 
   String _asText(S s, Itinerary trip) {
-    final start = s.clock(trip.start, planner.from!.tz, now: planner.now());
-    final end = s.clock(trip.end, planner.to!.tz, now: planner.now());
+    final start = s.clock(trip.start, planner.startZone, now: planner.now());
+    final end = s.clock(trip.end, planner.endZone, now: planner.now());
     String ride(Leg leg, Line line) {
       final on = '${s.clock(leg.start, leg.from.tz)} ${leg.from.name}';
       final off = '${s.clock(leg.end, leg.to.tz)} ${leg.to.name}';
@@ -82,7 +82,7 @@ class TripDetails extends StatelessWidget {
               children: [
                 for (final other in others)
                   ActionChip(
-                    label: Text(s.clock(other.start, planner.from!.tz)),
+                    label: Text(s.clock(other.start, planner.startZone)),
                     onPressed: () =>
                         planner.openDetails(planner.selected!, other),
                   ),
@@ -93,7 +93,7 @@ class TripDetails extends StatelessWidget {
         _EndRow(
           icon: Icons.trip_origin,
           name: planner.from!.name,
-          clock: s.clock(trip.start, planner.from!.tz, now: planner.now()),
+          clock: s.clock(trip.start, planner.startZone, now: planner.now()),
         ),
         for (final (i, leg) in trip.legs.indexed)
           if (leg.line == null)
@@ -111,7 +111,7 @@ class TripDetails extends StatelessWidget {
         _EndRow(
           icon: Icons.place,
           name: planner.to!.name,
-          clock: s.clock(trip.end, planner.to!.tz, now: planner.now()),
+          clock: s.clock(trip.end, planner.endZone, now: planner.now()),
         ),
         const Divider(),
         CalendarTile(planner: planner, trip: trip),
