@@ -309,6 +309,27 @@ a"b,,$_palace'''),
       expect(planner.saved.lists, hasLength(3));
     });
 
+    test('home follows a new export, unless it was set here', () async {
+      Uint8List labels(double lon) => _bytes(
+        _json([
+          for (final name in ['Home', 'Praca'])
+            {
+              'at': [lon, 52.2],
+              'name': name,
+              'address': '$name $lon',
+            },
+        ]),
+      );
+      final store = planner.store;
+      await planner.saved.import('Labels.json', labels(21));
+      expect(store.favourite(Favourite.home)!.name, 'Home 21.0');
+      await store.setFavourite(Favourite.work, work);
+
+      await planner.saved.import('Labels.json', labels(20));
+      expect(store.favourite(Favourite.home)!.name, 'Home 20.0');
+      expect(store.favourite(Favourite.work)!.name, work.name);
+    });
+
     testWidgets('markers on the map lead to a trip', (tester) async {
       server
         ..geocode = '[]'

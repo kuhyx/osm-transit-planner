@@ -49,23 +49,34 @@ class SavedPlaces extends ChangeNotifier {
     final merged = _lists.toList();
     for (final list in found) {
       final i = merged.indexWhere(list.isSame);
+      if (list.style == SavedStyle.labelled) {
+        await _adoptHome(list.places, i < 0 ? const [] : merged[i].places);
+      }
       if (i < 0) {
         merged.add(list);
       } else {
         merged[i] = merged[i].copyWith(places: list.places);
       }
-      if (list.style == SavedStyle.labelled) await _adoptHome(list.places);
     }
     await _save(merged);
     return found.fold<int>(0, (sum, l) => sum + l.places.length);
   }
 
-  /// Home and work of Google Maps, unless the user has set them here.
-  Future<void> _adoptHome(List<SavedPlace> places) async {
+  /// Home and work of Google Maps, unless the user has set them here: those
+  /// adopted from the labels [before] this import follow Google.
+  Future<void> _adoptHome(
+    List<SavedPlace> places,
+    List<SavedPlace> before,
+  ) async {
     final store = PlaceStore(_prefs);
+    final adopted = {
+      for (final p in before) (_homeAndWork[p.name.toLowerCase()], p.position),
+    };
     for (final place in places) {
       final which = _homeAndWork[place.name.toLowerCase()];
-      if (which == null || store.favourite(which) != null) continue;
+      if (which == null) continue;
+      final now = store.favourite(which);
+      if (now != null && !adopted.contains((which, now.position))) continue;
       await store.setFavourite(
         which,
         Place(
