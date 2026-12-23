@@ -48,6 +48,7 @@ Created by todoImplementer from todo note `f4ce0990`.
   Geofabrik divides it, made by `make_regions.py`); a country with several regions
   has its timetable itself, which comes with any of them (in Poland: the trains).
 - `.github/workflows/{timetable,map}.yml` pack them in the jobs `batches.py` makes;
+  what fails runs again on another machine (`again.yml`);
   by hand: `gh workflow run map.yml -f ids="japan kanto"` (empty: the world, a day).
   `publish.py` uploads to releases `offline-3-CONTINENT-PART` and makes the manifest
   from the list of all files, so jobs may run side by side. It is the only file of

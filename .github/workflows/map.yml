@@ -47,6 +47,8 @@ jobs:
       IDS: ${{ matrix.ids }}
       GOBIN: /usr/local/bin
     steps:
+      # Whom this server turns away needs not begin; again.yml tries another machine.
+      - run: curl -fsSI --retry 2 --retry-all-errors https://download.geofabrik.de/
       - uses: actions/checkout@v4
       # The outlines hardly ever change, and their server turns some machines away.
       - uses: actions/cache@v4
