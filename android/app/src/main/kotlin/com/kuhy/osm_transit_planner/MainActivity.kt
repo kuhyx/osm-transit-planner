@@ -3,6 +3,7 @@ package com.kuhy.osm_transit_planner
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
 import io.flutter.embedding.android.FlutterActivity
@@ -20,11 +21,34 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/network")
             .setMethodCallHandler { call, result ->
                 if (call.method == "isMetered") {
-                    result.success(getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered)
+                    result.success(isMetered())
                 } else {
                     result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * Whether the connection costs money. Android calls every VPN metered that does not say
+     * otherwise, so with a VPN over Wi-Fi the Wi-Fi itself decides.
+     */
+    private fun isMetered(): Boolean {
+        val manager = getSystemService(ConnectivityManager::class.java)
+        if (!manager.isActiveNetworkMetered) return false
+        val active = manager.getNetworkCapabilities(manager.activeNetwork) ?: return true
+        if (!active.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ||
+            !active.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            active.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+        ) {
+            return true
+        }
+        @Suppress("DEPRECATION") // The replacement is a callback, too much for one question.
+        return manager.allNetworks.mapNotNull(manager::getNetworkCapabilities).none {
+            !it.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+                it.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                it.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+        }
     }
 
     /** Opens the calendar's own form, so the app needs no calendar permission. */

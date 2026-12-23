@@ -30,6 +30,7 @@ Future<Downloads?> _openDownloads(http.Client client) async {
 /// The folder the PC can write to; null where there is none.
 Future<Inbox?> _openInbox(SavedPlaces saved, Downloads? downloads) async {
   if (downloads == null) return null;
+  // Android/data/<package>/files. phone-slot: not-shared-storage
   final folder = await getExternalStorageDirectory();
   return Inbox(
     Directory('${folder!.path}/import'),

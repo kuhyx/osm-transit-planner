@@ -26,7 +26,8 @@ Created by todoImplementer from todo note `f4ce0990`.
   half is an S2 cell near the place. `SavedPlaces.settle` then asks OSM by name.
 - Android code is only `MainActivity.kt`: it says whether the network is
   metered and opens the calendar's own form, so the app needs no calendar
-  permission. Browsers get the Google Calendar page.
+  permission. Browsers get the Google Calendar page. Android calls a VPN metered
+  even on Wi-Fi unless it says otherwise, so there the Wi-Fi below it is asked.
 - `Inbox` (`lib/core/inbox.dart`): `adb push` a Takeout ZIP or an empty file
   `offline` to `/sdcard/Android/data/com.kuhy.osm_transit_planner/files/import`
   and the app imports it, or downloads the offline data, when next opened. Push as
