@@ -3,6 +3,19 @@ import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
 
+/// Reads a part of a file: less than asked for where it ends.
+typedef ReadPart = Uint8List Function(int offset, int length);
+
+typedef Unpack = List<int> Function(List<int> packed);
+
+/// The parts of a file held in memory: browsers have no files.
+ReadPart partsOf(Uint8List data) =>
+    (offset, length) => Uint8List.sublistView(
+      data,
+      offset,
+      offset + length > data.length ? data.length : offset + length,
+    );
+
 /// Reads the compact files written by `scripts/offline/packing.py`.
 class ByteReader {
   new(this._data);

@@ -104,23 +104,43 @@ class S {
   String get offlineTitle =>
       _t('Maps and timetables offline', 'Mapa i rozkłady offline');
   String get offlineAbout => _t(
-    'Warsaw and its surroundings on this device: the map, addresses, and '
-        'trips by bus, tram, metro and train. The app uses them by itself '
-        'when there is no internet.',
-    'Warszawa i okolice na tym urządzeniu: mapa, adresy oraz podróże '
-        'autobusem, tramwajem, metrem i pociągiem. Aplikacja sama z nich '
+    'Choose what to keep on this device: the map, addresses and timetables of '
+        'buses, trams, metro and trains. The app uses them by itself when '
+        'there is no internet.',
+    'Wybierz, co ma być na tym urządzeniu: mapa, adresy oraz rozkłady '
+        'autobusów, tramwajów, metra i pociągów. Aplikacja sama z nich '
         'korzysta, gdy nie ma internetu.',
   );
   String get offlineSources => _t(
-    'Sources: OpenStreetMap, Protomaps, ZTM Warszawa, WKD and PKP PLK '
+    'Sources: OpenStreetMap, Protomaps, Geofabrik, Transitous, PKP PLK '
         '(mkuran.pl)',
-    'Źródła: OpenStreetMap, Protomaps, ZTM Warszawa, WKD i PKP PLK '
+    'Źródła: OpenStreetMap, Protomaps, Geofabrik, Transitous, PKP PLK '
         '(mkuran.pl)',
   );
-  String download(int bytes) =>
-      _t('Download (${size(bytes)})', 'Pobierz (${size(bytes)})');
+  String get download => _t('Download', 'Pobierz');
+  String downloading(String region) =>
+      _t('Downloading: $region', 'Pobieranie: $region');
+  String get downloadAnyway => _t('Download anyway', 'Pobierz mimo to');
+  String get noWifi => _t('No Wi-Fi', 'Brak Wi-Fi');
+  String mobileData(int bytes) => _t(
+    'This would use ${size(bytes)} of mobile data.',
+    'To zużyje ${size(bytes)} danych komórkowych.',
+  );
+  String get downloadFailed => _t(
+    'Could not download. Check the connection and the free space.',
+    'Nie udało się pobrać. Sprawdź połączenie i wolne miejsce.',
+  );
+  String wholeCountry(int bytes) => _t(
+    'Download the whole country (${size(bytes)})',
+    'Pobierz cały kraj (${size(bytes)})',
+  );
+  String get waiting => _t('Waiting', 'Czeka');
+  String get cancelAll => _t('Cancel all', 'Anuluj wszystko');
+  String get updateOne => _t('Update', 'Aktualizuj');
   String update(int bytes) =>
-      _t('Update (${size(bytes)})', 'Aktualizuj (${size(bytes)})');
+      _t('update: ${size(bytes)}', 'aktualizacja: ${size(bytes)}');
+  String updateAll(int bytes) =>
+      _t('Update all (${size(bytes)})', 'Aktualizuj wszystko (${size(bytes)})');
   String progress(int done, int all) =>
       _t('${size(done)} of ${size(all)}', '${size(done)} z ${size(all)}');
   String validUntil(DateTime day) => _t(
@@ -151,7 +171,11 @@ class S {
   );
   String get cancel => _t('Cancel', 'Anuluj');
 
-  String size(int bytes) => '${(bytes / 1e6).ceil()} MB';
+  String size(int bytes) {
+    if (bytes < 1e9) return '${(bytes / 1e6).ceil()} MB';
+    final large = (bytes / 1e9).toStringAsFixed(1);
+    return '${_t(large, large.replaceFirst('.', ','))} GB';
+  }
 
   String get back => _t('Back', 'Wstecz');
   String get close => _t('Close', 'Zamknij');

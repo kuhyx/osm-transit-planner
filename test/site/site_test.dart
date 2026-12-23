@@ -28,8 +28,9 @@ class FakeData {
     files = {
       'manifest.json': utf8.encode('{"timetable":{"date":"2026-12-22"}}'),
       'map.pmtiles': fakeMap(folder, empty: true).readAsBytesSync(),
-      'timetable.bin.gz': timetableFile.readAsBytesSync(),
-      'places.bin.gz': placesFile.readAsBytesSync(),
+      'timetable.bin.gz': cityFile.readAsBytesSync(),
+      'trains.bin.gz': trainsFile.readAsBytesSync(),
+      'warsaw.places': placesFile.readAsBytesSync(),
     };
   }
 

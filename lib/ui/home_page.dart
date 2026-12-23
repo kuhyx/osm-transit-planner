@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/inbox.dart';
+import 'package:osm_transit_planner/core/offline/download_notice.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
@@ -52,6 +53,7 @@ class _HomePageState extends State<HomePage> {
   final GlobalKey<State<StatefulWidget>> _mapKey = GlobalKey();
 
   late final AppLifecycleListener _visibility;
+  late final DownloadNotice _notice;
 
   Planner get _planner => widget.planner;
 
@@ -59,6 +61,10 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _planner.startTracking(ask: true);
+    if (widget.downloads case final downloads?) {
+      _notice = DownloadNotice(downloads);
+      downloads.addListener(_notify);
+    }
     unawaited(_openInbox());
     _visibility = AppLifecycleListener(
       onHide: _planner.stopTracking,
@@ -78,8 +84,11 @@ class _HomePageState extends State<HomePage> {
         .showSnackBar(SnackBar(content: Text(S.of(context).imported(count))));
   }
 
+  void _notify() => unawaited(_notice.update(S.of(context)));
+
   @override
   void dispose() {
+    widget.downloads?.removeListener(_notify);
     _visibility.dispose();
     _planner.stopTracking();
     super.dispose();

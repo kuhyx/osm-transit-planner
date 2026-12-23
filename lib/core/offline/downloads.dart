@@ -4,161 +4,309 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:latlong2/latlong.dart';
+import 'package:osm_transit_planner/core/offline/region.dart';
 
-/// What can be used without the internet, the smallest first.
-enum OfflinePart { timetable, places, map }
+export 'package:osm_transit_planner/core/offline/region.dart';
 
-class PartInfo {
-  const new({
-    required this.file,
-    required this.size,
-    required this.date,
-    this.until,
-  });
-
-  factory fromJson(Map<String, dynamic> json) => PartInfo(
-    file: json['file'] as String,
-    size: json['size'] as int,
-    date: DateTime.parse(json['date'] as String),
-    until: switch (json['until']) {
-      final String day => DateTime.parse(day),
-      _ => null,
-    },
-  );
-
-  final String file;
-  final int size;
-  final DateTime date;
-
-  /// The last day a timetable knows.
-  final DateTime? until;
-
-  Map<String, Object> toJson() => {
-    'file': file,
-    'size': size,
-    'date': date.toIso8601String(),
-    'until': ?until?.toIso8601String(),
-  };
-}
-
-typedef Parts = Map<OfflinePart, PartInfo>;
-
-/// The files for use without the internet: gets them from the GitHub release
-/// filled by `scripts/offline/publish.py` and knows which are on the device.
+/// The files for use without the internet: gets them region by region from the
+/// GitHub release filled by `scripts/offline/publish.py` and knows which are on
+/// the device.
 class Downloads extends ChangeNotifier {
-  new(this._http, this._folder, {this.now = DateTime.now}) {
-    final list = _list;
-    if (list.existsSync()) installed = _parts(list.readAsStringSync());
+  new(
+    this._http,
+    this._folder, {
+    this.now = DateTime.now,
+    this.pause = const Duration(seconds: 5),
+  }) {
+    final old = Directory('${_folder.parent.path}/$_before');
+    if (_list.existsSync()) {
+      final json = jsonDecode(_list.readAsStringSync()) as Map<String, dynamic>;
+      installed = _regions(json['regions'] as List<dynamic>);
+      queue = (json['queue'] as List<dynamic>).cast();
+    } else if (old.existsSync()) {
+      _adopt(old);
+    }
   }
 
   /// Names the format of the files: a new one gets a new release.
-  static const release = 'offline-1';
+  static const release = 'offline-2';
+
+  /// The release before had one region and no name for it.
+  static const _before = 'offline-1';
   static const _address =
       'https://github.com/kuhyx/osm-transit-planner/releases/download/$release';
   static const _patience = Duration(seconds: 30);
   static const _fresh = Duration(days: 3);
   static const _step = 1000000;
+  static const _half = '.part';
+  static const _tries = 3;
 
   final http.Client _http;
   final Directory _folder;
   final DateTime Function() now;
 
-  /// What is on the device, and what the release has; empty until known.
-  Parts installed = const {};
-  Parts offered = const {};
+  /// How long to wait before trying again, longer each time.
+  final Duration pause;
 
-  /// The bytes got so far and to get; null when nothing is being downloaded.
-  ({int done, int all})? progress;
+  /// The countries and regions on the device, and those the release has; empty
+  /// until known.
+  Map<String, Region> installed = const {};
+  Map<String, Region> offered = const {};
+
+  /// The regions to download, the first one now. Kept, so that it goes on
+  /// after the app was closed.
+  List<String> queue = const [];
+
+  /// The bytes got so far and to get, 0 when not known yet; null when nothing
+  /// is being downloaded.
+  ({String region, int done, int all})? progress;
   bool failed = false;
   int _run = 0;
 
-  File get _list => File('${_folder.path}/installed.json');
+  /// All bytes ever got: tells whether a try came any further.
+  int _got = 0;
 
-  static Parts _parts(String json) {
-    final all = jsonDecode(json) as Map<String, dynamic>;
-    return {
-      for (final part in OfflinePart.values)
-        if (all[part.name] case final Map<String, dynamic> info)
-          part: PartInfo.fromJson(info),
-    };
-  }
+  /// Somebody wants more while something else is being downloaded.
+  bool _again = false;
 
-  static int sizeOf(Iterable<PartInfo> parts) =>
-      parts.fold(0, (sum, part) => sum + part.size);
-
-  /// Null while it is not downloaded.
-  File? file(OfflinePart part) => switch (installed[part]) {
-    null => null,
-    final info => _at(info.file),
-  };
-
+  File get _list => _at('installed.json');
   File _at(String name) => File('${_folder.path}/$name');
 
-  /// The parts the release has newer than the device.
-  Parts get outdated => {
-    for (final MapEntry(key: part, value: info) in offered.entries)
-      if (installed[part]?.date != info.date) part: info,
+  static Map<String, Region> _regions(List<dynamic> all) => {
+    for (final json in all.cast<Map<String, dynamic>>())
+      json['id'] as String: Region.fromJson(json),
   };
 
+  /// Keeps the map and the timetable of the release before. Its addresses are
+  /// in a format of their own: [refresh] gets new ones.
+  void _adopt(Directory old) {
+    final list = File('${old.path}/installed.json');
+    if (list.existsSync()) {
+      final parts = Region.partsOf(
+        jsonDecode(list.readAsStringSync()) as Map<String, dynamic>,
+      )..remove(OfflinePart.places);
+      old.renameSync(_folder.path);
+      installed = {
+        'warsaw': Region(
+          id: 'warsaw',
+          names: const {'pl': 'Warszawa i okolice', 'en': 'Warsaw and around'},
+          box: const [20.7, 52, 21.4, 52.45],
+          country: 'poland',
+          within: 'mazowieckie',
+          parts: parts,
+        ),
+      };
+      _save();
+      _tidy();
+    } else {
+      old.deleteSync(recursive: true);
+    }
+  }
+
+  /// The regions on the device, without their countries.
+  Iterable<Region> get own => installed.values.where((r) => r.country != null);
+
+  /// The files of [part] on the device, or only those for one of [places].
+  List<File> files(OfflinePart part, [List<LatLng>? places]) => [
+    for (final region in installed.values)
+      if (region.parts[part] case final info?
+          when places == null || places.any(region.reaches))
+        _at(info.file),
+  ];
+
+  /// The parts of a region the release has newer than the device.
+  Parts outdated(String id) => {
+    for (final MapEntry(key: part, value: info)
+        in (offered[id]?.parts ?? const {}).entries)
+      if (installed[id]?.parts[part]?.date != info.date) part: info,
+  };
+
+  /// The regions that make up a country, without the smaller ones in them.
+  Iterable<String> regionsOf(String country) => offered.values
+      .where((r) => r.country == country && r.within == null)
+      .map((r) => r.id);
+
+  /// How much there is to download for regions, with what they share.
+  int sizeToGet(Iterable<String> ids) => Region.sizeOf([
+    for (final id in {for (final id in ids) ?offered[id]?.country, ...ids})
+      ...outdated(id).values,
+  ]);
+
+  /// How much space a region takes, without what it shares.
+  int sizeOf(String id) => Region.sizeOf(installed[id]?.parts.values ?? []);
+
   /// Asks what there is to download.
-  Future<void> check() => _guarded(() async {
+  Future<void> check() => _guarded(_ask);
+
+  Future<void> _ask() async {
     final answer = await _http
         .get(Uri.parse('$_address/manifest.json'))
         .timeout(_patience);
     if (answer.statusCode != HttpStatus.ok) {
       throw http.ClientException('status ${answer.statusCode}');
     }
-    offered = _parts(answer.body);
-  });
-
-  /// Gets newer timetables when those on the device get old. The map is too
-  /// big to be downloaded without being asked.
-  Future<void> refresh() async {
-    final has = installed[OfflinePart.timetable];
-    if (has == null || now().difference(has.date) < _fresh) return;
-    await _quietly({OfflinePart.timetable});
+    final all = jsonDecode(utf8.decode(answer.bodyBytes)) as Map;
+    offered = _regions([
+      ...all['countries'] as List,
+      ...all['regions'] as List,
+    ]);
   }
 
-  /// Gets everything the release has. False when that went wrong or another
-  /// download is running; true also when the user stopped it.
-  Future<bool> getAll() => _quietly(OfflinePart.values);
-
-  /// Nobody waits for this download, so nobody needs to hear when it fails.
-  Future<bool> _quietly(Iterable<OfflinePart> parts) async {
+  /// Gets newer timetables when those on the device get old, and addresses
+  /// where there are none. The map is too big to come without being asked for.
+  Future<void> refresh() async {
+    bool old(Region region) => switch (region.parts[OfflinePart.timetable]) {
+      null => false,
+      final has => now().difference(has.date) >= _fresh,
+    };
+    bool bare(Region region) => !region.parts.containsKey(OfflinePart.places);
+    final wanted = {
+      for (final region in own)
+        if (old(region) || bare(region))
+          region.id: {
+            OfflinePart.timetable,
+            if (bare(region)) OfflinePart.places,
+          },
+    };
+    if (wanted.isEmpty) return;
     await check();
-    if (progress != null) return false;
-    if (!failed) await download(parts);
-    final done = !failed;
+    if (!failed && progress == null) {
+      await _work((run) async {
+        for (final MapEntry(key: id, value: parts) in wanted.entries) {
+          if (run == _run) await _region(id, parts, run);
+        }
+      });
+    }
+    failed = false;
+    if (_again) await resume();
+  }
+
+  /// Downloads regions after those already waiting.
+  Future<void> get(Iterable<String> ids) {
+    queue = [...queue, ...ids.where((id) => !queue.contains(id))];
+    _save();
+    notifyListeners();
+    return resume();
+  }
+
+  /// The same when nobody looks, so nobody needs to hear when it fails. False
+  /// when it did, or was stopped.
+  Future<bool> getQuietly(Iterable<String> ids) async {
+    // What it knows may be days old by now.
+    await check();
+    if (!failed) await get(ids);
+    final done = !failed && !queue.any(ids.contains);
     failed = false;
     return done;
   }
 
-  /// Gets what is [outdated] of [parts].
-  Future<void> download([Iterable<OfflinePart> parts = OfflinePart.values]) =>
+  /// Goes on with the regions that are waiting. Tries again by itself: the
+  /// phone may have slept or changed networks, or the release has new files.
+  Future<void> resume() async {
+    _again = progress != null;
+    if (queue.isEmpty || _again) return;
+    await _work((run) async {
+      var tries = 0;
+      while (run == _run && queue.isNotEmpty) {
+        final id = queue.first;
+        final before = _got;
+        progress = (region: id, done: 0, all: 0);
+        try {
+          if (offered.isEmpty || tries > 0) await _ask();
+          if (run == _run) await _region(id, OfflinePart.values, run);
+          if (run == _run) _finish(id);
+          tries = 0;
+        } on Exception {
+          if (run != _run) return;
+          tries = _got > before ? 1 : tries + 1;
+          if (tries == _tries) rethrow;
+          await Future<void>.delayed(pause * tries);
+        }
+      }
+    });
+  }
+
+  Future<void> _work(Future<void> Function(int run) steps) =>
       _guarded(() async {
         final run = ++_run;
-        final wanted = {...outdated}..removeWhere((p, _) => !parts.contains(p));
-        if (wanted.isEmpty) return;
-        _folder.createSync(recursive: true);
-        progress = (done: 0, all: sizeOf(wanted.values));
         try {
-          for (final MapEntry(key: part, value: info) in wanted.entries) {
-            await _fetch(info, run);
-            if (run != _run) return;
-            installed = {...installed, part: info};
-            _list.writeAsStringSync(
-              jsonEncode(installed.map((p, i) => MapEntry(p.name, i.toJson()))),
-            );
-            notifyListeners();
-          }
+          await steps(run);
         } finally {
           if (run == _run) progress = null;
         }
       });
 
+  /// Gets what is new of [parts] for a region and its country.
+  Future<void> _region(String id, Iterable<OfflinePart> parts, int run) async {
+    final wanted = [
+      for (final owner in [offered[offered[id]?.country], offered[id]].nonNulls)
+        for (final MapEntry(key: part, value: info) in outdated(
+          owner.id,
+        ).entries)
+          if (parts.contains(part)) (owner, part, info),
+    ];
+    progress = (
+      region: id,
+      done: 0,
+      all: Region.sizeOf(wanted.map((w) => w.$3)),
+    );
+    _folder.createSync(recursive: true);
+    for (final (owner, part, info) in wanted) {
+      await _fetch(info, run);
+      if (run != _run) return;
+      installed = {
+        ...installed,
+        owner.id: owner.having({...?installed[owner.id]?.parts, part: info}),
+      };
+      _save();
+      _tidy();
+      notifyListeners();
+    }
+  }
+
+  /// A region that is there replaces the smaller ones in it, once it has all of
+  /// their parts.
+  void _finish(String id) {
+    queue = [...queue]..remove(id);
+    final has = {...?installed[id]?.parts.keys};
+    installed = {...installed}
+      ..removeWhere((_, r) => r.within == id && has.containsAll(r.parts.keys));
+    _save();
+    _tidy();
+    notifyListeners();
+  }
+
+  void _save() {
+    _folder.createSync(recursive: true);
+    final list = jsonEncode({
+      'regions': [...installed.values],
+      'queue': queue,
+    });
+    _at('installed.json.new')
+      ..writeAsStringSync(list)
+      ..renameSync(_list.path);
+  }
+
+  /// Deletes the files nobody needs any more. Half ones stay while the release
+  /// has them: the next download goes on where they end.
+  void _tidy() {
+    Iterable<String> names(Map<String, Region> regions) =>
+        regions.values.expand((r) => r.parts.values).map((info) => info.file);
+    final wanted = {
+      _list.path,
+      for (final name in names(installed)) _at(name).path,
+      for (final name in names(offered)) _at('$name$_half').path,
+    };
+    for (final file in _folder.listSync()) {
+      final unsure = offered.isEmpty && file.path.endsWith(_half);
+      if (!unsure && !wanted.contains(file.path)) file.deleteSync();
+    }
+  }
+
   /// Downloads next to the file in use, going on where it stopped last time.
   Future<void> _fetch(PartInfo info, int run) async {
-    final half = _at('${info.file}.${info.date.millisecondsSinceEpoch}.part');
+    final half = _at('${info.file}$_half');
     final has = half.existsSync() ? half.lengthSync() : 0;
     if (has < info.size) {
       final request = http.Request('GET', Uri.parse('$_address/${info.file}'));
@@ -168,7 +316,7 @@ class Downloads extends ChangeNotifier {
       if (!goesOn && answer.statusCode != HttpStatus.ok) {
         throw http.ClientException('status ${answer.statusCode}');
       }
-      if (goesOn) _advance(has);
+      if (goesOn) _advance(has, fresh: false);
       final sink = half.openWrite(
         mode: goesOn ? FileMode.append : FileMode.write,
       );
@@ -187,15 +335,18 @@ class Downloads extends ChangeNotifier {
       if (run != _run) return;
     }
     if (half.lengthSync() != info.size) {
+      // What is thrown away was no step forward.
+      _got -= half.lengthSync();
       half.deleteSync();
       throw http.ClientException('${info.file} has another size');
     }
     half.renameSync(_at(info.file).path);
   }
 
-  void _advance(int bytes) {
-    final (:done, :all) = progress!;
-    progress = (done: done + bytes, all: all);
+  void _advance(int bytes, {bool fresh = true}) {
+    if (fresh) _got += bytes;
+    final (:region, :done, :all) = progress!;
+    progress = (region: region, done: done + bytes, all: all);
     if (done ~/ _step != (done + bytes) ~/ _step) notifyListeners();
   }
 
@@ -212,18 +363,35 @@ class Downloads extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Stops the download; what has come stays for the next time.
-  void cancel() {
-    _run++;
-    progress = null;
+  /// Takes regions off the queue; what has come stays for the next time.
+  void cancel(Iterable<String> ids) {
+    ids.forEach(_stop);
+    failed = false;
+    _save();
     notifyListeners();
+    unawaited(resume());
   }
 
-  /// Removes all files from the device.
-  void delete() {
-    cancel();
-    installed = const {};
-    if (_folder.existsSync()) _folder.deleteSync(recursive: true);
+  void _stop(String id) {
+    queue = [...queue]..remove(id);
+    if (progress?.region != id) return;
+    _run++;
+    progress = null;
+  }
+
+  /// Removes a region from the device, with its country after the last one.
+  void delete(String id) {
+    _stop(id);
+    final left = {...installed}..remove(id);
+    installed = {...left}
+      ..removeWhere(
+        (country, region) =>
+            region.country == null &&
+            !left.values.any((r) => r.country == country),
+      );
+    _save();
+    _tidy();
     notifyListeners();
+    unawaited(resume());
   }
 }

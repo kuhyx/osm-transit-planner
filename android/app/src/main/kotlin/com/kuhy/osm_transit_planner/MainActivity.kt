@@ -1,9 +1,12 @@
 package com.kuhy.osm_transit_planner
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Events
 import io.flutter.embedding.android.FlutterActivity
@@ -12,6 +15,8 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var askedToNotify = false
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/calendar")
@@ -26,6 +31,42 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/downloads")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "show" -> {
+                        showDownload(call)
+                        result.success(null)
+                    }
+                    "hide" -> {
+                        DownloadService.hide()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    // The download ends with the app.
+    override fun onDestroy() {
+        DownloadService.hide()
+        super.onDestroy()
+    }
+
+    private fun showDownload(call: MethodCall) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !askedToNotify) {
+            askedToNotify = true
+            val notify = Manifest.permission.POST_NOTIFICATIONS
+            if (checkSelfPermission(notify) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(notify), 0)
+            }
+        }
+        DownloadService.show(
+            this,
+            call.argument<String>("title")!!,
+            call.argument<String>("text")!!,
+            call.argument<Int>("percent")!!,
+        )
     }
 
     /**

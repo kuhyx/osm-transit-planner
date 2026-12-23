@@ -19,26 +19,53 @@ class OfflineSource implements TripSource {
 
   final Downloads _downloads;
 
-  /// The downloaded files; null while there is none.
-  File? timetable() => _downloads.file(OfflinePart.timetable);
-  File? places() => _downloads.file(OfflinePart.places);
+  /// The downloaded timetables: all, or those for trips between [places].
+  List<File> timetables([List<LatLng>? places]) =>
+      _downloads.files(OfflinePart.timetable, places);
+  List<File> places([List<LatLng>? at]) =>
+      _downloads.files(OfflinePart.places, at);
 
   static Uint8List _unpacked(String path) =>
       Uint8List.fromList(gzip.decode(File(path).readAsBytesSync()));
 
-  static Future<T> _ask<T>(File? file, T Function(Uint8List bytes) answer) {
-    if (file == null) throw const ApiException('not downloaded');
-    final path = file.path;
+  static Future<T> _table<T>(
+    List<File> files,
+    T Function(Timetable table) answer,
+  ) {
+    if (files.isEmpty) throw const ApiException('not downloaded');
+    final paths = [for (final file in files) file.path];
     return compute((_) {
       loadZones();
-      return answer(_unpacked(path));
+      return answer(Timetable.parse(paths.map(_unpacked).toList()));
     }, null);
   }
 
+  /// Asks every file on an isolate of its own.
+  static Future<List<T>> _index<T>(
+    List<File> files,
+    T Function(OfflinePlaces places) answer,
+  ) => Future.wait([
+    for (final file in files)
+      if (file.path case final path)
+        compute((_) {
+          final access = File(path).openSync();
+          try {
+            return answer(
+              OfflinePlaces.open((offset, length) {
+                access.setPositionSync(offset);
+                return access.readSync(length);
+              }, unpack: gzip.decode),
+            );
+          } finally {
+            access.closeSync();
+          }
+        }, null),
+  ]);
+
   @override
-  Future<PlanPage> plan(PlanQuery query, {String? cursor}) => _ask(
-    timetable(),
-    (bytes) => planOffline(Timetable.parse(bytes), query, cursor: cursor),
+  Future<PlanPage> plan(PlanQuery query, {String? cursor}) => _table(
+    timetables([query.from, query.to]),
+    (table) => planOffline(table, query, cursor: cursor),
   );
 
   /// Only on foot: there are no streets to drive along.
@@ -58,19 +85,24 @@ class OfflineSource implements TripSource {
     String text, {
     required String language,
     LatLng? near,
-  }) => _ask(
-    places(),
-    (bytes) => OfflinePlaces.parse(bytes).search(text, near: near),
+  }) async => OfflinePlaces.best(
+    await _index(places(), (index) => index.search(text, near: near)),
   );
 
   @override
-  Future<Place?> reverse(LatLng position, {required String language}) =>
-      _ask(places(), (bytes) => OfflinePlaces.parse(bytes).reverse(position));
+  Future<Place?> reverse(LatLng position, {required String language}) async =>
+      OfflinePlaces.best([
+        for (final found in await _index(
+          places([position]),
+          (index) => index.reverse(position),
+        ))
+          [?found],
+      ]).firstOrNull;
 
   @override
-  Future<List<Departure>> departures(StopCall stop, DateTime time) => _ask(
-    timetable(),
-    (bytes) => departuresOffline(Timetable.parse(bytes), stop, time),
+  Future<List<Departure>> departures(StopCall stop, DateTime time) => _table(
+    timetables([stop.position]),
+    (table) => departuresOffline(table, stop, time),
   );
 }
 
@@ -85,10 +117,10 @@ class FailoverSource implements TripSource {
   final Duration patience;
 
   Future<T> _either<T>(
-    File? Function() file,
+    List<File> Function() files,
     Future<T> Function(TripSource source) ask,
   ) async {
-    if (file() == null) return await ask(online);
+    if (files().isEmpty) return await ask(online);
     try {
       return await ask(
         online,
@@ -108,7 +140,7 @@ class FailoverSource implements TripSource {
       cursor != null && cursor.startsWith(offlineCursor)
       ? offline.plan(query, cursor: cursor)
       : _either(
-          cursor == null ? offline.timetable : () => null,
+          cursor == null ? offline.timetables : () => const [],
           (source) => source.plan(query, cursor: cursor),
         );
 
@@ -119,7 +151,7 @@ class FailoverSource implements TripSource {
     Iterable<TravelMode> modes,
     DateTime time,
   ) => _either(
-    offline.timetable,
+    offline.timetables,
     (source) => source.direct(from, to, modes, time),
   );
 
@@ -142,5 +174,5 @@ class FailoverSource implements TripSource {
 
   @override
   Future<List<Departure>> departures(StopCall stop, DateTime time) =>
-      _either(offline.timetable, (source) => source.departures(stop, time));
+      _either(offline.timetables, (source) => source.departures(stop, time));
 }

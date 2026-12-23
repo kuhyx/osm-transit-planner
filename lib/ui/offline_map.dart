@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
@@ -7,15 +8,15 @@ import 'package:osm_transit_planner/ui/map_style.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_tile_renderer/vector_tile_renderer.dart' as renderer;
 
-/// Gives the map widget the tiles of the downloaded file.
+/// Gives the map widget the tiles of the downloaded files.
 class OfflineTiles extends VectorTileProvider {
-  new(this._tiles);
+  new(this._maps);
 
-  final PmTiles _tiles;
+  final List<PmTiles> _maps;
 
   @override
   Future<Uint8List> provide(TileIdentity tile) async =>
-      _tiles.tile(tile.z, tile.x, tile.y) ??
+      _maps.map((m) => m.tile(tile.z, tile.x, tile.y)).nonNulls.firstOrNull ??
       (throw ProviderException(
         message: 'not on the downloaded map',
         retryable: Retryable.none,
@@ -23,10 +24,10 @@ class OfflineTiles extends VectorTileProvider {
       ));
 
   @override
-  int get maximumZoom => _tiles.maxZoom;
+  int get maximumZoom => _maps.map((m) => m.maxZoom).reduce(max);
 
   @override
-  int get minimumZoom => _tiles.minZoom;
+  int get minimumZoom => _maps.map((m) => m.minZoom).reduce(min);
 
   @override
   TileOffset get tileOffset => TileOffset.DEFAULT;
@@ -34,12 +35,12 @@ class OfflineTiles extends VectorTileProvider {
 
 /// The downloaded map, drawn on the device.
 class OfflineMapLayer extends StatefulWidget {
-  const new({required File this.file, super.key}) : tiles = null;
+  const new({required this.files, super.key}) : tiles = null;
 
   /// A map that is in memory already, and stays open.
-  const new held({required PmTiles this.tiles, super.key}) : file = null;
+  const new held({required PmTiles this.tiles, super.key}) : files = const [];
 
-  final File? file;
+  final List<File> files;
   final PmTiles? tiles;
 
   @override
@@ -47,15 +48,17 @@ class OfflineMapLayer extends StatefulWidget {
 }
 
 class _OfflineMapLayerState extends State<OfflineMapLayer> {
-  late final PmTiles _tiles = widget.tiles ?? PmTiles.open(widget.file!);
+  late final List<PmTiles> _opened = widget.files.map(PmTiles.open).toList();
   late final TileProviders _providers = TileProviders({
-    mapSource: OfflineTiles(_tiles),
+    mapSource: OfflineTiles([?widget.tiles, ..._opened]),
   });
   static final renderer.Theme _theme = offlineTheme();
 
   @override
   void dispose() {
-    if (widget.tiles == null) _tiles.close();
+    for (final map in _opened) {
+      map.close();
+    }
     super.dispose();
   }
 

@@ -1,4 +1,4 @@
-# Packs new timetables for offline use every night.
+# Packs new timetables of all regions for offline use every night.
 name: timetable
 
 on:
@@ -17,19 +17,27 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Download the timetables
+      # Only what changed since the night before is downloaded.
+      - uses: actions/cache@v4
+        with:
+          path: feeds
+          key: feeds-${{ github.run_id }}
+          restore-keys: feeds-
+      - run: python3 scripts/offline/fetch_feeds.py feeds
+      - run: curl -fsSL --retry 5 -o trains.zip https://mkuran.pl/gtfs/polish_trains.zip
+      - run: python3 scripts/offline/build_timetable.py feeds trains.zip packed
+      - name: Upload
         run: |
-          for feed in warsaw wkd polish_trains; do
-            curl -fsSL --retry 5 -o "$feed.zip" "https://mkuran.pl/gtfs/$feed.zip"
+          for file in packed/*.bin.gz; do
+            region=$(basename "$file" .bin.gz)
+            python3 scripts/offline/publish.py upload timetable "$region" "$file" --out entries
           done
-      # The first feed sets the days that are kept.
-      - run: python3 scripts/offline/build_timetable.py timetable.bin.gz warsaw.zip wkd.zip polish_trains.zip
-      - run: python3 scripts/offline/publish.py timetable timetable.bin.gz
+          python3 scripts/offline/publish.py merge entries
       # GitHub stops schedules after 60 days without a commit, unless asked.
       - if: always()
         run: |

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:osm_transit_planner/core/offline/bytes.dart';
 import 'package:osm_transit_planner/core/offline/offline_places.dart';
 import 'package:osm_transit_planner/core/offline/offline_trips.dart';
 import 'package:osm_transit_planner/core/offline/pmtiles.dart';
@@ -69,28 +70,37 @@ class SiteData implements TripSource {
     }
   }
 
-  Future<T> _load<T>(String file, T Function(Uint8List) parse) async {
+  Future<T> _load<T>(
+    List<String> files,
+    T Function(List<Uint8List> files) parse,
+  ) async {
     try {
-      final bytes = await _fetch(file);
+      final all = await Future.wait(files.map(_fetch));
       loadZones();
-      return parse(gunzip(bytes));
+      return parse(all);
     } on Exception catch (e) {
       throw ApiException('$e');
     }
   }
 
-  /// A failed load is forgotten, so that the next question tries again.
+  /// The city and the trains. A failed load is forgotten, so that the next
+  /// question tries again.
   Future<Timetable> _table() => _timetable ??=
       _load(
-        'timetable.bin.gz',
-        (b) => Timetable.parse(b)..repeats = true,
+        const ['timetable.bin.gz', 'trains.bin.gz'],
+        (all) => Timetable.parse([
+          for (final file in all) Uint8List.fromList(gunzip(file)),
+        ])..repeats = true,
       ).onError<ApiException>((e, _) {
         _timetable = null;
         throw e;
       });
 
   Future<OfflinePlaces> _index() => _places ??=
-      _load('places.bin.gz', OfflinePlaces.parse).onError<ApiException>((e, _) {
+      _load(
+        const ['warsaw.places'],
+        (all) => OfflinePlaces.open(partsOf(all.single), unpack: gunzip),
+      ).onError<ApiException>((e, _) {
         _places = null;
         throw e;
       });
@@ -115,11 +125,13 @@ class SiteData implements TripSource {
     String text, {
     required String language,
     LatLng? near,
-  }) async => (await _index()).search(text, near: near);
+  }) async => OfflinePlaces.best([(await _index()).search(text, near: near)]);
 
   @override
   Future<Place?> reverse(LatLng position, {required String language}) async =>
-      (await _index()).reverse(position);
+      OfflinePlaces.best([
+        [?(await _index()).reverse(position)],
+      ]).firstOrNull;
 
   @override
   Future<List<Departure>> departures(StopCall stop, DateTime time) async =>

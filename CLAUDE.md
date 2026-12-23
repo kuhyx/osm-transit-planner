@@ -30,22 +30,27 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Places saved or moved in the app (`save_sheet.dart`, `SavedPlace.own`) outlive an
   import too. kuhy left Google Maps, so the app holds the only copy: every deletion
   goes through `changeSaved`, which offers to undo it.
-- Android code is only `MainActivity.kt`: it says whether the network is
-  metered and opens the calendar's own form, so the app needs no calendar
-  permission. Browsers get the Google Calendar page. Android calls a VPN metered
-  even on Wi-Fi unless it says otherwise, so there the Wi-Fi below it is asked.
-- `Inbox` (`lib/core/inbox.dart`): `adb push` a Takeout ZIP or an empty file
+- Android code: `MainActivity.kt` says whether the network is metered and opens
+  the calendar's own form, so the app needs no calendar permission. Browsers get
+  the Google Calendar page. Android calls a VPN metered even on Wi-Fi unless it
+  says otherwise, so there the Wi-Fi below it is asked. `DownloadService.kt` only
+  shows the notification that keeps the app running; Dart downloads.
+- `Inbox` (`lib/core/inbox.dart`): `adb push` a Takeout ZIP or a file
   `offline` to `/sdcard/Android/data/com.kuhy.osm_transit_planner/files/import`
-  and the app imports it, or downloads the offline data, when next opened. Push as
-  `*.part`, then rename. If adb makes the folder, `chmod 777` it: the app cannot
+  and the app imports it, or downloads the regions named in it by id (none: those
+  on the device, else `warsaw`), when next opened. Push as `*.part`, then rename. If adb makes the folder, `chmod 777` it: the app cannot
   read it otherwise (tried on Android 16 and 17).
 - Data is Transitous (`lib/core/transitous.dart`). Its policy: open source,
   non-commercial, at most 720 plans a day, contact in the User-Agent, link to
   sources. Never poll it or call it from tests; tests replay `test/fixtures`.
-- Offline (`lib/core/offline`, Android only; hidden on the web): `scripts/offline`
-  packs the files, `.github/workflows/{timetable,map}.yml` run it and `publish.py`
-  uploads to the release `offline-1`. A format change needs a new tag, in
-  `publish.py` and `downloads.dart`: installed apps keep reading the old one.
+- Offline (`lib/core/offline`, Android only; hidden on the web): one file per part
+  (timetable, places, map) and region of `scripts/offline/regions.json`; trains
+  are the timetable of the country, which comes with any of its regions.
+  `.github/workflows/{timetable,map}.yml` pack them and `publish.py` uploads to
+  the release `offline-2`. A format change needs a new tag, in `publish.py`,
+  `site_data.py` and `downloads.dart`: installed apps keep reading the old one.
+- A region `within` another goes away once the bigger one is there. File names
+  carry their date, so a half download only goes on with the same file.
 - `FailoverSource` asks Transitous first and the files only when that fails or
   is slow. Files are read anew on an isolate for each answer, so widget tests
   that touch them need `tester.runAsync`.

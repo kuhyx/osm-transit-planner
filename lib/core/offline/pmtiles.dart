@@ -34,24 +34,10 @@ class PmTiles {
   }
 
   /// A map held in memory: browsers have no files. [gunzip] unpacks a part.
-  factory bytes(
-    Uint8List data, {
-    required List<int> Function(List<int> packed) gunzip,
-  }) => PmTiles._checked(
-    (offset, length) => Uint8List.sublistView(
-      data,
-      offset,
-      offset + length > data.length ? data.length : offset + length,
-    ),
-    () {},
-    gunzip,
-  );
+  factory bytes(Uint8List data, {required Unpack gunzip}) =>
+      PmTiles._checked(partsOf(data), () {}, gunzip);
 
-  factory _checked(
-    Uint8List Function(int offset, int length) read,
-    void Function() close,
-    List<int> Function(List<int> packed) gunzip,
-  ) {
+  factory _checked(ReadPart read, void Function() close, Unpack gunzip) {
     final header = read(0, _headerSize);
     if (header.length < _headerSize ||
         String.fromCharCodes(header, 0, 7) != 'PMTiles' ||
@@ -70,8 +56,8 @@ class PmTiles {
       data.getUint32(at, Endian.little) +
       data.getUint32(at + 4, Endian.little) * 0x100000000;
 
-  final Uint8List Function(int offset, int length) _bytes;
-  final List<int> Function(List<int> packed) _gunzip;
+  final ReadPart _bytes;
+  final Unpack _gunzip;
   final void Function() close;
   final int _leaves;
   final int _tiles;

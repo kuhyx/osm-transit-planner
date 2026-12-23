@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:osm_transit_planner/core/offline/bytes.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/offline/offline_places.dart';
 import 'package:osm_transit_planner/core/offline/offline_source.dart';
@@ -16,19 +18,25 @@ import 'package:osm_transit_planner/core/zones.dart';
 
 import 'fake.dart';
 
-/// The made-up city of `scripts/offline/make_fixtures.py`.
-final timetableFile = File('test/fixtures/offline/timetable.bin.gz');
-final placesFile = File('test/fixtures/offline/places.bin.gz');
+/// The made-up city of `scripts/offline/make_fixtures.py`, the trains of its
+/// country, and the places of the city and of another region.
+final cityFile = File('test/fixtures/offline/warsaw.bin.gz');
+final trainsFile = File('test/fixtures/offline/poland.bin.gz');
+final placesFile = File('test/fixtures/offline/warsaw.places');
+final farPlacesFile = File('test/fixtures/offline/podlaskie.places');
 
-Timetable fakeTimetable() {
+Timetable fakeTimetable([List<File>? files]) {
   loadZones();
-  return Timetable.parse(_unpacked(timetableFile));
+  return Timetable.parse([
+    for (final file in files ?? [cityFile, trainsFile])
+      Uint8List.fromList(gzip.decode(file.readAsBytesSync())),
+  ]);
 }
 
-OfflinePlaces fakePlaces() => OfflinePlaces.parse(_unpacked(placesFile));
-
-Uint8List _unpacked(File file) =>
-    Uint8List.fromList(gzip.decode(file.readAsBytesSync()));
+OfflinePlaces fakePlaces([File? file]) => OfflinePlaces.open(
+  partsOf((file ?? placesFile).readAsBytesSync()),
+  unpack: gzip.decode,
+);
 
 /// A time of day in Warsaw in December 2026.
 DateTime at(int day, int hour, [int minute = 0]) =>
@@ -123,43 +131,113 @@ File fakeMap(
   ]);
 }
 
-/// The GitHub release with the files for offline use.
+/// The GitHub release with the files for offline use: Warsaw is in Mazovia, and
+/// all regions share the trains.
 class FakeRelease {
-  static const _mapSize = 2500000;
+  new() {
+    publish('2026-12-22');
+  }
 
-  static Map<String, Object> about(String date) => {
-    'timetable': {
-      'file': 'timetable.bin.gz',
-      'size': timetableFile.lengthSync(),
-      'date': date,
-      'until': '2026-12-28',
+  static const Map<String, Object> _poland = {
+    'id': 'poland',
+    'name': {'pl': 'Polska', 'en': 'Poland'},
+    'box': [14, 49, 24.2, 54.9],
+  };
+  static const List<Map<String, Object>> _regions = [
+    {
+      'id': 'mazowieckie',
+      'name': {'pl': 'mazowieckie', 'en': 'Mazovia'},
+      'country': 'poland',
+      'box': [19.2, 51, 23.2, 53.5],
     },
-    'places': {
-      'file': 'places.bin.gz',
-      'size': placesFile.lengthSync(),
-      'date': date,
+    {
+      'id': 'podlaskie',
+      'name': {'pl': 'podlaskie'},
+      'country': 'poland',
+      'box': [21.6, 52.3, 24, 54.4],
     },
-    'map': {'file': 'map.bin', 'size': _mapSize, 'date': date},
+    {
+      'id': 'warsaw',
+      'name': {'pl': 'Warszawa i okolice', 'en': 'Warsaw and around'},
+      'country': 'poland',
+      'within': 'mazowieckie',
+      'box': [20.7, 52, 21.4, 52.45],
+    },
+  ];
+
+  static Uint8List _map(int size) =>
+      Uint8List.fromList(List.generate(size, (i) => i % 251));
+  static final Map<String, Map<OfflinePart, Uint8List>> _parts = {
+    'poland': {OfflinePart.timetable: trainsFile.readAsBytesSync()},
+    'mazowieckie': {
+      OfflinePart.timetable: cityFile.readAsBytesSync(),
+      OfflinePart.places: placesFile.readAsBytesSync(),
+      OfflinePart.map: _map(4500000),
+    },
+    'podlaskie': {
+      OfflinePart.places: farPlacesFile.readAsBytesSync(),
+      OfflinePart.map: _map(1500000),
+    },
+    'warsaw': {
+      OfflinePart.timetable: cityFile.readAsBytesSync(),
+      OfflinePart.places: placesFile.readAsBytesSync(),
+      OfflinePart.map: _map(2500000),
+    },
   };
 
-  Map<String, Object>? manifest = about('2026-12-22');
-  final Map<String, Uint8List> files = {
-    'timetable.bin.gz': timetableFile.readAsBytesSync(),
-    'places.bin.gz': placesFile.readAsBytesSync(),
-    'map.bin': Uint8List.fromList(List.generate(_mapSize, (i) => i % 251)),
-  };
+  /// Null while the server has a problem.
+  Map<String, Object>? manifest;
+  final Map<String, Uint8List> files = {};
+
+  /// Replaces all files by those of another day.
+  void publish(String date, {Uint8List? map}) {
+    files.clear();
+    Map<String, Object> about(Map<String, Object> region) => {
+      ...region,
+      'parts': {
+        for (final MapEntry(key: part, :value) in _parts[region['id']]!.entries)
+          part.name: () {
+            final file = name('${region['id']}', part, date);
+            final bytes = part == OfflinePart.map ? map ?? value : value;
+            files[file] = bytes;
+            return {
+              'file': file,
+              'size': bytes.length,
+              'date': date,
+              if (part == OfflinePart.timetable) 'until': '2026-12-28',
+            };
+          }(),
+      },
+    };
+    manifest = {
+      'countries': [about(_poland)],
+      'regions': _regions.map(about).toList(),
+    };
+  }
+
+  static String name(
+    String region,
+    OfflinePart part, [
+    String date = '2026-12-22',
+  ]) => '$region-${part.name}-$date';
 
   /// What was asked for: names of files and Range headers.
   final asked = <String>[];
   final ranges = <String?>[];
 
-  /// The network goes away after so many bytes.
+  /// No network at all.
+  bool gone = false;
+
+  /// The network goes away after so many bytes of a file, for good or only
+  /// until the next request.
   int? breakAfter;
+  bool comesBack = false;
 
   /// Holds back the files until completed.
   Completer<void>? hold;
 
   late final client = MockClient.streaming((request, _) async {
+    if (gone) throw http.ClientException('gone');
     final name = request.url.pathSegments.last;
     asked.add(name);
     if (name == 'manifest.json') {
@@ -177,19 +255,20 @@ class FakeRelease {
         ? 0
         : int.parse(range.substring('bytes='.length, range.length - 1));
     return http.StreamedResponse(
-      _parts(all.sublist(from)),
+      _stream(all.sublist(from)),
       range == null ? 200 : 206,
     );
   });
 
-  Stream<List<int>> _parts(Uint8List bytes) async* {
-    if (breakAfter case final size?) {
-      yield bytes.sublist(0, size);
-      throw http.ClientException('gone');
-    }
+  Stream<List<int>> _stream(Uint8List bytes) async* {
+    final end = breakAfter ?? bytes.length;
     for (var at = 0; at < bytes.length; at += 700000) {
-      yield bytes.sublist(at, (at + 700000).clamp(0, bytes.length));
+      if (at >= end) break;
+      yield bytes.sublist(at, min(at + 700000, min(end, bytes.length)));
     }
+    if (end >= bytes.length) return;
+    gone = !comesBack;
+    throw http.ClientException('gone');
   }
 }
 

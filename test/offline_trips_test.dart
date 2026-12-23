@@ -84,9 +84,44 @@ void main() {
       [3, ...'OTP'.codeUnits, 99],
     ]) {
       expect(
-        () => Timetable.parse(Uint8List.fromList(bytes)),
+        () => Timetable.parse([Uint8List.fromList(bytes)]),
         throwsFormatException,
       );
+    }
+  });
+
+  test('a bus in the files of two regions is there once', () {
+    final both = fakeTimetable([cityFile, trainsFile, cityFile]);
+    expect(both.stops, hasLength(table.stops.length));
+    expect(both.patterns, hasLength(table.patterns.length));
+    expect(
+      planOffline(both, query(at(23, 12))).trips.map(brief),
+      plan(query(at(23, 12))),
+    );
+  });
+
+  test('files that start on other days are joined for the days of all', () {
+    final trains = fakeTimetable([trainsFile]);
+    expect(trains.firstDay, DateTime.utc(2026, 12, 20));
+    final city = fakeTimetable([cityFile]);
+    for (final files in [
+      [cityFile, trainsFile],
+      [trainsFile, cityFile],
+    ]) {
+      final joined = fakeTimetable(files);
+      expect(joined.firstDay, DateTime.utc(2026, 12, 22));
+      expect(joined.dayCount, city.dayCount);
+      Iterable<String> runs(Timetable table, String label, int from) => [
+        for (final p in table.patterns)
+          if (p.line.label == label)
+            for (final run in p.runs)
+              [
+                for (var day = from; day < from + city.dayCount; day++)
+                  run.runsOn(day),
+              ].join(),
+      ];
+      expect(runs(joined, '3', 0), runs(city, '3', 0));
+      expect(runs(joined, 'R7', 0), runs(trains, 'R7', 2));
     }
   });
 

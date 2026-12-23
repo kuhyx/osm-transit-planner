@@ -1,10 +1,14 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/offline/pmtiles.dart';
 
+import 'fake.dart';
 import 'offline_fake.dart';
 
 void main() {
@@ -58,76 +62,219 @@ void main() {
   group('downloads', () {
     late FakeRelease release;
     late Directory files;
+    late DateTime now;
     setUp(() {
       release = FakeRelease();
-      files = Directory('${folder.path}/files');
+      files = Directory('${folder.path}/${Downloads.release}');
+      now = at(23, 12);
     });
-    Downloads open({DateTime Function()? now}) =>
-        Downloads(release.client, files, now: now ?? () => at(23, 12));
+    Downloads open({Duration pause = Duration.zero}) =>
+        Downloads(release.client, files, now: () => now, pause: pause);
+    List<int> bytes(File file) => file.readAsBytesSync();
+    String name(String region, OfflinePart part, [String? date]) =>
+        FakeRelease.name(region, part, date ?? '2026-12-22');
+    Set<String> onDisk() => {
+      for (final file in files.listSync()) file.uri.pathSegments.last,
+    };
 
-    test('gets all parts and still has them at the next start', () async {
+    test('gets a region with what its country shares, and keeps it', () async {
       final downloads = open();
       expect(downloads.installed, isEmpty);
-      expect(downloads.file(OfflinePart.map), isNull);
+      expect(downloads.files(OfflinePart.map), isEmpty);
       await downloads.check();
-      expect(downloads.outdated.keys, OfflinePart.values);
+      expect(downloads.offered.keys, [
+        'poland',
+        'mazowieckie',
+        'podlaskie',
+        'warsaw',
+      ]);
+      expect(downloads.regionsOf('poland'), ['mazowieckie', 'podlaskie']);
+      expect(downloads.outdated('warsaw').keys, OfflinePart.values);
+      final both = downloads.sizeToGet(['warsaw', 'podlaskie']);
+      expect(
+        both,
+        downloads.sizeToGet(['warsaw']) +
+            downloads.sizeToGet(['podlaskie']) -
+            trainsFile.lengthSync(),
+      );
       final seen = <double>[];
       downloads.addListener(() {
-        if (downloads.progress case (:final done, :final all)) {
+        if (downloads.progress case (region: 'warsaw', :final done, :final all)
+            when all > 0) {
           seen.add(done / all);
         }
       });
-      await downloads.download();
+      await downloads.get(['warsaw']);
       expect(seen.first, 0);
       expect(seen.last, greaterThan(seen.first));
+      expect(seen.last, lessThanOrEqualTo(1));
       expect(downloads.progress, isNull);
       expect(downloads.failed, isFalse);
-      expect(downloads.outdated, isEmpty);
+      expect(downloads.queue, isEmpty);
+      expect(downloads.sizeToGet(['warsaw']), 0);
+      expect(downloads.outdated('poland'), isEmpty);
 
       final next = open();
-      expect(next.installed.keys, OfflinePart.values);
+      expect(next.installed.keys, ['poland', 'warsaw']);
+      expect(next.own.single.nameIn('en'), 'Warsaw and around');
+      expect(next.own.single.within, 'mazowieckie');
+      final parts = next.installed['warsaw']!.parts;
+      expect(parts[OfflinePart.timetable]!.until, DateTime(2026, 12, 28));
+      expect(parts[OfflinePart.map]!.until, isNull);
+      expect(next.sizeOf('warsaw'), Region.sizeOf(parts.values));
+      expect(next.sizeOf('podlaskie'), 0);
       expect(
-        next.installed[OfflinePart.timetable]!.until,
-        DateTime(2026, 12, 28),
-      );
-      expect(next.installed[OfflinePart.map]!.until, isNull);
-      expect(
-        next.file(OfflinePart.map)!.readAsBytesSync(),
-        release.files['map.bin'],
-      );
-      next.delete();
-      expect(files.existsSync(), isFalse);
-      expect(next.installed, isEmpty);
-      next.delete();
-    });
-
-    test('goes on where it stopped', () async {
-      release.breakAfter = 1000;
-      final downloads = open();
-      await downloads.check();
-      await downloads.download([OfflinePart.map]);
-      expect(downloads.failed, isTrue);
-      expect(downloads.installed, isEmpty);
-      release.breakAfter = null;
-      await downloads.download([OfflinePart.map]);
-      expect(release.ranges.last, 'bytes=1000-');
-      expect(downloads.failed, isFalse);
-      expect(
-        downloads.file(OfflinePart.map)!.readAsBytesSync(),
-        release.files['map.bin'],
+        bytes(next.files(OfflinePart.map).single),
+        release.files[name('warsaw', OfflinePart.map)],
       );
     });
 
-    test('a stopped download leaves nothing half done', () async {
+    test('only the timetables near a trip are read', () async {
       final downloads = open();
-      await downloads.check();
-      final running = downloads.download([OfflinePart.map]);
-      downloads.addListener(() {
-        if ((downloads.progress?.done ?? 0) > 0) downloads.cancel();
+      await downloads.get(['warsaw', 'podlaskie']);
+      List<String> near(LatLng at) => [
+        for (final file in downloads.files(OfflinePart.map, [at]))
+          file.uri.pathSegments.last,
+      ];
+      expect(near(home.position), [name('warsaw', OfflinePart.map)]);
+      expect(near(const LatLng(53.13, 23.13)), [
+        name('podlaskie', OfflinePart.map),
+      ]);
+      // Just over the border, where the last bus may still stop.
+      expect(near(const LatLng(52.27, 23)), [
+        name('podlaskie', OfflinePart.map),
+      ]);
+      expect(near(const LatLng(50, 20)), isEmpty);
+      expect(downloads.files(OfflinePart.timetable), hasLength(2));
+    });
+
+    test('a bigger region replaces the smaller one in it', () async {
+      final downloads = open();
+      await downloads.get(['warsaw', 'mazowieckie']);
+      expect(downloads.installed.keys, ['poland', 'mazowieckie']);
+      expect(onDisk(), {
+        'installed.json',
+        name('poland', OfflinePart.timetable),
+        for (final part in OfflinePart.values) name('mazowieckie', part),
       });
-      await running;
-      expect(downloads.progress, isNull);
+    });
+
+    test('deleting: the shared trains go with the last region', () async {
+      final downloads = open();
+      await downloads.get(['warsaw', 'podlaskie']);
+      downloads.delete('warsaw');
+      expect(downloads.installed.keys, ['poland', 'podlaskie']);
+      downloads.delete('podlaskie');
       expect(downloads.installed, isEmpty);
+      expect(onDisk(), {'installed.json'});
+      expect(open().installed, isEmpty);
+    });
+
+    test('goes on where it stopped, also after a new start', () async {
+      release.breakAfter = 1000;
+      await open().get(['warsaw', 'podlaskie']);
+      final downloads = open();
+      expect(downloads.queue, ['warsaw', 'podlaskie']);
+      // What is small has come before.
+      expect(downloads.installed['warsaw']!.parts.keys, [
+        OfflinePart.timetable,
+        OfflinePart.places,
+      ]);
+      release
+        ..gone = false
+        ..breakAfter = null;
+      await downloads.resume();
+      expect(release.ranges, contains('bytes=1000-'));
+      expect(downloads.failed, isFalse);
+      expect(downloads.own.map((r) => r.id), ['warsaw', 'podlaskie']);
+      expect(
+        bytes(downloads.files(OfflinePart.map).first),
+        release.files[name('warsaw', OfflinePart.map)],
+      );
+    });
+
+    test('short breaks of the network go unnoticed', () async {
+      release
+        ..breakAfter = 600000
+        ..comesBack = true;
+      final downloads = open();
+      await downloads.get(['warsaw']);
+      expect(downloads.failed, isFalse);
+      expect(release.ranges.nonNulls, [
+        for (var at = 600000; at < 2500000; at += 600000) 'bytes=$at-',
+      ]);
+      expect(
+        bytes(downloads.files(OfflinePart.map).single),
+        release.files[name('warsaw', OfflinePart.map)],
+      );
+    });
+
+    test('a release made meanwhile is asked for its new files', () async {
+      release.hold = Completer();
+      final downloads = open();
+      final running = downloads.get(['warsaw']);
+      await pumpEventQueue();
+      release
+        ..publish('2026-12-23')
+        ..hold!.complete();
+      await running;
+      expect(downloads.failed, isFalse);
+      expect(onDisk(), {
+        'installed.json',
+        name('poland', OfflinePart.timetable, '2026-12-23'),
+        for (final part in OfflinePart.values)
+          name('warsaw', part, '2026-12-23'),
+      });
+    });
+
+    test('cancelling one goes on with the next', () async {
+      final downloads = open();
+      var cancelled = false;
+      downloads.addListener(() {
+        if (!cancelled && (downloads.progress?.done ?? 0) > 1000000) {
+          cancelled = true;
+          downloads.cancel(['warsaw']);
+        }
+      });
+      await downloads.get(['warsaw', 'podlaskie']);
+      while (downloads.progress != null) {
+        await pumpEventQueue();
+      }
+      expect(cancelled, isTrue);
+      expect(downloads.failed, isFalse);
+      expect(downloads.queue, isEmpty);
+      expect(
+        downloads.installed['warsaw']!.parts.keys,
+        isNot(contains(OfflinePart.map)),
+      );
+      expect(downloads.installed['podlaskie']!.parts, hasLength(2));
+      // What has come is not asked for again.
+      release.ranges.clear();
+      await downloads.get(['warsaw']);
+      expect(release.ranges.single, startsWith('bytes='));
+      expect(
+        bytes(downloads.files(OfflinePart.map).first),
+        release.files[name('warsaw', OfflinePart.map)],
+      );
+    });
+
+    test('cancelling all while the network is gone is no failure', () async {
+      release.breakAfter = 1000;
+      final downloads = open(pause: const Duration(milliseconds: 20));
+      final running = downloads.get(['warsaw', 'podlaskie']);
+      while (!release.gone) {
+        await pumpEventQueue();
+      }
+      downloads.cancel(downloads.queue);
+      await running;
+      expect(downloads.failed, isFalse);
+      expect(downloads.progress, isNull);
+      expect(downloads.queue, isEmpty);
+
+      // The same once it has given up.
+      await downloads.get(['warsaw']);
+      expect(downloads.failed, isTrue);
+      downloads.cancel(['warsaw']);
       expect(downloads.failed, isFalse);
     });
 
@@ -136,42 +283,116 @@ void main() {
       release.manifest = null;
       await downloads.check();
       expect(downloads.failed, isTrue);
-      release.manifest = FakeRelease.about('2026-12-22');
+      release.publish('2026-12-22');
       await downloads.check();
       expect(downloads.failed, isFalse);
-      final map = release.files.remove('map.bin')!;
-      await downloads.download([OfflinePart.map]);
+      final file = name('warsaw', OfflinePart.map);
+      final map = release.files.remove(file)!;
+      expect(await downloads.getQuietly(['warsaw']), isFalse);
+      release.files[file] = Uint8List(5);
+      await downloads.resume();
       expect(downloads.failed, isTrue);
-      release.files['map.bin'] = Uint8List(5);
-      await downloads.download([OfflinePart.map]);
-      expect(downloads.failed, isTrue);
-      release.files['map.bin'] = map;
-      await downloads.download([OfflinePart.map]);
+      expect(onDisk(), isNot(contains('$file.part')));
+      release.files[file] = map;
+      expect(await downloads.getQuietly(['warsaw']), isTrue);
       expect(downloads.failed, isFalse);
     });
 
     test('old timetables are replaced by themselves, the map is not', () async {
-      var now = at(23, 12);
-      final downloads = open(now: () => now);
+      final downloads = open();
       await downloads.refresh();
       expect(release.asked, isEmpty);
-      await downloads.check();
-      await downloads.download();
+      await downloads.get(['warsaw']);
       release
         ..asked.clear()
-        ..manifest = FakeRelease.about('2026-12-26');
+        ..publish('2026-12-26');
       await downloads.refresh();
       expect(release.asked, isEmpty);
       now = at(27, 12);
       await downloads.refresh();
-      expect(release.asked, ['manifest.json', 'timetable.bin.gz']);
-      expect(downloads.outdated.keys, [OfflinePart.places, OfflinePart.map]);
+      expect(release.asked, [
+        'manifest.json',
+        name('poland', OfflinePart.timetable, '2026-12-26'),
+        name('warsaw', OfflinePart.timetable, '2026-12-26'),
+      ]);
+      expect(downloads.outdated('warsaw').keys, [
+        OfflinePart.places,
+        OfflinePart.map,
+      ]);
       now = at(31, 12);
-      await Future.wait([downloads.download(), downloads.refresh()]);
-      expect(downloads.outdated, isEmpty);
+      await Future.wait([
+        downloads.refresh(),
+        downloads.get(['podlaskie']),
+      ]);
+      expect(downloads.installed.keys, contains('podlaskie'));
+      expect(downloads.queue, isEmpty);
       release.manifest = null;
       await downloads.refresh();
       expect(downloads.failed, isFalse);
+    });
+
+    test('a region asked for during a refresh comes after it', () async {
+      final downloads = open();
+      await downloads.get(['warsaw']);
+      release
+        ..publish('2026-12-29')
+        ..hold = Completer();
+      now = at(29, 12);
+      final running = downloads.refresh();
+      await pumpEventQueue();
+      expect(downloads.progress?.region, 'warsaw');
+      await downloads.get(['podlaskie']);
+      expect(downloads.queue, ['podlaskie']);
+      release.hold!.complete();
+      await running;
+      expect(downloads.queue, isEmpty);
+      expect(downloads.installed.keys, contains('podlaskie'));
+    });
+
+    test('what the release before left is taken over', () async {
+      final before = Directory('${folder.path}/offline-1')..createSync();
+      void put(String name, String text) =>
+          File('${before.path}/$name').writeAsStringSync(text);
+      final day = {'size': 3, 'date': '2026-12-20T03:00'};
+      put(
+        'installed.json',
+        jsonEncode({
+          'timetable': {'file': 'timetable.bin.gz', ...day},
+          'places': {'file': 'places.bin.gz', ...day},
+          'map': {'file': 'warsaw.pmtiles', ...day},
+        }),
+      );
+      for (final name in ['timetable.bin.gz', 'places.bin.gz']) {
+        put(name, 'old');
+      }
+      put('warsaw.pmtiles', 'map');
+      final downloads = open();
+      expect(before.existsSync(), isFalse);
+      expect(onDisk(), {
+        'installed.json',
+        'timetable.bin.gz',
+        'warsaw.pmtiles',
+      });
+      expect(downloads.own.single.nameIn('pl'), 'Warszawa i okolice');
+      expect(open().files(OfflinePart.map).single.readAsStringSync(), 'map');
+
+      // The timetable is still fresh, but the addresses are missing.
+      now = at(21, 12);
+      await downloads.refresh();
+      expect(onDisk(), {
+        'installed.json',
+        'warsaw.pmtiles',
+        name('poland', OfflinePart.timetable),
+        name('warsaw', OfflinePart.timetable),
+        name('warsaw', OfflinePart.places),
+      });
+    });
+
+    test('a download the release before had not finished is dropped', () {
+      final before = Directory('${folder.path}/offline-1')..createSync();
+      File('${before.path}/warsaw.pmtiles.part').writeAsStringSync('half');
+      expect(open().installed, isEmpty);
+      expect(before.existsSync(), isFalse);
     });
   });
 }

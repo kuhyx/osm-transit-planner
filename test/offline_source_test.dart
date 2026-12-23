@@ -29,15 +29,12 @@ void main() {
     folder = Directory.systemTemp.createTempSync('offline_test');
     server = FakeServer();
     release = FakeRelease();
-    downloads = Downloads(release.client, folder);
+    downloads = Downloads(release.client, folder, pause: Duration.zero);
     source = fakeFailover(server, downloads);
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  Future<void> download() async {
-    await downloads.check();
-    await downloads.download([OfflinePart.timetable, OfflinePart.places]);
-  }
+  Future<void> download() => downloads.get(['warsaw', 'podlaskie']);
 
   final noon = query(at(23, 12));
 

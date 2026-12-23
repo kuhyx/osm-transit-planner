@@ -20,7 +20,8 @@ class Inbox {
     this.isMetered = askMetered,
   });
 
-  /// An empty file of this name asks for the offline data.
+  /// A file of this name asks for the offline data of the regions named in it;
+  /// when empty, of those on the device.
   static const offline = 'offline';
 
   final Directory _folder;
@@ -52,10 +53,27 @@ class Inbox {
     return count;
   }
 
-  /// Downloads the offline data if asked to, once that costs nothing.
+  /// Downloads the offline data if asked to, or goes on with what was
+  /// interrupted, once that costs nothing.
   Future<void> getOffline() async {
     final wish = File('${_folder.path}/$offline');
-    if (!wish.existsSync() || await isMetered()) return;
-    if (await downloads.getAll() && wish.existsSync()) wish.deleteSync();
+    final wished = wish.existsSync();
+    if (!wished && downloads.queue.isEmpty || await isMetered()) return;
+    if (await downloads.getQuietly(wished ? _wanted(wish) : const []) &&
+        wish.existsSync()) {
+      wish.deleteSync();
+    }
   }
+
+  Iterable<String> _wanted(File wish) {
+    final named = RegExp(r'\S+')
+        .allMatches(wish.readAsStringSync())
+        .map((match) => match[0]!)
+        .toList();
+    if (named.isNotEmpty) return named;
+    final own = [for (final region in downloads.own) region.id];
+    return own.isEmpty ? const [_home] : own;
+  }
+
+  static const _home = 'warsaw';
 }

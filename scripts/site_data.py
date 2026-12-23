@@ -21,7 +21,7 @@ from pmtiles.reader import MmapSource, Reader, all_tiles
 from pmtiles.tile import zxy_to_tileid
 from pmtiles.writer import Writer
 
-RELEASE = "https://github.com/kuhyx/osm-transit-planner/releases/download/offline-1"
+RELEASE = "https://github.com/kuhyx/osm-transit-planner/releases/download/offline-2"
 # The same box as siteBox in lib/site/site_data.dart.
 WEST, SOUTH, EAST, NORTH = 20.85, 52.13, 21.15, 52.33
 # Deeper zooms are drawn from these tiles; one more doubles the download.
@@ -71,18 +71,34 @@ def main(out: Path) -> None:
     cache.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
 
-    get(f"{RELEASE}/manifest.json", out / "manifest.json")
-    manifest = json.loads((out / "manifest.json").read_text())
-    for name, part in manifest.items():
-        kept = cache / f"{part['date']}-{part['file']}"
+    get(f"{RELEASE}/manifest.json", cache / "manifest.json")
+    manifest = json.loads((cache / "manifest.json").read_text())
+    parts = {
+        owner["id"]: owner["parts"]
+        for owner in (*manifest["countries"], *manifest["regions"])
+    }
+    wanted = {
+        "map.pmtiles": parts["warsaw"]["map"],
+        "warsaw.places": parts["warsaw"]["places"],
+        "timetable.bin.gz": parts["warsaw"]["timetable"],
+        "trains.bin.gz": parts["poland"]["timetable"],
+    }
+    # The names of the release say what is inside: a new file has a new name.
+    names = {"manifest.json", *(part["file"] for part in wanted.values())}
+    for old in cache.iterdir():
+        if old.name not in names:
+            old.unlink()
+    for name, part in wanted.items():
+        kept = cache / part["file"]
         if not kept.exists() or kept.stat().st_size != part["size"]:
-            for old in cache.glob(f"*-{part['file']}"):
-                old.unlink()
             get(f"{RELEASE}/{part['file']}", kept)
-        if name == "map":
-            cut(kept, out / "map.pmtiles")
+        if name == "map.pmtiles":
+            cut(kept, out / name)
         else:
-            shutil.copy(kept, out / part["file"])
+            shutil.copy(kept, out / name)
+    # All the page asks: how old the timetables are.
+    about = {"timetable": {"date": wanted["timetable.bin.gz"]["date"]}}
+    (out / "manifest.json").write_text(json.dumps(about))
 
 
 if __name__ == "__main__":

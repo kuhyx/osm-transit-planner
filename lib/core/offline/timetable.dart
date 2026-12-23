@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/offline/bytes.dart';
+import 'package:osm_transit_planner/core/offline/timetable_merger.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 
@@ -72,99 +73,32 @@ class Timetable {
     required this._shapes,
   });
 
-  factory parse(Uint8List bytes) {
-    final data = ByteReader(bytes);
+  /// Reads [files] of `scripts/offline/build_timetable.py` as one timetable,
+  /// for the days all of them know.
+  factory parse(List<Uint8List> files) {
+    final readers = files.map(ByteReader.new).toList();
+    final heads = readers.map(_head).toList();
+    final first = heads.map((h) => h.first).reduce(max);
+    final end = heads.map((h) => h.first + h.count).reduce(min);
+    final merger = TimetableMerger(first, max(0, end - first));
+    for (final (i, data) in readers.indexed) {
+      merger.add(data, heads[i].first, heads[i].count);
+    }
+    return Timetable._(
+      zone: heads.first.zone,
+      firstDay: DateTime.utc(1970).add(Duration(days: first)),
+      dayCount: merger.dayCount,
+      stops: merger.stops,
+      patterns: merger.patterns,
+      shapes: merger.shapes,
+    );
+  }
+
+  static ({String zone, int first, int count}) _head(ByteReader data) {
     if (data.text() != 'OTP' || data.number() != version) {
       throw const FormatException('not a timetable of this version');
     }
-    final zone = data.text();
-    final firstDay = DateTime.utc(1970).add(Duration(days: data.number()));
-    final dayCount = data.number();
-    final agencies = data.list(data.text);
-    final lines = data.list(() {
-      final agency = agencies[data.number()];
-      final vehicle = Vehicle.values[data.number()];
-      final label = data.text();
-      int? color() => switch (data.number()) {
-        0 => null,
-        final c => 0xff000000 | c - 1,
-      };
-      return Line(
-        vehicle: vehicle,
-        label: label,
-        color: color(),
-        textColor: color(),
-        agency: agency,
-      );
-    });
-    var last = (0, 0);
-    LatLng position() => data.position(last, (at) => last = at);
-    var name = '';
-    final stops = data.list(() {
-      final own = data.text();
-      if (own.isNotEmpty) name = own;
-      return OfflineStop(name, data.text(), position(), stepFree: !data.flag());
-    });
-    final profiles = data.list(() {
-      final times = Int32List(data.number());
-      for (var i = 1; i < times.length; i++) {
-        times[i] = times[i - 1] + data.number();
-      }
-      return times;
-    });
-    final days = data.list(
-      () => Uint8List.fromList(
-        List.generate((dayCount + 6) ~/ 7, (_) => data.number()),
-      ),
-    );
-    final patterns = data.list(() {
-      final line = lines[data.number()];
-      final headsign = data.text();
-      var stop = 0;
-      final along = data.list(() => stop += data.signed());
-      final rules = data.flag()
-          ? List.generate(along.length, (_) => data.number(), growable: false)
-          : const <int>[];
-      var start = 0;
-      return Pattern(
-        Line(
-          vehicle: line.vehicle,
-          label: line.label,
-          headsign: headsign.isEmpty ? null : headsign,
-          color: line.color,
-          textColor: line.textColor,
-          agency: line.agency,
-        ),
-        along,
-        rules,
-        data.list(() {
-          start += data.number();
-          final times = profiles[data.number()];
-          final service = data.number();
-          return Run(
-            start,
-            times,
-            days[service >> 1],
-            wheelchair: service.isOdd,
-          );
-        }),
-      );
-    });
-    final shapes = <(int, int), List<LatLng>>{};
-    for (var n = data.number(); n > 0; n--) {
-      final hop = (data.number(), data.number());
-      final from = stops[hop.$1].position;
-      last = ((from.latitude * 1e5).round(), (from.longitude * 1e5).round());
-      shapes[hop] = data.list(position);
-    }
-    return Timetable._(
-      zone: zone,
-      firstDay: firstDay,
-      dayCount: dayCount,
-      stops: stops,
-      patterns: patterns,
-      shapes: shapes,
-    );
+    return (zone: data.text(), first: data.number(), count: data.number());
   }
 
   /// Grows when the file format changes; older apps keep what they have.

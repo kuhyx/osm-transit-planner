@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
-"""Packs a tiny made-up city for the tests: test/fixtures/offline.
+"""Packs a tiny made-up country for the tests: test/fixtures/offline.
 
 usage: make_fixtures.py   (after a change of a packer or of this city)
 
 Trams go from Wolska to Centrum and Rondo, buses from there to Idzikowskiego;
-the timetable is that of 2026-12-22 to 28.
+the timetable is that of 2026-12-22 to 28. The trains of the country have a file
+of their own, that of 2026-12-20 to 31. Białystok is another region.
 """
 
 import tempfile
 import zipfile
+from datetime import date
 from pathlib import Path
 
 import build_places
 import build_timetable
+from regions import Outline
 
 FIXTURES = Path(__file__).parents[2] / "test/fixtures/offline"
-BOX = (20.7, 52.0, 21.4, 52.45)
 
 CITY = {
     "agency": "agency_id,agency_name\n1,ZTM Warszawa\n",
@@ -55,7 +57,7 @@ RAIL = {
     "agency": "agency_id,agency_name\n2,PKP Intercity\n",
     "routes": """route_id,agency_id,route_type,route_short_name,route_long_name
 IC,2,2,IC,
-R7,2,2,R7,
+R7,2,106,R7,
 """,
     "stops": """stop_id,stop_name,stop_lat,stop_lon
 lodz,Łódź Fabryczna,51.7700,19.4700
@@ -63,8 +65,8 @@ waw,Warszawa Centralna,52.2205,20.9890
 east,Warszawa Wschodnia,52.2520,21.0520
 bia,Białystok,53.1300,23.1300
 """,
-    "calendar_dates": "service_id,date,exception_type\n"
-    + "".join(f"all,202612{d},1\n" for d in range(20, 32)),
+    "calendar": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,"
+    "start_date,end_date\nall,1,1,1,1,1,1,1,20261201,20261231\n",
     "shapes": """shape_id,shape_pt_lat,shape_pt_lon
 r,52.2205,20.9890
 r,52.2300,21.0300
@@ -202,21 +204,32 @@ def places() -> str:
     return f'<osm version="0.6" generator="made up">\n{body}{cinema}</osm>\n'
 
 
+def pack(region: str, feed: Feed, tables: dict[str, str], days: tuple) -> bytes:
+    first, last = (date(2026, 12, day).toordinal() for day in days)
+    table = build_timetable.Timetable(Outline.of(region), first, last)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "feed.zip"
+        feed.save(path, tables)
+        with zipfile.ZipFile(path) as file:
+            table.add(file)
+    return table.write().gzipped()
+
+
 def main() -> None:
     FIXTURES.mkdir(parents=True, exist_ok=True)
+    files = {
+        "warsaw.bin.gz": pack("warsaw", city(), CITY, (22, 31)),
+        "poland.bin.gz": pack("poland", rail(), RAIL, (20, 31)),
+    }
     with tempfile.TemporaryDirectory() as folder:
-        table = build_timetable.Timetable(BOX)
-        for name, feed, tables in (("city", city(), CITY), ("rail", rail(), RAIL)):
-            path = Path(folder) / f"{name}.zip"
-            feed.save(path, tables)
-            with zipfile.ZipFile(path) as file:
-                table.add(file)
-        (FIXTURES / "timetable.bin.gz").write_bytes(table.write().gzipped())
-        path = Path(folder) / "city.osm"
+        path = Path(folder) / "country.osm"
         path.write_text(places())
-        found = build_places.Places(BOX)
-        found.read(str(path))
-        (FIXTURES / "places.bin.gz").write_bytes(found.write().gzipped())
+        for region in ("warsaw", "podlaskie"):
+            found = build_places.Places(Outline.of(region))
+            found.read(str(path))
+            files[f"{region}.places"] = found.write()
+    for name, data in files.items():
+        (FIXTURES / name).write_bytes(data)
 
 
 if __name__ == "__main__":

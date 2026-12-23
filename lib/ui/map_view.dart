@@ -121,13 +121,13 @@ class _MapViewState extends State<MapView> {
   Widget _offlineMap(Downloads downloads) => ListenableBuilder(
     listenable: Listenable.merge([_client.offline, downloads]),
     builder: (context, _) {
-      final file = downloads.file(OfflinePart.map);
-      return file == null || !_client.offline.value
+      final files = downloads.files(OfflinePart.map);
+      return files.isEmpty || !_client.offline.value
           ? const SizedBox.shrink()
           : OfflineMapLayer(
-              // A new file has to be opened anew.
-              key: ValueKey(downloads.installed[OfflinePart.map]!.date),
-              file: file,
+              // New files have to be opened anew.
+              key: ValueKey(files.map((f) => f.path).join()),
+              files: files,
             );
     },
   );

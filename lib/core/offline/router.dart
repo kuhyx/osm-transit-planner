@@ -65,8 +65,7 @@ class Router {
   static const _rides = 6;
   static const _changeSeconds = 60;
   static const _changeMetres = 600.0;
-  // A literal: compiled to JavaScript, `1 << 40` is 0.
-  static const int _never = 0x10000000000;
+  static const int _never = 0x3fffffff;
 
   final Timetable table;
   final LatLng from;
@@ -78,6 +77,9 @@ class Router {
   late final Map<int, int> _egress = _walks(to);
   final Map<int, Map<int, int>> _changes = {};
 
+  /// The search counts seconds from here. Android keeps numbers over 30 bits,
+  /// like seconds since 1970, as objects: that made it 10 times slower.
+  int _zero = 0;
   List<(int, int)> _days = const [];
   List<List<_At?>> _ready = const [];
   List<List<int>> _arrived = const [];
@@ -113,16 +115,18 @@ class Router {
     int day(int time) => table.dayOf(
       DateTime.fromMillisecondsSinceEpoch(time * 1000, isUtc: true),
     );
+    _zero = first;
+    final limit = arrival == null ? _never : arrival - first;
     _days = [
       for (var d = max(0, day(first) - 1); d <= day(last) + 1; d++)
-        if (table.knownDay(d) != null) (d, table.startOf(d)),
+        if (table.knownDay(d) != null) (d, table.startOf(d) - first),
     ];
     final count = table.stops.length;
     _ready = List.generate(_rides, (_) => List.filled(count, null));
     _arrived = List.generate(_rides, (_) => List.filled(count, _never));
-    _goal = List.filled(_rides, arrival == null ? _never : arrival + 1);
+    _goal = List.filled(_rides, min(_never, limit + 1));
     final found = <Journey>[];
-    for (var t = last; t >= first && found.length < enough; t -= 60) {
+    for (var t = last - first; t >= 0 && found.length < enough; t -= 60) {
       var marked = <int>{};
       for (final MapEntry(key: stop, value: walk) in _access.entries) {
         _wait(0, _At(t + walk, stop), marked);
@@ -150,7 +154,7 @@ class Router {
           }
         }
         if (best == null) continue;
-        final journey = _journey(best, first, arrival);
+        final journey = _journey(best, limit);
         // It waits long on the way: a later search finds it from there.
         if (journey.start <= last) found.add(journey);
       }
@@ -241,7 +245,7 @@ class Router {
 
   /// The trip that ends with [last]. Several places to change between the same
   /// two runs are as good for the search; people want the shortest walk.
-  Journey _journey(_At last, int first, int? arrival) {
+  Journey _journey(_At last, int limit) {
     final rides = <Ride>[];
     for (_At? at = last; at != null; at = at.before) {
       if (at.ride case final ride?) rides.insert(0, ride);
@@ -266,7 +270,7 @@ class Router {
       if (walk == null || !a.pattern.canBoard(i)) continue;
       if (!_usable(a.pattern.stops[i])) continue;
       final departure = a.day + a.run.departure(i);
-      if (departure - walk < first || departure - 2 * walk <= best) continue;
+      if (departure - walk < 0 || departure - 2 * walk <= best) continue;
       (board, access, best) = (i, walk, departure - 2 * walk);
     }
     rides.first = Ride(a.pattern, a.run, a.day, board, a.leave);
@@ -278,13 +282,18 @@ class Router {
       if (walk == null || !z.pattern.canLeave(i)) continue;
       if (!_usable(z.pattern.stops[i])) continue;
       final time = z.day + z.run.arrival(i);
-      if (time + walk > (arrival ?? _never) || time + 2 * walk >= least) {
-        continue;
-      }
+      if (time + walk > limit || time + 2 * walk >= least) continue;
       (leave, egress, least) = (i, walk, time + 2 * walk);
     }
     rides.last = Ride(z.pattern, z.run, z.day, z.board, leave);
-    return Journey(rides, access: access, egress: egress);
+    return Journey(
+      [
+        for (final r in rides)
+          Ride(r.pattern, r.run, _zero + r.day, r.board, r.leave),
+      ],
+      access: access,
+      egress: egress,
+    );
   }
 
   /// The last run like [ride] that arrives by [limit], to wait less.

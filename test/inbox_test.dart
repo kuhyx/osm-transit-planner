@@ -52,7 +52,11 @@ void main() {
     root = Directory.systemTemp.createTempSync('inbox_test');
     folder = Directory('${root.path}/import');
     release = FakeRelease();
-    downloads = Downloads(release.client, Directory('${root.path}/files'));
+    downloads = Downloads(
+      release.client,
+      Directory('${root.path}/files'),
+      pause: Duration.zero,
+    );
     planner = await fakePlanner(FakeServer());
   });
   tearDown(() => root.deleteSync(recursive: true));
@@ -87,12 +91,41 @@ void main() {
     metered = false;
     final box = inbox();
     await Future.wait([box.getOffline(), box.getOffline()]);
-    expect(downloads.installed.keys, OfflinePart.values);
+    expect(downloads.own.map((r) => r.id), ['warsaw']);
     expect(wish.existsSync(), isFalse);
 
     release.asked.clear();
     await box.getOffline();
     expect(release.asked, isEmpty);
+  });
+
+  test('regions can be named; no name: newer files of those there', () async {
+    put(Inbox.offline, utf8.encode('podlaskie\nmazowieckie\n'));
+    await inbox().getOffline();
+    expect(downloads.own.map((r) => r.id), ['podlaskie', 'mazowieckie']);
+
+    release.publish('2026-12-23');
+    put(Inbox.offline);
+    await inbox().getOffline();
+    expect(downloads.installed, hasLength(3));
+    for (final region in downloads.installed.values) {
+      for (final info in region.parts.values) {
+        expect(info.date, DateTime(2026, 12, 23));
+      }
+    }
+  });
+
+  test('what was waiting when the app was closed goes on', () async {
+    release.gone = true;
+    await downloads.get(['warsaw']);
+    release.gone = false;
+    metered = true;
+    await inbox().getOffline();
+    expect(downloads.queue, ['warsaw']);
+    metered = false;
+    await inbox().getOffline();
+    expect(downloads.queue, isEmpty);
+    expect(downloads.own.map((r) => r.id), ['warsaw']);
   });
 
   test('without the release the wish stays, and nobody hears of it', () async {

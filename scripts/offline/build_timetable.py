@@ -1,45 +1,35 @@
 #!/usr/bin/env python3
 """Packs GTFS timetables into the file the app plans trips with offline.
 
-usage: build_timetable.py OUT.bin.gz FEED.zip... [--bbox W,S,E,N]
+usage: build_timetable.py FEEDS TRAINS.zip OUT
 
-Keeps every trip that calls inside the box, at its full length. The same trip
-on many days is stored once, with the days it runs as bits.
+Writes OUT/ID.bin.gz for each region of regions.json from the feeds in the folder
+FEEDS, and one for the country from TRAINS. A region keeps every trip that calls
+inside it, at its full length. The same trip on many days is stored once, with
+the days it runs as bits.
 """
 
-import argparse
-import csv
-import io
 import re
+import sys
 import zipfile
 from collections import defaultdict
-from collections.abc import Iterator
-from datetime import date
+from concurrent.futures import ProcessPoolExecutor
+from datetime import date, timedelta
 from itertools import pairwise
+from pathlib import Path
 
+from gtfs import TRAIN, clocks, rows, seconds, service_days, trips, vehicle
 from packing import Pool, Writer, grid
+from regions import Outline, catalogue
 
 VERSION = 1
 ZONE = "Europe/Warsaw"
-# The order of the Vehicle enum in lib/core/trip.dart.
-TRAIN, SUBWAY, TRAM, BUS, COACH, FERRY, PLANE = range(7)
-VEHICLES = {0: TRAM, 1: SUBWAY, 2: TRAIN, 3: BUS, 4: FERRY, 5: TRAM, 6: TRAM, 7: TRAM}
+# How many days from today a file reaches at most.
+REACH = 60
 # "131 Batory (Px61)": the end is where the train is in the printed timetable.
 TIMETABLE_PAGE = re.compile(r"\s+\(?[A-Z][a-z]?\d+[)}]?$")
 # How far a simplified line may be from the real one: 1e-5 degrees each.
 SHAPE_ERROR = 5
-
-
-def rows(feed: zipfile.ZipFile, name: str) -> Iterator[dict[str, str]]:
-    if f"{name}.txt" not in feed.namelist():
-        return
-    with feed.open(f"{name}.txt") as raw:
-        yield from csv.DictReader(io.TextIOWrapper(raw, "utf-8-sig"))
-
-
-def seconds(clock: str) -> int:
-    hours, minutes, secs = clock.split(":")
-    return int(hours) * 3600 + int(minutes) * 60 + int(secs)
 
 
 def simplify(points: list, error: float) -> list:
@@ -65,35 +55,18 @@ def simplify(points: list, error: float) -> list:
 
 
 class Timetable:
-    def __init__(self, box: tuple[float, ...]) -> None:
-        self.box = box
+    def __init__(self, outline: Outline, first: int, last: int) -> None:
+        self.outline = outline
         self.agencies, self.lines, self.stops = Pool(), Pool(), Pool()
         self.profiles = Pool()
         # (line, headsign, stops, boarding rules) -> (start, profile, wheelchair) -> days
         self.patterns: dict = defaultdict(lambda: defaultdict(set))
         self.shapes: dict = {}
-        self.span: tuple[int, int] | None = None
-
-    def inside(self, at: tuple[int, int]) -> bool:
-        west, south, east, north = (v * 1e5 for v in self.box)
-        return south <= at[0] <= north and west <= at[1] <= east
+        self.span = first, last
+        # The last day of the feed with the most trips here.
+        self.end = (0, last)
 
     def add(self, feed: zipfile.ZipFile) -> None:
-        agencies = {
-            a.get("agency_id", ""): a["agency_name"] for a in rows(feed, "agency")
-        }
-        lines = {}
-        for r in rows(feed, "routes"):
-            kind = int(r["route_type"])
-            lines[r["route_id"]] = (
-                self.agencies.of(
-                    agencies.get(r.get("agency_id", ""), next(iter(agencies.values())))
-                ),
-                VEHICLES.get(kind, BUS),
-                r["route_short_name"] or r["route_long_name"],
-                int(r.get("route_color") or "0", 16) + 1 if r.get("route_color") else 0,
-                int(r["route_text_color"], 16) + 1 if r.get("route_text_color") else 0,
-            )
         stops = {
             s["stop_id"]: (
                 s["stop_name"],
@@ -102,24 +75,31 @@ class Timetable:
                 s.get("wheelchair_boarding") == "2",
             )
             for s in rows(feed, "stops")
+            if s.get("stop_lat") and s.get("stop_lon")
         }
-        days = defaultdict(set)
-        for c in rows(feed, "calendar_dates"):
-            if c["exception_type"] == "1":
-                d = c["date"]
-                days[c["service_id"]].add(
-                    date(int(d[:4]), int(d[4:6]), int(d[6:])).toordinal()
-                )
-        # The first feed is the city's own: past its last day there is no city left.
-        self.span = self.span or (
-            min(set().union(*days.values())),
-            max(set().union(*days.values())),
-        )
-        for service in days:
-            days[service] = {
-                d for d in days[service] if self.span[0] <= d <= self.span[1]
-            }
-        trips = {t["trip_id"]: t for t in rows(feed, "trips")}
+        inside = {i for i, s in stops.items() if self.outline.holds(s[2])}
+        days = service_days(feed, *self.span) if inside else {}
+        # The span starts yesterday, for the trips past midnight.
+        last = max(set().union(*days.values()), default=0)
+        if last <= self.span[0]:
+            return
+        agencies = {
+            a.get("agency_id", ""): a["agency_name"] for a in rows(feed, "agency")
+        }
+        lines = {}
+        for r in rows(feed, "routes"):
+            color, text = r.get("route_color"), r.get("route_text_color")
+            lines[r["route_id"]] = (
+                self.agencies.of(
+                    agencies.get(r.get("agency_id", ""), next(iter(agencies.values())))
+                ),
+                vehicle(int(r["route_type"])),
+                r.get("route_short_name") or r.get("route_long_name") or "",
+                int(color, 16) + 1 if color else 0,
+                int(text, 16) + 1 if text else 0,
+            )
+        kept = 0
+        about = {t["trip_id"]: t for t in rows(feed, "trips")}
         repeats = defaultdict(list)
         for f in rows(feed, "frequencies"):
             repeats[f["trip_id"]].append(
@@ -130,27 +110,27 @@ class Timetable:
                 )
             )
         wanted_shapes: dict = defaultdict(dict)
-        for trip_id, calls in self._trips(feed):
-            trip = trips[trip_id]
+        for trip_id, calls in trips(feed):
+            trip = about.get(trip_id)
+            if trip is None or not days.get(trip["service_id"]):
+                continue
+            calls = [c for c in calls if c["stop_id"] in stops]
+            if len(calls) < 2 or not any(c["stop_id"] in inside for c in calls):
+                continue
+            times = clocks(calls)
+            if times is None:
+                continue
+            kept += 1
             line = lines[trip["route_id"]]
-            if not days[trip["service_id"]]:
-                continue
             places = [stops[c["stop_id"]] for c in calls]
-            if len(calls) < 2 or not any(self.inside(p[2]) for p in places):
-                continue
             # A train calls at a platform only this trip knows.
             places = [
                 (p[0], c.get("platform") or p[1], p[2], p[3])
                 for c, p in zip(calls, places, strict=True)
             ]
             ids = tuple(self.stops.of(p) for p in places)
-            start = seconds(calls[0]["departure_time"])
-            times = []
-            for c in calls:
-                times += [
-                    seconds(c["arrival_time"]) - start,
-                    seconds(c["departure_time"]) - start,
-                ]
+            start = times[1]
+            times = [t - start for t in times]
             times[0] = 0
             rules = tuple(
                 (c.get("pickup_type") == "1") + 2 * (c.get("drop_off_type") == "1")
@@ -183,19 +163,7 @@ class Timetable:
                         places[i + 1][2],
                     )
         self._cut_shapes(feed, wanted_shapes)
-
-    @staticmethod
-    def _trips(feed: zipfile.ZipFile) -> Iterator[tuple[str, list]]:
-        """The calls of each trip; they come sorted in these feeds."""
-        last, calls = None, []
-        for call in rows(feed, "stop_times"):
-            if call["trip_id"] != last:
-                if last is not None:
-                    yield last, calls
-                last, calls = call["trip_id"], []
-            calls.append(call)
-        if last is not None:
-            yield last, calls
+        self.end = max(self.end, (kept, last))
 
     def _cut_shapes(self, feed: zipfile.ZipFile, wanted: dict) -> None:
         points = defaultdict(list)
@@ -230,8 +198,17 @@ class Timetable:
             ),
         )
 
+    def _drop_after(self, last: int) -> None:
+        for key, runs in list(self.patterns.items()):
+            short = {r: {d for d in days if d <= last} for r, days in runs.items()}
+            self.patterns[key] = {r: days for r, days in short.items() if days}
+            if not self.patterns[key]:
+                del self.patterns[key]
+
     def write(self) -> Writer:
-        first, count = self.span[0], self.span[1] - self.span[0] + 1
+        first, last = self.span[0], self.end[1]
+        count = last - first + 1
+        self._drop_after(last)
         services = Pool()
         out = Writer()
         out.text("OTP")
@@ -243,9 +220,9 @@ class Timetable:
         for name in self.agencies:
             out.text(name)
         out.number(len(self.lines))
-        for agency, vehicle, label, color, text in self.lines:
+        for agency, kind, label, color, text in self.lines:
             out.number(agency)
-            out.number(vehicle)
+            out.number(kind)
             out.text(label)
             out.number(color)
             out.number(text)
@@ -265,7 +242,7 @@ class Timetable:
                 out.number(max(0, b - a))
         body = Writer()
         body.number(len(self.patterns))
-        for (line, headsign, stops, rules), trips in self.patterns.items():
+        for (line, headsign, stops, rules), runs in self.patterns.items():
             body.number(line)
             body.text(headsign)
             body.number(len(stops))
@@ -278,9 +255,9 @@ class Timetable:
             if special:
                 for rule in rules:
                     body.number(rule)
-            body.number(len(trips))
+            body.number(len(runs))
             before = 0
-            for (start, profile, wheelchair), days in sorted(trips.items()):
+            for (start, profile, wheelchair), days in sorted(runs.items()):
                 body.number(start - before)
                 body.number(profile)
                 body.number(services.of(frozenset(days)) * 2 + wheelchair)
@@ -304,26 +281,36 @@ class Timetable:
         return out
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("out")
-    parser.add_argument("feeds", nargs="+")
-    parser.add_argument("--bbox", default="20.70,52.00,21.40,52.45")
-    args = parser.parse_args()
-    table = Timetable(tuple(map(float, args.bbox.split(","))))
-    for path in args.feeds:
+def pack(region: str, feeds: list[Path], out: Path) -> str:
+    today = date.today()
+    first, last = today - timedelta(days=1), today + timedelta(days=REACH)
+    table = Timetable(Outline.of(region), first.toordinal(), last.toordinal())
+    for path in feeds:
         with zipfile.ZipFile(path) as feed:
             table.add(feed)
-    out = table.write()
-    with open(args.out, "wb") as file:
-        file.write(out.gzipped())
-    trips = sum(map(len, table.patterns.values()))
-    print(
-        f"{len(table.stops)} stops, {len(table.lines)} lines, {len(table.patterns)} patterns, "
-        f"{trips} trips, {len(table.profiles)} profiles, {len(table.shapes)} hops, "
-        f"{len(out.data)} bytes"
+    if not table.patterns:
+        return f"{region}: nothing runs"
+    data = table.write().gzipped()
+    (out / f"{region}.bin.gz").write_bytes(data)
+    runs = sum(map(len, table.patterns.values()))
+    return (
+        f"{region}: until {date.fromordinal(table.end[1])}, {len(table.stops)} stops,"
+        f" {len(table.lines)} lines, {len(table.patterns)} patterns, {runs} trips,"
+        f" {len(data)} bytes"
     )
 
 
+def main(feeds: Path, trains: Path, out: Path) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    local = sorted(feeds.glob("*.zip"))
+    known = catalogue()
+    with ProcessPoolExecutor() as pool:
+        jobs = [
+            pool.submit(pack, c["id"], [trains], out) for c in known["countries"]
+        ] + [pool.submit(pack, r["id"], local, out) for r in known["regions"]]
+        for job in jobs:
+            print(job.result(), flush=True)
+
+
 if __name__ == "__main__":
-    main()
+    main(*map(Path, sys.argv[1:]))

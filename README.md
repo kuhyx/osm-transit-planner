@@ -22,10 +22,11 @@ Flutter app for Android and the web, in English and Polish.
   directly, so export them once with
   [Google Takeout](https://takeout.google.com) and open the ZIP in the app
   (bookmark button). They stay on your device.
-- Maps and timetables offline (Android): download Warsaw and its surroundings
-  (about 100 MB) once with the download button. Without internet the app then
-  uses them by itself: map, address search, trips and departures, at the planned
-  times and with estimated walks.
+- Maps and timetables offline (Android): with the download button choose Warsaw,
+  a voivodeship, several, or all of Poland. Without internet the app then uses
+  them by itself: map, address search, trips and departures, at the planned times
+  and with estimated walks. Downloads go on in the background and pick up where
+  they stopped.
 
 ## Data
 
@@ -46,11 +47,12 @@ trip plans a day. The OpenStreetMap tile server is for light use too. Before
 many people use this app, move it to your own servers.
 
 The files for offline use are in the release
-[`offline-1`](https://github.com/kuhyx/osm-transit-planner/releases/tag/offline-1):
+[`offline-2`](https://github.com/kuhyx/osm-transit-planner/releases/tag/offline-2):
 the map is cut from [Protomaps](https://protomaps.com), addresses come from
-[Geofabrik](https://download.geofabrik.de), timetables of ZTM Warszawa, WKD and
-PKP PLK from [mkuran.pl](https://mkuran.pl/gtfs/). GitHub Actions packs new
-timetables every night, and a new map and addresses every Monday.
+[Geofabrik](https://download.geofabrik.de), timetables from the feeds
+[Transitous](https://transitous.org/sources/) collects, and those of PKP PLK
+from [mkuran.pl](https://mkuran.pl/gtfs/). GitHub Actions packs new timetables
+every night, and new maps and addresses every month.
 
 Ticket prices and crowding are not shown: the open data does not have them.
 
