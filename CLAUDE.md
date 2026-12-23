@@ -27,6 +27,9 @@ Created by todoImplementer from todo note `f4ce0990`.
   An `emoji.json` added to the ZIP gives the lists the emoji Google leaves out.
   The second half (`SavedPlace.id`) tells places apart: exact positions once known
   outlive a new export, which has rough ones or none (`0x0`).
+- Places saved or moved in the app (`save_sheet.dart`, `SavedPlace.own`) outlive an
+  import too. kuhy left Google Maps, so the app holds the only copy: every deletion
+  goes through `changeSaved`, which offers to undo it.
 - Android code is only `MainActivity.kt`: it says whether the network is
   metered and opens the calendar's own form, so the app needs no calendar
   permission. Browsers get the Google Calendar page. Android calls a VPN metered

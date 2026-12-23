@@ -9,7 +9,8 @@ import 'package:osm_transit_planner/core/takeout.dart';
 import 'package:osm_transit_planner/core/trip_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The user's lists of places from Google Maps, kept on the device only.
+/// The user's lists of places, from Google Maps or made here, kept on the
+/// device only.
 class SavedPlaces extends ChangeNotifier {
   new(this._prefs)
     : _lists = [
@@ -35,7 +36,8 @@ class SavedPlaces extends ChangeNotifier {
 
   List<SavedList> get lists => _lists;
 
-  /// Adds the lists of a Takeout file, replacing those imported before.
+  /// Adds the lists of a Takeout file, replacing those imported before. What
+  /// the user has put in them here stays.
   /// Returns the number of places in it; 0 when there is nothing to import.
   Future<int> import(String fileName, Uint8List bytes) async {
     final List<SavedList> found;
@@ -63,10 +65,10 @@ class SavedPlaces extends ChangeNotifier {
       if (i < 0) {
         merged.add(list);
       } else {
-        merged[i] = merged[i].copyWith(
-          places: list.places,
-          emoji: merged[i].emoji ?? list.emoji,
-        );
+        final now = merged[i];
+        merged[i] = now
+            .copyWith(places: list.places, emoji: now.emoji ?? list.emoji)
+            .adding(now.places.where((p) => p.own));
       }
     }
     await _save(merged);
@@ -100,10 +102,28 @@ class SavedPlaces extends ChangeNotifier {
   }
 
   Future<void> change(SavedList list, {String? emoji, bool? hidden}) =>
-      _replace(list, list.copyWith(emoji: emoji, hidden: hidden));
+      _save(_changed(list, (l) => l.copyWith(emoji: emoji, hidden: hidden)));
 
   Future<void> remove(SavedList list) =>
       _save([..._lists.where((l) => !l.isSame(list))]);
+
+  /// Undoes changes: [lists] is what there was before them.
+  Future<void> restore(List<SavedList> lists) => _save(lists);
+
+  bool has(SavedPlace place) => _lists.any((l) => l.has(place));
+
+  /// Puts [place] in [list], which may be a new one.
+  Future<void> addPlace(SavedList list, SavedPlace place) =>
+      _save(_adding(_lists, list, place));
+
+  Future<void> removePlace(SavedList list, SavedPlace place) =>
+      _save(_changed(list, (l) => l.without(place)));
+
+  Future<void> movePlace(
+    SavedPlace place, {
+    required SavedList from,
+    required SavedList to,
+  }) => _save(_adding(_changed(from, (l) => l.without(place)), to, place));
 
   /// Moves [place] to where OpenStreetMap has it, when its position is only
   /// roughly known. A name found twice around there (a chain of shops) says
@@ -133,17 +153,32 @@ class SavedPlaces extends ChangeNotifier {
     );
     if (matches.length != 1) return place;
     final settled = place.movedTo(matches.single.position);
-    await _replace(
-      list,
-      list.copyWith(
-        places: [...list.places.map((p) => p == place ? settled : p)],
+    await _save(
+      _changed(
+        list,
+        (l) => l.copyWith(
+          places: [...l.places.map((p) => p.isSame(place) ? settled : p)],
+        ),
       ),
     );
     return settled;
   }
 
-  Future<void> _replace(SavedList old, SavedList list) =>
-      _save([..._lists.map((l) => l.isSame(old) ? list : l)]);
+  /// The lists with [change] made to [list] as it is now, which may be newer
+  /// than the caller's.
+  List<SavedList> _changed(
+    SavedList list,
+    SavedList Function(SavedList now) change,
+  ) => [..._lists.map((l) => l.isSame(list) ? change(l) : l)];
+
+  static List<SavedList> _adding(
+    List<SavedList> lists,
+    SavedList list,
+    SavedPlace place,
+  ) => [
+    for (final l in lists.any(list.isSame) ? lists : [...lists, list])
+      if (l.isSame(list)) l.adding([place.asOwn]) else l,
+  ];
 
   Future<void> _save(List<SavedList> lists) async {
     _lists = lists;

@@ -14,6 +14,9 @@ Flutter app for Android and the web, in English and Polish.
 - Car, walking and cycling times next to public transport.
 - Your position on the map, with its accuracy and the way you are heading.
 - Add a trip to your calendar, with every step in the notes.
+- Save places: hold a point on the map or tap the bookmark next to a place, then
+  pick a list or make one with its own emoji. Tap a saved place to move it to
+  another list or delete it.
 - Your saved places from Google Maps on the map: lists with their emoji,
   favourites, starred places, home and work. Google has no way to read them
   directly, so export them once with

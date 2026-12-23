@@ -87,6 +87,19 @@ class S {
   String placeCount(int count) => _t('Places: $count', 'Miejsca: $count');
   String get emojiHint => _t('Emoji on the map', 'Emoji na mapie');
   String get delete => _t('Delete', 'Usuń');
+  String get save => _t('Save', 'Zapisz');
+  String savePlace(String place) => _t('Save: $place', 'Zapisz: $place');
+  String get move => _t('Move to another list', 'Przenieś na inną listę');
+  String movePlace(String place) => _t('Move: $place', 'Przenieś: $place');
+  String get deleteFromList => _t('Delete from this list', 'Usuń z tej listy');
+  String get findList => _t('Find a list', 'Szukaj listy');
+  String get newList => _t('New list', 'Nowa lista');
+  String get listName => _t('Name', 'Nazwa');
+  String get create => _t('Create', 'Utwórz');
+  String savedIn(SavedList list) =>
+      _t('Saved: ${savedList(list)}', 'Zapisano: ${savedList(list)}');
+  String deleted(String what) => _t('Deleted: $what', 'Usunięto: $what');
+  String get undo => _t('Undo', 'Cofnij');
 
   String get offlineTitle =>
       _t('Maps and timetables offline', 'Mapa i rozkłady offline');

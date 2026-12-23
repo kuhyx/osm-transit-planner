@@ -6,9 +6,10 @@ import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/ui/links.dart';
+import 'package:osm_transit_planner/ui/save_sheet.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 
-/// The lists from Google Maps: import, show or hide, choose an emoji.
+/// The lists of saved places: import, show or hide, choose an emoji.
 class SavedPage extends StatefulWidget {
   const new({required this.saved, super.key});
 
@@ -60,6 +61,13 @@ class _SavedPageState extends State<SavedPage> {
     if (emoji != null) await widget.saved.change(list, emoji: emoji);
   }
 
+  Future<void> _delete(SavedList list) => changeSaved(
+    context,
+    widget.saved,
+    () => widget.saved.remove(list),
+    S.of(context).deleted(S.of(context).savedList(list)),
+  );
+
   Widget _tile(SavedList list) {
     final s = S.of(context);
     return ListTile(
@@ -81,7 +89,7 @@ class _SavedPageState extends State<SavedPage> {
           IconButton(
             tooltip: s.delete,
             icon: const Icon(Icons.delete_outline),
-            onPressed: () => unawaited(widget.saved.remove(list)),
+            onPressed: () => unawaited(_delete(list)),
           ),
         ],
       ),

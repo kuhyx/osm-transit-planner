@@ -9,6 +9,7 @@ import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
+import 'package:osm_transit_planner/ui/save_sheet.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 
 /// Finds a place by text; pops with the chosen [Place].
@@ -232,6 +233,7 @@ class _SearchPageState extends State<SearchPage> {
                 ? '${S.of(context).registeredOffice}: ${place.area}'
                 : place.area,
           ),
+    trailing: SaveButton(saved: widget.planner.saved, place: place),
     onTap: () => unawaited(_choose(place)),
   );
 

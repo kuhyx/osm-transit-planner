@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:latlong2/latlong.dart';
+import 'package:osm_transit_planner/core/place.dart';
 
 /// How a list looks until the user picks an emoji for it.
 enum SavedStyle {
@@ -36,7 +37,17 @@ class SavedPlace {
     this.note = '',
     this.exact = true,
     this.id,
+    this.own = false,
   });
+
+  /// Saved by the user in this app.
+  new of(Place place)
+    : this(
+        name: place.name,
+        note: place.area,
+        position: place.position,
+        own: true,
+      );
 
   factory fromJson(Map<String, dynamic> json) => SavedPlace(
     name: json['name'] as String,
@@ -47,6 +58,7 @@ class SavedPlace {
     ),
     exact: json['exact'] as bool,
     id: json['id'] as String?,
+    own: json['own'] == true,
   );
 
   final String name;
@@ -60,8 +72,23 @@ class SavedPlace {
   /// What Google calls the place, to know it again in a new export.
   final String? id;
 
+  /// Put in its list by the user, so a new export must not take it out.
+  final bool own;
+
   SavedPlace movedTo(LatLng position) =>
-      SavedPlace(name: name, note: note, position: position, id: id);
+      SavedPlace(name: name, note: note, position: position, id: id, own: own);
+
+  SavedPlace get asOwn => SavedPlace(
+    name: name,
+    note: note,
+    position: position,
+    exact: exact,
+    id: id,
+    own: true,
+  );
+
+  bool isSame(SavedPlace other) =>
+      name == other.name && position == other.position;
 
   Map<String, dynamic> toJson() => {
     'name': name,
@@ -70,6 +97,7 @@ class SavedPlace {
     'lon': position.longitude,
     'exact': exact,
     'id': id,
+    'own': own,
   };
 }
 
@@ -120,6 +148,14 @@ class SavedList {
   ];
 
   bool isSame(SavedList other) => name == other.name && style == other.style;
+
+  bool has(SavedPlace place) => places.any(place.isSame);
+
+  SavedList adding(Iterable<SavedPlace> more) =>
+      copyWith(places: [...places, ...more.where((p) => !has(p))]);
+
+  SavedList without(SavedPlace place) =>
+      copyWith(places: [...places.where((p) => !p.isSame(place))]);
 
   SavedList copyWith({List<SavedPlace>? places, String? emoji, bool? hidden}) =>
       SavedList(

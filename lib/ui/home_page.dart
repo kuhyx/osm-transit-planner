@@ -8,6 +8,7 @@ import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
+import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
@@ -15,6 +16,7 @@ import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/map_view.dart';
 import 'package:osm_transit_planner/ui/offline_page.dart';
 import 'package:osm_transit_planner/ui/results_panel.dart';
+import 'package:osm_transit_planner/ui/save_sheet.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 import 'package:osm_transit_planner/ui/saved_page.dart';
 import 'package:osm_transit_planner/ui/search_page.dart';
@@ -107,35 +109,16 @@ class _HomePageState extends State<HomePage> {
     await _planner.setTo(place);
   }
 
-  /// Whether to start or end a trip here; null when neither.
-  Future<bool?> _askDirection({Widget? about}) {
-    final s = S.of(context);
-    return showModalBottomSheet<bool>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ?about,
-            ListTile(
-              leading: const Icon(Icons.trip_origin),
-              title: Text(s.fromHere),
-              onTap: () => Navigator.pop(context, true),
-            ),
-            ListTile(
-              leading: const Icon(Icons.place_outlined),
-              title: Text(s.toHere),
-              onTap: () => Navigator.pop(context, false),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> _openSaved(SavedList list, SavedPlace place) async {
     final s = S.of(context);
-    final start = await _askDirection(
+    final action = await askAction(
+      context,
+      const [
+        PlaceAction.from,
+        PlaceAction.to,
+        PlaceAction.move,
+        PlaceAction.delete,
+      ],
       about: ListTile(
         leading: SavedIcon(list),
         title: Text(place.name.isEmpty ? s.pin : place.name),
@@ -146,7 +129,15 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
-    if (start == null) return;
+    if (action == null || !mounted) return;
+    if (action == PlaceAction.move) {
+      await movePlace(context, _planner.saved, list, place);
+      return;
+    }
+    if (action == PlaceAction.delete) {
+      await deletePlace(context, _planner.saved, list, place);
+      return;
+    }
     final settled = await _planner.saved.settle(
       list,
       place,
@@ -159,7 +150,7 @@ class _HomePageState extends State<HomePage> {
         name: place.name.isEmpty ? s.pin : place.name,
         position: settled.position,
       ),
-      start: start,
+      start: action == PlaceAction.from,
     );
   }
 
@@ -175,8 +166,12 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _holdMap(LatLng position) async {
     final s = S.of(context);
-    final start = await _askDirection();
-    if (start == null) return;
+    final action = await askAction(context, const [
+      PlaceAction.from,
+      PlaceAction.to,
+      PlaceAction.save,
+    ]);
+    if (action == null) return;
     Place? near;
     try {
       near = await _planner.api.reverse(position, language: s.language);
@@ -184,15 +179,15 @@ class _HomePageState extends State<HomePage> {
       near = null;
     }
     if (!mounted) return;
-    await _use(
-      Place(
-        name: near?.name ?? s.pin,
-        area: near?.area ?? '',
-        position: position,
-        tz: near?.tz,
-      ),
-      start: start,
+    final place = Place(
+      name: near?.name ?? s.pin,
+      area: near?.area ?? '',
+      position: position,
+      tz: near?.tz,
     );
+    await (action == PlaceAction.save
+        ? savePlace(context, _planner.saved, place)
+        : _use(place, start: action == PlaceAction.from));
   }
 
   Future<void> _showMe() async {
@@ -319,6 +314,7 @@ class _SearchCard extends StatelessWidget {
                   icon: const Icon(Icons.trip_origin),
                   place: planner.from,
                   empty: s.from,
+                  saved: planner.saved,
                   onTap: () => unawaited(onPick(start: true)),
                 ),
                 const Divider(height: 1, indent: 52),
@@ -326,6 +322,7 @@ class _SearchCard extends StatelessWidget {
                   icon: const Icon(Icons.place_outlined, color: lateColor),
                   place: planner.to,
                   empty: s.to,
+                  saved: planner.saved,
                   onTap: () => unawaited(onPick(start: false)),
                 ),
               ],
@@ -347,16 +344,26 @@ class _PlaceRow extends StatelessWidget {
     required this.icon,
     required this.place,
     required this.empty,
+    required this.saved,
     required this.onTap,
   });
 
   final Widget icon;
   final Place? place;
   final String empty;
+  final SavedPlaces saved;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: _name(context)),
+      if (place case final place? when place.kind != PlaceKind.myLocation)
+        SaveButton(saved: saved, place: place),
+    ],
+  );
+
+  Widget _name(BuildContext context) => InkWell(
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.all(14),
