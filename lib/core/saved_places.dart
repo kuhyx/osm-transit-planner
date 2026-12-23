@@ -55,7 +55,10 @@ class SavedPlaces extends ChangeNotifier {
       if (i < 0) {
         merged.add(list);
       } else {
-        merged[i] = merged[i].copyWith(places: list.places);
+        merged[i] = merged[i].copyWith(
+          places: list.places,
+          emoji: merged[i].emoji ?? list.emoji,
+        );
       }
     }
     await _save(merged);

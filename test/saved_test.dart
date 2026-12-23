@@ -309,6 +309,21 @@ a"b,,$_palace'''),
       expect(planner.saved.lists, hasLength(3));
     });
 
+    test('emoji beside the lists are used, unless picked here', () async {
+      Uint8List export(String kebab) => _takeout({
+        'Takeout/Zapisano/Kebab.csv': 'T,N,URL\nA,,$_palace',
+        'Takeout/Zapisano/Kino.csv': 'T,N,URL\nB,,$_palace',
+        'Takeout/emoji.json': jsonEncode({'Kebab': kebab}),
+      });
+      final saved = planner.saved;
+      await saved.import('takeout.zip', export('🌯'));
+      expect(saved.lists.map((l) => l.icon), ['🌯', null]);
+
+      await saved.change(saved.lists.first, emoji: '🥙');
+      await saved.import('takeout.zip', export('🌯'));
+      expect(saved.lists.map((l) => l.icon), ['🥙', null]);
+    });
+
     test('home follows a new export, unless it was set here', () async {
       Uint8List labels(double lon) => _bytes(
         _json([

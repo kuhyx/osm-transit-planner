@@ -93,7 +93,7 @@ class SavedList {
   final String name;
   final SavedStyle style;
 
-  /// Picked by the user.
+  /// Picked by the user, or imported.
   final String? emoji;
   final bool hidden;
   final List<SavedPlace> places;

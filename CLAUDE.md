@@ -24,6 +24,7 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Saved places (`takeout.dart`, `saved_*.dart`) come from a Google Takeout ZIP.
   Lists hold only links; most have no coordinates, just a place id, whose first
   half is an S2 cell near the place. `SavedPlaces.settle` then asks OSM by name.
+  An `emoji.json` added to the ZIP gives the lists the emoji Google leaves out.
 - Android code is only `MainActivity.kt`: it says whether the network is
   metered and opens the calendar's own form, so the app needs no calendar
   permission. Browsers get the Google Calendar page. Android calls a VPN metered

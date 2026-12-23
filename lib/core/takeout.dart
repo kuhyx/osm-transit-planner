@@ -12,6 +12,9 @@ import 'package:osm_transit_planner/core/saved_list.dart';
 /// Every list is a CSV file named after it, with only a link per place. Starred
 /// and labelled places (home, work) are GeoJSON. File and column names are in
 /// the language of the account, so the content decides what is what.
+///
+/// Google leaves out the emoji of the lists. A file `emoji.json` added to the
+/// ZIP can give them: `{"Kebab": "🌯"}`.
 List<SavedList> readTakeout(String fileName, Uint8List bytes) {
   final name = fileName.split('/').last;
   final dot = name.lastIndexOf('.');
@@ -26,11 +29,18 @@ List<SavedList> readTakeout(String fileName, Uint8List bytes) {
   };
   if (list != null) return [if (list.places.isNotEmpty) list];
   if (!name.toLowerCase().endsWith('.zip')) return const [];
+  final files = ZipDecoder().decodeBytes(bytes).where((f) => f.isFile);
+  final emoji = {
+    for (final file in files)
+      if (file.name.split('/').last == 'emoji.json')
+        ..._map(jsonDecode(utf8.decode(file.content))),
+  };
   return [
-    for (final file in ZipDecoder().decodeBytes(bytes))
+    for (final file in files)
       // An archive in the archive would not be from Google.
-      if (file.isFile && !file.name.toLowerCase().endsWith('.zip'))
-        ...readTakeout(file.name, file.content),
+      if (!file.name.toLowerCase().endsWith('.zip'))
+        for (final list in readTakeout(file.name, file.content))
+          list.copyWith(emoji: emoji[list.name] as String?),
   ];
 }
 
