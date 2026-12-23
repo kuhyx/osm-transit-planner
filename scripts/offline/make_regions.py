@@ -151,9 +151,7 @@ def main() -> None:
             inner = [
                 part
                 for child in sorted(children[key])
-                for part in (
-                    sorted(children[child]) if child == "england" else [child]
-                )
+                for part in (sorted(children[child]) if child == "england" else [child])
             ]
             if key == "poland":
                 one = about(key, by_code=True)

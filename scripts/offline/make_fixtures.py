@@ -14,13 +14,14 @@ from datetime import date
 from pathlib import Path
 
 import build_places
-import build_timetable
 from regions import Outline
+from timetables import Timetables
+from write_timetable import write
 
 FIXTURES = Path(__file__).parents[2] / "test/fixtures/offline"
 
 CITY = {
-    "agency": "agency_id,agency_name\n1,ZTM Warszawa\n",
+    "agency": "agency_id,agency_name,agency_timezone\n1,ZTM Warszawa,Europe/Warsaw\n",
     "routes": """route_id,agency_id,route_type,route_short_name,route_long_name,route_color,route_text_color
 T1,1,0,1,,D61E1E,FFFFFF
 B2,1,3,2,,,
@@ -54,7 +55,7 @@ s2,52.1890,21.0355,5.2
 }
 
 RAIL = {
-    "agency": "agency_id,agency_name\n2,PKP Intercity\n",
+    "agency": "agency_id,agency_name,agency_timezone\n2,PKP Intercity,Europe/Warsaw\n",
     "routes": """route_id,agency_id,route_type,route_short_name,route_long_name
 IC,2,2,IC,
 R7,2,106,R7,
@@ -206,13 +207,15 @@ def places() -> str:
 
 def pack(region: str, feed: Feed, tables: dict[str, str], days: tuple) -> bytes:
     first, last = (date(2026, 12, day).toordinal() for day in days)
-    table = build_timetable.Timetable(Outline.of(region), first, last)
+    table = Timetables([{"id": region}], first, last)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "feed.zip"
         feed.save(path, tables)
         with zipfile.ZipFile(path) as file:
             table.add(file)
-    return table.write().gzipped()
+    packed, about = write(table, table.files()[region])
+    print(f"{region}: {about}")
+    return packed.gzipped()
 
 
 def main() -> None:

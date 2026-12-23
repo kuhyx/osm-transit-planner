@@ -17,6 +17,7 @@ from itertools import batched
 from pathlib import Path
 
 import osmium
+
 from packing import Pool, Writer, grid
 from regions import Outline, catalogue
 

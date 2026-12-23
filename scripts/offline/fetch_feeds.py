@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Gets the timetables of Poland collected by Transitous, only the changed ones.
+"""Gets the timetables of some countries collected by Transitous, only the changed
+ones.
 
-usage: fetch_feeds.py FEEDS
+usage: fetch_feeds.py FEEDS COUNTRY...
 
-The trains are left out: mkuran.pl has them with their numbers and platforms.
 A feed that cannot be had stays as it was the last time.
 """
 
@@ -16,10 +16,22 @@ from email.utils import formatdate, parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+from regions import catalogue
+
 SOURCE = "https://api.transitous.org/gtfs/"
-FEED = re.compile(r'href="(pl_[^"/]+\.gtfs\.zip)"')
-TRAINS = "pl_Polish-Trains.gtfs.zip"
+FEED = re.compile(r'href="([^"/]+\.gtfs\.zip)".*?(\d+)\s*$', re.MULTILINE)
+# With the numbers and platforms of the trains, which that of Transitous has not.
+BETTER = {
+    "pl_Polish-Trains.gtfs.zip": "https://mkuran.pl/gtfs/polish_trains.zip",
+}
 HEADERS = {"User-Agent": "osm-transit-planner/0.1.0 (+https://github.com/kuhyx)"}
+
+
+def is_of(feed: str, country: dict) -> bool:
+    """Whether a feed, like de_DELFI.gtfs.zip or us-ca_BART.gtfs.zip, is of there."""
+    code = feed.split("_")[0].split("-")[0]
+    everywhere = code == "eu" and country["continent"] == "europe"
+    return everywhere or code in country["feeds"]
 
 
 def ask(url: str, since: float | None = None) -> tuple[bytes, str]:
@@ -27,14 +39,15 @@ def ask(url: str, since: float | None = None) -> tuple[bytes, str]:
     if since is not None:
         headers["If-Modified-Since"] = formatdate(since, usegmt=True)
     request = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(request, timeout=120) as answer:
+    with urllib.request.urlopen(request, timeout=300) as answer:
         return answer.read(), answer.headers["Last-Modified"]
 
 
 def fetch(name: str, to: Path) -> str:
     try:
         data, changed = ask(
-            SOURCE + quote(name), to.stat().st_mtime if to.exists() else None
+            BETTER.get(name) or SOURCE + quote(name),
+            to.stat().st_mtime if to.exists() else None,
         )
     except urllib.error.HTTPError as error:
         if error.code == 304:
@@ -52,13 +65,23 @@ def fetch(name: str, to: Path) -> str:
     return "new"
 
 
-def main(out: Path) -> None:
-    out.mkdir(parents=True, exist_ok=True)
+def listed() -> dict[str, int]:
+    """All feeds, with their size in bytes."""
     # Some names are cut in the middle of a letter; the links are plain ASCII.
     listing = ask(SOURCE)[0].decode(errors="replace")
-    names = {unquote(name) for name in FEED.findall(listing)} - {TRAINS}
-    if not names:
+    feeds = {unquote(name): int(size) for name, size in FEED.findall(listing)}
+    if not feeds:
         raise SystemExit("no timetables listed")
+    return feeds
+
+
+def main(out: Path, *wanted: str) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    known = catalogue()
+    countries = [
+        c for c in (*known["countries"], *known["regions"]) if c["id"] in wanted
+    ]
+    names = {n for n in listed() if any(is_of(n, c) for c in countries)}
     for old in out.glob("*.zip"):
         if old.name not in names:
             old.unlink()
@@ -67,4 +90,4 @@ def main(out: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), *sys.argv[2:])
