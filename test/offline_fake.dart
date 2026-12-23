@@ -22,6 +22,8 @@ import 'fake.dart';
 /// country, and the places of the city and of another region.
 final cityFile = File('test/fixtures/offline/warsaw.bin.gz');
 final trainsFile = File('test/fixtures/offline/poland.bin.gz');
+final borderFile = File('test/fixtures/offline/portugal.bin.gz');
+final abroadPlacesFile = File('test/fixtures/offline/abroad.places');
 final placesFile = File('test/fixtures/offline/warsaw.places');
 final farPlacesFile = File('test/fixtures/offline/podlaskie.places');
 

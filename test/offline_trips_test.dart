@@ -310,4 +310,25 @@ void main() {
     expect(trip.legs.single.points, [home.position, work.position]);
     expect(trip.duration.inMinutes, inInclusiveRange(110, 130));
   });
+
+  test('over a border the clocks change, the trips fit', () {
+    for (final files in [
+      [borderFile],
+      [cityFile, borderFile],
+    ]) {
+      final border = fakeTimetable(files);
+      final trip = planOffline(
+        border,
+        query(
+          DateTime.utc(2026, 12, 23, 7, 45),
+          from: const LatLng(41.1488, -8.5855),
+          to: const LatLng(42.2340, -8.7120),
+        ),
+      ).trips.single;
+      expect(trip.start, DateTime.utc(2026, 12, 23, 8));
+      expect(trip.end, DateTime.utc(2026, 12, 23, 11));
+      expect(trip.legs.first.from.tz, 'Europe/Lisbon');
+      expect(trip.legs.last.to.tz, 'Europe/Madrid');
+    }
+  });
 }
