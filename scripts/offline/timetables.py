@@ -123,11 +123,12 @@ class Timetables:
             same.append((self._feeds, *ends, days))
         return days
 
-    def add(self, feed: zipfile.ZipFile) -> None:
+    def add(self, feed: zipfile.ZipFile, *, lasting: bool = False) -> None:
         stops = self._stops_of(feed)
         inside = {i: self._regions_at(s[2]) for i, s in stops.items()}
         inside = {i: where for i, where in inside.items() if where}
-        days = service_days(feed, self.first, self.first + self.count - 1)
+        last = self.first + self.count - 1
+        days = service_days(feed, self.first, last, lasting=lasting)
         # The first day is yesterday, for the trips past midnight.
         if not inside or not any(d >> 1 for d in days.values()):
             return

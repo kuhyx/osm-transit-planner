@@ -4,7 +4,8 @@ ones.
 
 usage: fetch_feeds.py FEEDS COUNTRY...
 
-A feed that cannot be had stays as it was the last time.
+A feed that cannot be had stays as it was the last time. FEEDS/lasting.txt names
+those that are still right after their last day, as Transitous found.
 """
 
 import os
@@ -21,6 +22,7 @@ from regions import catalogue
 
 SOURCE = "https://api.transitous.org/gtfs/"
 FEED = re.compile(r'href="([^"/]+\.gtfs\.zip)".*?(\d+)\s*$', re.MULTILINE)
+LASTING = re.compile(r"path: (\S+\.gtfs\.zip)\n +extend_calendar: true")
 # With the numbers and platforms of the trains, which that of Transitous has not.
 BETTER = {
     "pl_Polish-Trains.gtfs.zip": "https://mkuran.pl/gtfs/polish_trains.zip",
@@ -87,6 +89,10 @@ def main(out: Path, *wanted: str) -> None:
     countries = [
         c for c in (*known["countries"], *known["regions"]) if c["id"] in wanted
     ]
+    lasting = LASTING.findall(ask(SOURCE + "config.yml")[0].decode())
+    if not lasting:
+        raise SystemExit("no lasting timetables named")
+    (out / "lasting.txt").write_text("\n".join(lasting))
     names = {n for n in listed() if any(is_of(n, c) for c in countries)}
     for old in out.glob("*.zip"):
         if old.name not in names:

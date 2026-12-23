@@ -38,13 +38,14 @@ def pack(country: str, regions: list[dict], feeds: list[Path], out: Path) -> str
     first, last = today - timedelta(days=1), today + timedelta(days=REACH)
     table = Timetables(regions, first.toordinal(), last.toordinal())
     said = []
+    lasting = (feeds[0].parent / "lasting.txt").read_text().split() if feeds else []
     for path in sorted(feeds, key=order):
         try:
             with zipfile.ZipFile(path) as feed:
-                table.add(feed)
+                table.add(feed, lasting=path.name in lasting)
         except (ValueError, LookupError, csv.Error, zipfile.BadZipFile) as error:
             # What was read until then is good.
-            said.append(f"{path.name}: {error!r}")
+            said.append(f"::warning::{path.name}: {error!r}")
     files = table.files()
     for region in [r["id"] for r in regions] + [""] * (len(regions) > 1):
         name = region or country

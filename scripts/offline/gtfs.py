@@ -7,7 +7,7 @@ from collections import defaultdict
 from collections.abc import Iterator
 from datetime import date
 from functools import lru_cache
-from itertools import groupby, pairwise
+from itertools import groupby, islice, pairwise
 from operator import attrgetter, itemgetter
 from typing import NamedTuple
 
@@ -17,6 +17,10 @@ VEHICLES = {0: TRAM, 1: SUBWAY, 2: TRAIN, 4: FERRY, 5: TRAM, 6: TRAM, 7: TRAM, 1
 # The hundreds of the longer list of route types.
 FAMILIES = {1: TRAIN, 2: COACH, 4: SUBWAY, 5: SUBWAY, 6: SUBWAY, 9: TRAM, 10: FERRY}
 FAMILIES |= {11: PLANE, 12: FERRY, 13: TRAM, 14: TRAM}
+
+
+# How many more lines a field with line breaks in it may take.
+LONGEST = 20
 
 
 class Call(NamedTuple):
@@ -39,13 +43,30 @@ CALL = (
 )
 
 
+def mended(text: io.TextIOWrapper) -> Iterator[str]:
+    """The lines, without the quotes of one that opens a field and never closes it:
+    all that follows would be in that field."""
+    ahead: list[str] = []
+    while line := ahead.pop(0) if ahead else next(text, ""):
+        if line.count('"') % 2:
+            ahead += islice(text, LONGEST - len(ahead))
+            ends = (i for i, other in enumerate(ahead, 1) if other.count('"') % 2)
+            if end := next(ends, 0):
+                yield line
+                yield from ahead[:end]
+                del ahead[:end]
+                continue
+            line = line.replace('"', "")
+        yield line
+
+
 def columns(feed: zipfile.ZipFile, name: str, *wanted: str) -> Iterator[tuple]:
     """These columns of each line; those that are not there are empty."""
     if f"{name}.txt" not in feed.namelist():
         return
     with feed.open(f"{name}.txt") as raw:
         text = io.TextIOWrapper(raw, "utf-8-sig", errors="replace", newline="")
-        lines = csv.reader(text)
+        lines = csv.reader(mended(text))
         header = [title.strip() for title in next(lines, [])]
         # The last one is always empty: for the columns that are not there.
         full = len(header) + 1
@@ -64,7 +85,7 @@ def rows(feed: zipfile.ZipFile, name: str) -> Iterator[dict[str, str]]:
         return
     with feed.open(f"{name}.txt") as raw:
         text = io.TextIOWrapper(raw, "utf-8-sig", errors="replace", newline="")
-        for line in csv.DictReader(text, restval=""):
+        for line in csv.DictReader(mended(text), restval=""):
             yield {title.strip(): v for title, v in line.items() if title}
 
 
@@ -83,8 +104,11 @@ def ordinal(day: str) -> int:
     return date(int(day[:4]), int(day[4:6]), int(day[6:])).toordinal()
 
 
-def service_days(feed: zipfile.ZipFile, first: int, last: int) -> dict[str, int]:
-    """The days from first to last on which each service runs: a bit for each."""
+def service_days(
+    feed: zipfile.ZipFile, first: int, last: int, *, lasting: bool = False
+) -> dict[str, int]:
+    """The days from first to last on which each service runs: a bit for each. In a
+    lasting feed those that run until its end go on after it."""
     count = last - first + 1
     weekdays = [
         sum(1 << i for i in range(count) if (first + i - 1) % 7 == weekday)
@@ -92,9 +116,13 @@ def service_days(feed: zipfile.ZipFile, first: int, last: int) -> dict[str, int]
     ]
     names = [f"{date(2024, 1, d):%A}".lower() for d in range(1, 8)]
     days = defaultdict(int)
-    for c in rows(feed, "calendar"):
+    weeks = list(rows(feed, "calendar"))
+    never = max((c["end_date"] for c in weeks), default="") if lasting else None
+    for c in weeks:
         start = max(0, ordinal(c["start_date"]) - first)
         end = min(count, ordinal(c["end_date"]) - first + 1)
+        if c["end_date"] == never:
+            end = count
         if start < end:
             week = sum(
                 all_of_them
@@ -152,7 +180,7 @@ def english(feed: zipfile.ZipFile) -> dict[str, str]:
     names = {}
     for t in rows(feed, "translations"):
         # The older kind of table has neither languages nor fields of others.
-        if t.get("language", t.get("lang")) != "en":
+        if t.get("language", t.get("lang", "")).lower() != "en":
             continue
         if t.get("table_name", "stops") != "stops":
             continue
