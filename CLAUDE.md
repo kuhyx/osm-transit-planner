@@ -16,6 +16,9 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Line coverage stays at 100 % (kuhy's demand); no coverage-ignore comments.
 - `lib/core` is logic without widgets, `lib/ui` the screens. Widgets come from
   `package:material_ui`, not `flutter/material`.
+- The icon (`assets/icon`, Android and web files) is `pin-bus` of
+  `~/src/testsAndMisc/python_pkg/app_icons`; change it there and generate again. The
+  launcher name is `Transit`: that family allows letters only, 10 at most.
 - Every text goes through `S` (`lib/core/strings.dart`), English and Polish.
 - Address search falls back to Photon (fair use: only when Transitous has no
   exact match or the text has a house number).

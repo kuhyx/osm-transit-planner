@@ -1,10 +1,10 @@
 {
     "name": "OSM Transit",
-    "short_name": "OSM Transit",
+    "short_name": "Transit",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#211D1B",
+    "theme_color": "#211D1B",
     "description": "Public transport trip planner on OpenStreetMap data.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
