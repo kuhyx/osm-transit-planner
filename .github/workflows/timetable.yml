@@ -57,6 +57,11 @@ jobs:
       IDS: ${{ matrix.ids }}
     steps:
       - uses: actions/checkout@v4
+      # The outlines hardly ever change, and their server turns some machines away.
+      - uses: actions/cache@v4
+        with:
+          path: scripts/offline/outlines/index-v1.json
+          key: outlines-1
       # Only what changed since the night before is downloaded.
       - if: env.NIGHTLY == 'true'
         uses: actions/cache@v4

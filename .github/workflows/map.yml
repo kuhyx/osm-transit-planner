@@ -48,6 +48,11 @@ jobs:
       GOBIN: /usr/local/bin
     steps:
       - uses: actions/checkout@v4
+      # The outlines hardly ever change, and their server turns some machines away.
+      - uses: actions/cache@v4
+        with:
+          path: scripts/offline/outlines/index-v1.json
+          key: outlines-1
       - run: go install github.com/protomaps/go-pmtiles@v1.31.2
       - run: |
           python3 -m venv venv
