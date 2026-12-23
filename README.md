@@ -22,11 +22,12 @@ Flutter app for Android and the web, in English and Polish.
   directly, so export them once with
   [Google Takeout](https://takeout.google.com) and open the ZIP in the app
   (bookmark button). They stay on your device.
-- Maps and timetables offline (Android): with the download button choose Warsaw,
-  a voivodeship, several, or all of Poland. Without internet the app then uses
-  them by itself: map, address search, trips and departures, at the planned times
-  and with estimated walks. Downloads go on in the background and pick up where
-  they stopped.
+- Maps and timetables offline (Android): with the download button choose any
+  country of the world, or only a region of the bigger ones (a voivodeship, a US
+  state, a French region). Without internet the app then uses them by itself: map,
+  address search, trips and departures, at the planned times and with estimated
+  walks. Downloads go on in the background and pick up where they stopped. Where no
+  operator publishes timetables there is only the map and the search.
 
 ## Data
 
@@ -46,13 +47,14 @@ Transitous is for open-source, non-commercial apps and asks for at most 720
 trip plans a day. The OpenStreetMap tile server is for light use too. Before
 many people use this app, move it to your own servers.
 
-The files for offline use are in the release
-[`offline-2`](https://github.com/kuhyx/osm-transit-planner/releases/tag/offline-2):
+The files for offline use are in the releases that start with
+[`offline-3`](https://github.com/kuhyx/osm-transit-planner/releases/tag/offline-3):
 the map is cut from [Protomaps](https://protomaps.com), addresses come from
 [Geofabrik](https://download.geofabrik.de), timetables from the feeds
 [Transitous](https://transitous.org/sources/) collects, and those of PKP PLK
 from [mkuran.pl](https://mkuran.pl/gtfs/). GitHub Actions packs new timetables
-every night, and new maps and addresses every month.
+every night for Poland and every week for all other countries, new maps and
+addresses every month for Poland and four times a year for the others.
 
 Ticket prices and crowding are not shown: the open data does not have them.
 
