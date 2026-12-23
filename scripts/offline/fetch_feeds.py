@@ -13,6 +13,7 @@ import re
 import sys
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from email.utils import formatdate, parsedate_to_datetime
 from http.client import HTTPException
 from pathlib import Path
@@ -28,6 +29,8 @@ BETTER = {
     "pl_Polish-Trains.gtfs.zip": "https://mkuran.pl/gtfs/polish_trains.zip",
 }
 TRIES = 4
+# Most feeds are small: one after the other nearly all the time went to asking.
+AT_ONCE = 6
 HEADERS = {"User-Agent": "osm-transit-planner/0.1.0 (+https://github.com/kuhyx)"}
 
 
@@ -97,7 +100,8 @@ def main(out: Path, *wanted: str) -> None:
     for old in out.glob("*.zip"):
         if old.name not in names:
             old.unlink()
-    results = [fetch(name, out / name) for name in sorted(names)]
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        results = list(pool.map(lambda name: fetch(name, out / name), sorted(names)))
     print({r: results.count(r) for r in set(results)})
 
 
