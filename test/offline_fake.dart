@@ -144,6 +144,7 @@ class FakeRelease {
     'id': 'poland',
     'name': {'pl': 'Polska', 'en': 'Poland'},
     'box': [14, 49, 24.2, 54.9],
+    'continent': 'europe',
   };
   static const List<Map<String, Object>> _regions = [
     {
@@ -165,6 +166,13 @@ class FakeRelease {
       'within': 'mazowieckie',
       'box': [20.7, 52, 21.4, 52.45],
     },
+    {
+      'id': 'japan',
+      'name': {'pl': 'Japonia', 'en': 'Japan'},
+      'box': [122, 20, 154, 46],
+      'continent': 'asia',
+      'single': true,
+    },
   ];
 
   static Uint8List _map(int size) =>
@@ -176,6 +184,7 @@ class FakeRelease {
       OfflinePart.places: placesFile.readAsBytesSync(),
       OfflinePart.map: _map(4500000),
     },
+    'japan': {OfflinePart.places: abroadPlacesFile.readAsBytesSync()},
     'podlaskie': {
       OfflinePart.places: farPlacesFile.readAsBytesSync(),
       OfflinePart.map: _map(1500000),
@@ -204,6 +213,7 @@ class FakeRelease {
             files[file] = bytes;
             return {
               'file': file,
+              'release': 'offline-3-europe-${part.name}',
               'size': bytes.length,
               'date': date,
               if (part == OfflinePart.timetable) 'until': '2026-12-28',
@@ -212,6 +222,16 @@ class FakeRelease {
       },
     };
     manifest = {
+      'continents': [
+        {
+          'id': 'europe',
+          'name': {'pl': 'Europa', 'en': 'Europe'},
+        },
+        {
+          'id': 'asia',
+          'name': {'pl': 'Azja', 'en': 'Asia'},
+        },
+      ],
       'countries': [about(_poland)],
       'regions': _regions.map(about).toList(),
     };
@@ -242,9 +262,9 @@ class FakeRelease {
     if (gone) throw http.ClientException('gone');
     final name = request.url.pathSegments.last;
     asked.add(name);
-    if (name == 'manifest.json') {
+    if (name == 'manifest.json.gz') {
       return http.StreamedResponse(
-        Stream.value(utf8.encode(jsonEncode(manifest))),
+        Stream.value(gzip.encode(utf8.encode(jsonEncode(manifest)))),
         manifest == null ? 503 : 200,
       );
     }

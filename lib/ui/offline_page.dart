@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/inbox.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
+import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 
 /// Download, update and delete regions for use without the internet.
@@ -18,12 +19,22 @@ class OfflinePage extends StatefulWidget {
 class _OfflinePageState extends State<OfflinePage> {
   Downloads get _downloads => widget.downloads;
 
+  /// The continents and countries whose insides show.
+  final _open = <String>{};
+  final _search = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     if (_downloads.progress != null) return;
     // Not at once: the map listens too, and may not change during a build.
     unawaited(Future.microtask(_downloads.check));
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
   /// Asks first when it would come over mobile data.
@@ -61,7 +72,7 @@ class _OfflinePageState extends State<OfflinePage> {
   Widget _button(String tooltip, IconData icon, VoidCallback onPressed) =>
       IconButton(tooltip: tooltip, icon: Icon(icon), onPressed: onPressed);
 
-  Widget _row(S s, Region region) {
+  Widget _row(S s, Region region, {double indent = 0, String? country}) {
     final id = region.id;
     final name = region.nameIn(s.language);
     final has = _downloads.installed[id];
@@ -75,7 +86,7 @@ class _OfflinePageState extends State<OfflinePage> {
     // The map comes last, so a stopped download can leave the rest.
     final whole = has != null && region.parts.keys.every(has.parts.containsKey);
     return ListTile(
-      contentPadding: EdgeInsets.only(left: region.within == null ? 0 : 24),
+      contentPadding: EdgeInsets.only(left: indent),
       leading: Icon(whole ? Icons.offline_pin : Icons.map_outlined),
       title: Text(name),
       subtitle: progress != null
@@ -93,6 +104,7 @@ class _OfflinePageState extends State<OfflinePage> {
             )
           : Text(
               [
+                ?country,
                 if (waits) s.waiting,
                 if (has == null)
                   s.size(size)
@@ -131,10 +143,51 @@ class _OfflinePageState extends State<OfflinePage> {
     );
   }
 
-  /// The regions of a country, each with the smaller ones in it. Those are
-  /// hidden once the bigger one is there.
+  /// A row that opens and closes what is under it.
+  Widget _folder(String id, String name, String? about, {double indent = 0}) {
+    final open = _open.contains(id);
+    return ListTile(
+      contentPadding: EdgeInsets.only(left: indent),
+      title: Text(name),
+      subtitle: about == null ? null : Text(about),
+      trailing: Icon(open ? Icons.expand_less : Icons.expand_more),
+      onTap: () => setState(() => open ? _open.remove(id) : _open.add(id)),
+    );
+  }
+
+  List<Region> _sorted(S s, Iterable<Region> regions) {
+    // Without accents, or Österreich would come after Zypern.
+    String key(Region region) => region.nameIn(s.language).words.join(' ');
+    return regions.toList()..sort((a, b) => key(a).compareTo(key(b)));
+  }
+
+  /// The continents, in them the countries and in those the regions, as far as
+  /// they are open.
+  List<Widget> _world(S s, Map<String, Region> all) => [
+    for (final MapEntry(key: id, value: names)
+        in _downloads.continents.entries) ...[
+      _folder(id, names[s.language] ?? names.values.first, null),
+      if (_open.contains(id))
+        for (final country in _sorted(
+          s,
+          all.values.where((r) => r.continent == id),
+        ))
+          if (country.single)
+            _row(s, country, indent: 16)
+          else
+            ..._country(s, country, all),
+    ],
+  ];
+
+  /// A country and, when open, its regions, each with the smaller ones in it.
+  /// Those are hidden once the bigger one is there.
   List<Widget> _country(S s, Region country, Map<String, Region> all) {
-    final regions = all.values.where((r) => r.country == country.id).toList();
+    final regions = _sorted(
+      s,
+      all.values.where((r) => r.country == country.id),
+    );
+    final name = country.nameIn(s.language);
+    final count = s.regionCount(regions.length);
     final missing = [
       for (final id in _downloads.regionsOf(country.id))
         if (!_downloads.installed.containsKey(id) &&
@@ -142,37 +195,58 @@ class _OfflinePageState extends State<OfflinePage> {
           id,
     ];
     return [
-      Text(
-        country.nameIn(s.language),
-        style: Theme.of(context).textTheme.titleLarge,
-      ),
-      if (missing.isNotEmpty)
-        FilledButton.icon(
-          onPressed: () => unawaited(_get(missing)),
-          icon: const Icon(Icons.download),
-          label: Text(s.wholeCountry(_downloads.sizeToGet(missing))),
-        ),
-      for (final region in regions)
-        if (!all.containsKey(region.within)) ...[
-          _row(s, region),
-          if (!_downloads.installed.containsKey(region.id) ||
-              _downloads.queue.contains(region.id))
-            for (final part in regions)
-              if (part.within == region.id) _row(s, part),
-        ],
+      _folder(country.id, name, count, indent: 16),
+      if (_open.contains(country.id)) ...[
+        if (missing.isNotEmpty)
+          FilledButton.icon(
+            onPressed: () => unawaited(_get(missing)),
+            icon: const Icon(Icons.download),
+            label: Text(s.wholeCountry(_downloads.sizeToGet(missing))),
+          ),
+        for (final region in regions)
+          if (!all.containsKey(region.within)) ...[
+            _row(s, region, indent: 32),
+            if (!_downloads.installed.containsKey(region.id) ||
+                _downloads.queue.contains(region.id))
+              for (final part in regions)
+                if (part.within == region.id) _row(s, part, indent: 48),
+          ],
+      ],
     ];
   }
 
-  List<Widget> _summary(S s) {
-    final own = [for (final region in _downloads.own) region.id];
-    final old = [
-      for (final id in own)
-        if (!_downloads.queue.contains(id) && _downloads.sizeToGet([id]) > 0)
-          id,
+  /// What is called like the text in the search field, or is in a country that
+  /// is.
+  List<Widget> _found(S s, Map<String, Region> all) {
+    bool isCalled(Region? region) =>
+        region != null &&
+        region.names.values.any((name) => name.hasWords(_search.text));
+    final found = [
+      for (final region in _sorted(s, all.values.where((r) => !r.shared)))
+        if (isCalled(region) || isCalled(all[region.country]))
+          _row(s, region, country: all[region.country]?.nameIn(s.language)),
     ];
-    final all = _downloads.installed.values.expand((r) => r.parts.values);
+    return found.isEmpty ? [Text(s.noRegion)] : found;
+  }
+
+  /// What is on the device or on its way there.
+  Set<String> get _chosenIds => {
+    for (final region in _downloads.own) region.id,
+    ..._downloads.queue,
+  };
+
+  List<Widget> _chosen(S s, Map<String, Region> all) {
+    final ids = _chosenIds;
+    if (ids.isEmpty) return [Text(s.nothingChosen)];
+    final old = [
+      for (final region in _downloads.own)
+        if (!_downloads.queue.contains(region.id) &&
+            _downloads.sizeToGet([region.id]) > 0)
+          region.id,
+    ];
+    final has = _downloads.installed.values.expand((r) => r.parts.values);
     return [
-      if (own.isNotEmpty) Text(s.onDevice(Region.sizeOf(all))),
+      if (has.isNotEmpty) Text(s.onDevice(Region.sizeOf(has))),
       if (old.isNotEmpty)
         FilledButton.tonal(
           onPressed: () => unawaited(_get(old)),
@@ -183,40 +257,81 @@ class _OfflinePageState extends State<OfflinePage> {
           onPressed: () => _downloads.cancel(_downloads.queue),
           child: Text(s.cancelAll),
         ),
-      if (_downloads.failed) ...[
+      for (final region in _sorted(s, ids.map((id) => all[id]).nonNulls))
+        _row(s, region, country: all[region.country]?.nameIn(s.language)),
+    ];
+  }
+
+  List<Widget> _all(S s, Map<String, Region> all) => [
+    Text(s.offlineAbout),
+    if (_downloads.continents.isNotEmpty) ...[
+      const SizedBox(height: 16),
+      TextField(
+        controller: _search,
+        decoration: InputDecoration(
+          hintText: s.searchRegion,
+          prefixIcon: const Icon(Icons.search),
+        ),
+      ),
+      if (_search.text.trim().isEmpty) ..._world(s, all) else ..._found(s, all),
+    ],
+    const SizedBox(height: 24),
+    Text(s.offlineSources, style: Theme.of(context).textTheme.bodySmall),
+  ];
+
+  Widget _failure(S s) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+    child: Column(
+      children: [
         Text(s.downloadFailed),
         FilledButton.tonal(
           onPressed: () => unawaited(_retry()),
           child: Text(s.retry),
         ),
       ],
-    ];
-  }
+    ),
+  );
 
+  /// Two tabs, for the list not to move under the finger when more is chosen.
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.offlineTitle)),
-      body: ListenableBuilder(
-        listenable: _downloads,
+    return DefaultTabController(
+      length: 2,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([_downloads, _search]),
         builder: (context, _) {
           final all = {..._downloads.installed, ..._downloads.offered};
-          return ListView(
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(s.offlineAbout),
-              const SizedBox(height: 16),
-              ..._summary(s),
-              const SizedBox(height: 16),
-              for (final region in all.values)
-                if (region.country == null) ..._country(s, region, all),
-              const SizedBox(height: 24),
-              Text(
-                s.offlineSources,
-                style: Theme.of(context).textTheme.bodySmall,
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(s.offlineTitle),
+              bottom: TabBar(
+                tabs: [
+                  Tab(text: s.allRegions),
+                  Tab(text: s.chosenRegions(_chosenIds.length)),
+                ],
               ),
-            ],
+            ),
+            body: Column(
+              children: [
+                if (_downloads.failed) _failure(s),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      for (final (at, rows) in [
+                        _all(s, all),
+                        _chosen(s, all),
+                      ].indexed)
+                        ListView(
+                          key: PageStorageKey(at),
+                          padding: const EdgeInsets.all(24),
+                          children: rows,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           );
         },
       ),

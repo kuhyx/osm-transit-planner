@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -87,7 +86,9 @@ void main() {
         'mazowieckie',
         'podlaskie',
         'warsaw',
+        'japan',
       ]);
+      expect(downloads.continents.keys, ['europe', 'asia']);
       expect(downloads.regionsOf('poland'), ['mazowieckie', 'podlaskie']);
       expect(downloads.outdated('warsaw').keys, OfflinePart.values);
       final both = downloads.sizeToGet(['warsaw', 'podlaskie']);
@@ -311,7 +312,7 @@ void main() {
       now = at(27, 12);
       await downloads.refresh();
       expect(release.asked, [
-        'manifest.json',
+        'manifest.json.gz',
         name('poland', OfflinePart.timetable, '2026-12-26'),
         name('warsaw', OfflinePart.timetable, '2026-12-26'),
       ]);
@@ -349,50 +350,38 @@ void main() {
       expect(downloads.installed.keys, contains('podlaskie'));
     });
 
-    test('what the release before left is taken over', () async {
-      final before = Directory('${folder.path}/offline-1')..createSync();
-      void put(String name, String text) =>
-          File('${before.path}/$name').writeAsStringSync(text);
-      final day = {'size': 3, 'date': '2026-12-20T03:00'};
-      put(
-        'installed.json',
-        jsonEncode({
-          'timetable': {'file': 'timetable.bin.gz', ...day},
-          'places': {'file': 'places.bin.gz', ...day},
-          'map': {'file': 'warsaw.pmtiles', ...day},
-        }),
-      );
-      for (final name in ['timetable.bin.gz', 'places.bin.gz']) {
-        put(name, 'old');
-      }
-      put('warsaw.pmtiles', 'map');
+    test('the files of the release before are taken over', () async {
+      await open().get(['warsaw']);
+      files.renameSync('${folder.path}/offline-2');
       final downloads = open();
-      expect(before.existsSync(), isFalse);
-      expect(onDisk(), {
-        'installed.json',
-        'timetable.bin.gz',
-        'warsaw.pmtiles',
-      });
-      expect(downloads.own.single.nameIn('pl'), 'Warszawa i okolice');
-      expect(open().files(OfflinePart.map).single.readAsStringSync(), 'map');
-
-      // The timetable is still fresh, but the addresses are missing.
-      now = at(21, 12);
-      await downloads.refresh();
-      expect(onDisk(), {
-        'installed.json',
-        'warsaw.pmtiles',
-        name('poland', OfflinePart.timetable),
-        name('warsaw', OfflinePart.timetable),
-        name('warsaw', OfflinePart.places),
-      });
+      expect(downloads.own.single.id, 'warsaw');
+      expect(files.existsSync(), isTrue);
+      expect(
+        bytes(downloads.files(OfflinePart.map).single),
+        release.files[name('warsaw', OfflinePart.map)],
+      );
     });
 
-    test('a download the release before had not finished is dropped', () {
-      final before = Directory('${folder.path}/offline-1')..createSync();
-      File('${before.path}/warsaw.pmtiles.part').writeAsStringSync('half');
-      expect(open().installed, isEmpty);
-      expect(before.existsSync(), isFalse);
+    test('its list did not say where a file came from', () {
+      const day = '2026-12-20T03:00:00.000';
+      final part = PartInfo.fromJson(const {
+        'file': 'x',
+        'size': 3,
+        'date': day,
+      });
+      expect(part.release, isEmpty);
+    });
+
+    test('a country that is one region', () async {
+      final downloads = open();
+      await downloads.get(['japan', 'podlaskie']);
+      expect(downloads.own.map((r) => r.id), ['japan', 'podlaskie']);
+      downloads.delete('podlaskie');
+      final next = open();
+      expect(next.installed.keys, ['japan']);
+      expect(next.own.single.continent, 'asia');
+      next.delete('japan');
+      expect(next.installed, isEmpty);
     });
   });
 }

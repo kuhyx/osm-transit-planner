@@ -7,7 +7,8 @@ import 'package:flutter_map/flutter_map.dart' show FlutterMap;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart' show Icons;
+import 'package:material_ui/material_ui.dart'
+    show Icons, ListTile, Tab, TextField;
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/offline/pmtiles.dart';
 import 'package:osm_transit_planner/core/strings.dart';
@@ -87,6 +88,23 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
+  /// Opens what a row holds, by its title.
+  Future<void> open(WidgetTester tester, List<String> titles) async {
+    for (final title in titles) {
+      final row = find.widgetWithText(ListTile, title);
+      await settle(tester, () => row.evaluate().isNotEmpty);
+      await tester.ensureVisible(row);
+      await tester.tap(row);
+      await tester.pump();
+    }
+  }
+
+  Future<void> showTab(WidgetTester tester, String name) async {
+    await tester.tap(find.widgetWithText(Tab, name));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
   testWidgets('a region: download, stop, update, delete, try again', (
     tester,
   ) async {
@@ -99,9 +117,15 @@ void main() {
       ..publish('2026-12-22')
       ..hold = Completer();
     await tester.tap(find.text('Try again'));
+    await settle(tester, () => find.text('Europe').evaluate().isNotEmpty);
+    expect(find.text('Poland'), findsNothing);
+    await showTab(tester, 'Chosen (0)');
+    expect(find.textContaining('Nothing yet'), findsOneWidget);
+    await showTab(tester, 'All countries');
+    await open(tester, ['Europe']);
+    expect(find.text('Regions: 3'), findsOneWidget);
+    await open(tester, ['Poland']);
     final get = find.byTooltip('Download: Warsaw and around');
-    await settle(tester, () => get.evaluate().isNotEmpty);
-    expect(find.text('Poland'), findsOneWidget);
     expect(find.text('3 MB'), findsOneWidget);
     await tester.tap(get);
     await settle(tester, () => find.text('0 MB of 3 MB').evaluate().isNotEmpty);
@@ -117,8 +141,9 @@ void main() {
       tester,
       () => downloads.progress == null && downloads.own.isNotEmpty,
     );
+    await showTab(tester, 'Chosen (1)');
     expect(find.text('On this device: 3 MB'), findsOneWidget);
-    final row = find.textContaining('3 MB · Timetables valid until');
+    final row = find.textContaining('Poland · 3 MB · Timetables valid until');
     expect(row, findsOneWidget);
     expect(get, findsNothing);
 
@@ -133,8 +158,9 @@ void main() {
 
     await tester.tap(find.byTooltip('Delete: Warsaw and around'));
     await tester.pump();
-    expect(get, findsOneWidget);
     expect(find.textContaining('On this device'), findsNothing);
+    await showTab(tester, 'All countries');
+    expect(get, findsOneWidget);
   });
 
   testWidgets('a region without its map does not look finished', (
@@ -142,8 +168,8 @@ void main() {
   ) async {
     release.breakAfter = 1000;
     await openPage(tester);
+    await open(tester, ['Europe', 'Poland']);
     final get = find.byTooltip('Download: Warsaw and around');
-    await settle(tester, () => get.evaluate().isNotEmpty);
     await tester.tap(get);
     await settle(tester, () => downloads.failed);
     expect(downloads.installed, contains('warsaw'));
@@ -171,7 +197,7 @@ void main() {
     release.hold = Completer();
     await openPage(tester);
     final whole = find.text('Download the whole country (7 MB)');
-    await settle(tester, () => whole.evaluate().isNotEmpty);
+    await open(tester, ['Europe', 'Poland']);
     await tester.tap(whole);
     await tester.pumpAndSettle();
     expect(find.textContaining('7 MB of mobile data'), findsOneWidget);
@@ -186,9 +212,11 @@ void main() {
     expect(downloads.queue, ['mazowieckie', 'podlaskie']);
     expect(find.textContaining('Waiting · 2 MB'), findsOneWidget);
     expect(whole, findsNothing);
+    await showTab(tester, 'Chosen (2)');
     await tester.tap(find.text('Cancel all'));
     await tester.pump();
     expect(downloads.queue, isEmpty);
+    await showTab(tester, 'All countries');
     release.hold!.complete();
     release.hold = null;
 
@@ -203,6 +231,38 @@ void main() {
     expect(find.textContaining('whole country'), findsNothing);
   });
 
+  testWidgets('countries are found by name, with their regions', (
+    tester,
+  ) async {
+    await openPage(tester);
+    await open(tester, ['Asia']);
+    expect(find.byTooltip('Download: Japan'), findsOneWidget);
+
+    Future<List<String>> found(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+      return [
+        for (final id in ['Japan', 'Mazovia', 'podlaskie', 'Warsaw and around'])
+          if (find.byTooltip('Download: $id').evaluate().isNotEmpty) id,
+      ];
+    }
+
+    expect(await found('polska'), [
+      'Mazovia',
+      'podlaskie',
+      'Warsaw and around',
+    ]);
+    expect(find.textContaining('Poland · '), findsNWidgets(3));
+    expect(await found('Warszaw'), ['Warsaw and around']);
+    expect(await found('jap'), ['Japan']);
+    expect(await found('Atlantis'), isEmpty);
+    expect(find.text('No such country or region'), findsOneWidget);
+    // An empty field shows the continents again, as they were.
+    expect(await found(' '), ['Japan']);
+    await open(tester, ['Asia']);
+    expect(await found(''), isEmpty);
+  });
+
   testWidgets('Android is told how far a download is', (tester) async {
     release.hold = Completer();
     await openPage(
@@ -211,7 +271,7 @@ void main() {
       button: 'Mapa i rozkłady offline',
     );
     final get = find.byTooltip('Pobierz: podlaskie');
-    await settle(tester, () => get.evaluate().isNotEmpty);
+    await open(tester, ['Europa', 'Polska']);
     percents.clear();
     await tester.tap(get);
     await settle(tester, () => notices.isNotEmpty);

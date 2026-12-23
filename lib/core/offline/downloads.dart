@@ -20,22 +20,21 @@ class Downloads extends ChangeNotifier {
     this.pause = const Duration(seconds: 5),
   }) {
     final old = Directory('${_folder.parent.path}/$_before');
+    if (!_list.existsSync() && old.existsSync()) old.renameSync(_folder.path);
     if (_list.existsSync()) {
       final json = jsonDecode(_list.readAsStringSync()) as Map<String, dynamic>;
       installed = _regions(json['regions'] as List<dynamic>);
       queue = (json['queue'] as List<dynamic>).cast();
-    } else if (old.existsSync()) {
-      _adopt(old);
     }
   }
 
   /// Names the format of the files: a new one gets a new release.
-  static const release = 'offline-2';
+  static const release = 'offline-3';
 
-  /// The release before had one region and no name for it.
-  static const _before = 'offline-1';
+  /// The files of the release before are still good.
+  static const _before = 'offline-2';
   static const _address =
-      'https://github.com/kuhyx/osm-transit-planner/releases/download/$release';
+      'https://github.com/kuhyx/osm-transit-planner/releases/download';
   static const _patience = Duration(seconds: 30);
   static const _fresh = Duration(days: 3);
   static const _step = 1000000;
@@ -53,6 +52,9 @@ class Downloads extends ChangeNotifier {
   /// until known.
   Map<String, Region> installed = const {};
   Map<String, Region> offered = const {};
+
+  /// The names of the continents by language, in the order to show them.
+  Map<String, Map<String, String>> continents = const {};
 
   /// The regions to download, the first one now. Kept, so that it goes on
   /// after the app was closed.
@@ -78,34 +80,8 @@ class Downloads extends ChangeNotifier {
       json['id'] as String: Region.fromJson(json),
   };
 
-  /// Keeps the map and the timetable of the release before. Its addresses are
-  /// in a format of their own: [refresh] gets new ones.
-  void _adopt(Directory old) {
-    final list = File('${old.path}/installed.json');
-    if (list.existsSync()) {
-      final parts = Region.partsOf(
-        jsonDecode(list.readAsStringSync()) as Map<String, dynamic>,
-      )..remove(OfflinePart.places);
-      old.renameSync(_folder.path);
-      installed = {
-        'warsaw': Region(
-          id: 'warsaw',
-          names: const {'pl': 'Warszawa i okolice', 'en': 'Warsaw and around'},
-          box: const [20.7, 52, 21.4, 52.45],
-          country: 'poland',
-          within: 'mazowieckie',
-          parts: parts,
-        ),
-      };
-      _save();
-      _tidy();
-    } else {
-      old.deleteSync(recursive: true);
-    }
-  }
-
   /// The regions on the device, without their countries.
-  Iterable<Region> get own => installed.values.where((r) => r.country != null);
+  Iterable<Region> get own => installed.values.where((r) => !r.shared);
 
   /// The files of [part] on the device, or only those for one of [places].
   List<File> files(OfflinePart part, [List<LatLng>? places]) => [
@@ -141,12 +117,17 @@ class Downloads extends ChangeNotifier {
 
   Future<void> _ask() async {
     final answer = await _http
-        .get(Uri.parse('$_address/manifest.json'))
+        .get(Uri.parse('$_address/$release/manifest.json.gz'))
         .timeout(_patience);
     if (answer.statusCode != HttpStatus.ok) {
       throw http.ClientException('status ${answer.statusCode}');
     }
-    final all = jsonDecode(utf8.decode(answer.bodyBytes)) as Map;
+    final all = jsonDecode(utf8.decode(gzip.decode(answer.bodyBytes))) as Map;
+    continents = {
+      for (final json
+          in (all['continents'] as List).cast<Map<String, dynamic>>())
+        json['id'] as String: (json['name'] as Map<String, dynamic>).cast(),
+    };
     offered = _regions([
       ...all['countries'] as List,
       ...all['regions'] as List,
@@ -309,7 +290,10 @@ class Downloads extends ChangeNotifier {
     final half = _at('${info.file}$_half');
     final has = half.existsSync() ? half.lengthSync() : 0;
     if (has < info.size) {
-      final request = http.Request('GET', Uri.parse('$_address/${info.file}'));
+      final request = http.Request(
+        'GET',
+        Uri.parse('$_address/${info.release}/${info.file}'),
+      );
       if (has > 0) request.headers['Range'] = 'bytes=$has-';
       final answer = await _http.send(request).timeout(_patience);
       final goesOn = answer.statusCode == HttpStatus.partialContent;
@@ -386,8 +370,7 @@ class Downloads extends ChangeNotifier {
     installed = {...left}
       ..removeWhere(
         (country, region) =>
-            region.country == null &&
-            !left.values.any((r) => r.country == country),
+            region.shared && !left.values.any((r) => r.country == country),
       );
     _save();
     _tidy();

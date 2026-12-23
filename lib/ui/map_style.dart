@@ -110,6 +110,19 @@ const List<(String, String, List<String>, Map<int, num>)> _roads = [
   ('#e892a2', '#dc2a67', ['motorway', 'motorway_link'], {6: 1, 14: 6, 16: 13}),
 ];
 
+/// What is not written in our letters gets a name that is, where there is one.
+const List<Object> _name = [
+  'case',
+  ['has', 'script'],
+  [
+    'coalesce',
+    ['get', 'name:pl'],
+    ['get', 'name:en'],
+    ['get', 'name'],
+  ],
+  ['get', 'name'],
+];
+
 Map<int, num> _wider(Map<int, num> widths) =>
     widths.map((zoom, width) => MapEntry(zoom, width + 1.2));
 
@@ -163,7 +176,7 @@ _Json _label(
   ..._layer('symbol', layer, color, filter),
   'minzoom': zoom,
   'layout': {
-    'text-field': ['get', 'name'],
+    'text-field': _name,
     'text-size': size,
     if (along) 'symbol-placement': 'line',
   },
