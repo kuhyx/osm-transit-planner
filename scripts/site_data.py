@@ -23,6 +23,10 @@ from pmtiles.tile import zxy_to_tileid
 from pmtiles.writer import Writer
 
 RELEASES = "https://github.com/kuhyx/osm-transit-planner/releases/download"
+LISTING = (
+    "https://raw.githubusercontent.com/kuhyx/osm-transit-planner"
+    "/offline-3-manifest/manifest.json.gz"
+)
 # The same box as siteBox in lib/site/site_data.dart.
 WEST, SOUTH, EAST, NORTH = 20.85, 52.13, 21.15, 52.33
 # Deeper zooms are drawn from these tiles; one more doubles the download.
@@ -73,7 +77,7 @@ def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     listing = cache / "manifest.json.gz"
-    get(f"{RELEASES}/offline-3/{listing.name}", listing)
+    get(LISTING, listing)
     manifest = json.loads(gzip.decompress(listing.read_bytes()))
     parts = {
         owner["id"]: owner["parts"]

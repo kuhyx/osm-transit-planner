@@ -35,6 +35,12 @@ class Downloads extends ChangeNotifier {
   static const _before = 'offline-2';
   static const _address =
       'https://github.com/kuhyx/osm-transit-planner/releases/download';
+
+  /// Lists the files. It is not in a release, where replacing it takes a minute
+  /// without any.
+  static const _manifest =
+      'https://raw.githubusercontent.com/kuhyx/osm-transit-planner'
+      '/$release-manifest/manifest.json.gz';
   static const _patience = Duration(seconds: 30);
   static const _fresh = Duration(days: 3);
   static const _step = 1000000;
@@ -116,9 +122,7 @@ class Downloads extends ChangeNotifier {
   Future<void> check() => _guarded(_ask);
 
   Future<void> _ask() async {
-    final answer = await _http
-        .get(Uri.parse('$_address/$release/manifest.json.gz'))
-        .timeout(_patience);
+    final answer = await _http.get(Uri.parse(_manifest)).timeout(_patience);
     if (answer.statusCode != HttpStatus.ok) {
       throw http.ClientException('status ${answer.statusCode}');
     }

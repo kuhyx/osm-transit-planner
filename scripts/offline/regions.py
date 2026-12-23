@@ -1,6 +1,8 @@
 """The regions the app offers for download, and which points are in them."""
 
 import json
+import os
+import time
 import urllib.request
 from collections import defaultdict
 from functools import cache, cached_property
@@ -11,6 +13,7 @@ FOLDER = Path(__file__).parent
 # The edges of an outline are kept by strips of this height, in 1e-5 degrees.
 STRIP = 1000
 DOWNLOADS = "https://download.geofabrik.de/"
+TRIES = 5
 
 
 def catalogue() -> dict[str, list]:
@@ -22,15 +25,28 @@ def catalogue() -> dict[str, list]:
     return everything
 
 
+def index() -> bytes:
+    for tried in range(TRIES):
+        time.sleep(20 * tried)
+        try:
+            url = DOWNLOADS + "index-v1.json"
+            with urllib.request.urlopen(url, timeout=120) as answer:
+                return answer.read()
+        except OSError as error:
+            print(f"{url}: {error}", flush=True)
+    raise SystemExit("cannot read the outlines")
+
+
 @cache
 def geofabrik() -> dict[str, dict]:
     """The extracts of Geofabrik, with their outlines. A name like us/texas, which
     is no good for a file, is us-texas here."""
     kept = FOLDER / "outlines/index-v1.json"
     if not kept.exists():
-        with urllib.request.urlopen(DOWNLOADS + "index-v1.json", timeout=120) as answer:
-            data = answer.read()
-        kept.write_bytes(data)
+        # Several processes may do this at once.
+        part = kept.with_name(f"{kept.name}.{os.getpid()}.part")
+        part.write_bytes(index())
+        part.rename(kept)
     areas = {}
     for one in json.loads(kept.read_text())["features"]:
         about = one["properties"]

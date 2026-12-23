@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from base64 import b64encode
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
 from functools import cache
@@ -31,6 +32,7 @@ from regions import catalogue
 
 TAG = "offline-3"
 REPO = "kuhyx/osm-transit-planner"
+BRANCH = f"{TAG}-manifest"
 MANIFEST = "manifest.json.gz"
 ENDINGS = {"map": "pmtiles", "timetable": "bin.gz", "places": "places"}
 NAME = re.compile(r"(.+)-(map|timetable|places)-(\d{8}-\d{4})(?:-(\d{8}))?\.")
@@ -186,31 +188,37 @@ def write_manifest() -> None:
         made = manifest(releases)
         if not made["regions"]:
             raise SystemExit("nothing uploaded")
-        with tempfile.TemporaryDirectory() as folder:
-            name = f"manifest-{time.time_ns()}.json.gz"
-            path = Path(folder) / name
-            text = json.dumps(made, ensure_ascii=False, separators=(",", ":"))
-            path.write_bytes(gzip.compress(text.encode()))
-            send(TAG, str(path))
-        replace(name)
+        text = json.dumps(made, ensure_ascii=False, separators=(",", ":"))
+        put(gzip.compress(text.encode()))
         print(f"{len(made['regions'])} regions, {len(found)} files", flush=True)
 
 
-def replace(name: str) -> None:
-    """Gives the manifest its real name: the app is without one only for a blink."""
-    files = f"repos/{REPO}/releases/assets"
+def put(content: bytes) -> None:
+    """Replaces the manifest, the only file of its branch, which has no history.
+
+    In a release the app would be without one for a minute each time.
+    """
+
+    def git(what: str, method: str = "POST", **body: object) -> str | None:
+        command = ("gh", "api", "-X", method, f"repos/{REPO}/git/{what}")
+        options = (*command, "--input", "-", "--jq", ".sha // .object.sha")
+        text = json.dumps(body)
+        done = subprocess.run(
+            options, check=False, input=text, stdout=subprocess.PIPE, text=True
+        )
+        return done.stdout.strip() if done.returncode == 0 else None
+
     for tried in range(TRIES):
-        time.sleep(tried)
-        ids = {f["name"]: f["id"] for f in listed()[TAG]}
-        if name not in ids:
-            continue
-        if MANIFEST in ids:
-            gh("api", "-X", "DELETE", f"{files}/{ids[MANIFEST]}")
-        renamed = ("-X", "PATCH", f"{files}/{ids[name]}", "-f", f"name={MANIFEST}")
-        # When another job was faster, its manifest goes, too.
-        if gh("api", *renamed) is not None:
+        time.sleep(10 * tried)
+        blob = git("blobs", content=b64encode(content).decode(), encoding="base64")
+        file = {"path": MANIFEST, "mode": "100644", "type": "blob", "sha": blob}
+        tree = git("trees", tree=[file])
+        commit = git("commits", message="What there is to download", tree=tree)
+        if git(f"refs/heads/{BRANCH}", "PATCH", sha=commit, force=True) or git(
+            "refs", ref=f"refs/heads/{BRANCH}", sha=commit
+        ):
             return
-    raise SystemExit("cannot replace the manifest")
+    raise SystemExit("cannot write the manifest")
 
 
 def clean() -> None:
@@ -220,7 +228,7 @@ def clean() -> None:
     def old(one: dict) -> bool:
         return now - datetime.fromisoformat(one["created_at"]) > GRACE
 
-    needed = {MANIFEST}
+    needed = set()
     for (region, _), files in versions(releases).items():
         # Those from before the first one everybody has had the time to find.
         count = next((i for i, one in enumerate(files) if old(one)), len(files)) + 1

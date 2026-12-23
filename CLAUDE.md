@@ -50,7 +50,8 @@ Created by todoImplementer from todo note `f4ce0990`.
 - `.github/workflows/{timetable,map}.yml` pack them in the jobs `batches.py` makes;
   by hand: `gh workflow run map.yml -f ids="japan kanto"` (empty: the world, a day).
   `publish.py` uploads to releases `offline-3-CONTINENT-PART` and makes the manifest
-  in `offline-3` from the list of all files, so jobs may run side by side. A format
+  from the list of all files, so jobs may run side by side. It is the only file of
+  the branch `offline-3-manifest`: replaced in a release it was gone for a minute. A format
   change needs a new tag, in `publish.py`, `site_data.py` and `downloads.dart`:
   installed apps keep reading the old one.
 - A region `within` another goes away once the bigger one is there. File names

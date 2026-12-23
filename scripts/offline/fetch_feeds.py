@@ -10,9 +10,10 @@ A feed that cannot be had stays as it was the last time.
 import os
 import re
 import sys
-import urllib.error
+import time
 import urllib.request
 from email.utils import formatdate, parsedate_to_datetime
+from http.client import HTTPException
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -24,6 +25,7 @@ FEED = re.compile(r'href="([^"/]+\.gtfs\.zip)".*?(\d+)\s*$', re.MULTILINE)
 BETTER = {
     "pl_Polish-Trains.gtfs.zip": "https://mkuran.pl/gtfs/polish_trains.zip",
 }
+TRIES = 4
 HEADERS = {"User-Agent": "osm-transit-planner/0.1.0 (+https://github.com/kuhyx)"}
 
 
@@ -44,18 +46,22 @@ def ask(url: str, since: float | None = None) -> tuple[bytes, str]:
 
 
 def fetch(name: str, to: Path) -> str:
-    try:
-        data, changed = ask(
-            BETTER.get(name) or SOURCE + quote(name),
-            to.stat().st_mtime if to.exists() else None,
-        )
-    except urllib.error.HTTPError as error:
-        if error.code == 304:
-            return "same"
-        print(f"{name}: {error}")
-        return "failed"
-    except OSError as error:
-        print(f"{name}: {error}")
+    for tried in range(TRIES):
+        time.sleep(20 * tried)
+        try:
+            data, changed = ask(
+                BETTER.get(name) or SOURCE + quote(name),
+                to.stat().st_mtime if to.exists() else None,
+            )
+            break
+        except (OSError, HTTPException) as error:
+            code = getattr(error, "code", None)
+            if code == 304:
+                return "same"
+            print(f"{name}: {error!r}", flush=True)
+            if code == 404:
+                return "failed"
+    else:
         return "failed"
     part = to.with_name(to.name + ".part")
     part.write_bytes(data)

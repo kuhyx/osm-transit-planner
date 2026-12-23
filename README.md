@@ -47,8 +47,9 @@ Transitous is for open-source, non-commercial apps and asks for at most 720
 trip plans a day. The OpenStreetMap tile server is for light use too. Before
 many people use this app, move it to your own servers.
 
-The files for offline use are in the releases that start with
-[`offline-3`](https://github.com/kuhyx/osm-transit-planner/releases/tag/offline-3):
+The files for offline use are in the
+[releases](https://github.com/kuhyx/osm-transit-planner/releases) that start with
+`offline-3`, listed by the only file of the branch `offline-3-manifest`:
 the map is cut from [Protomaps](https://protomaps.com), addresses come from
 [Geofabrik](https://download.geofabrik.de), timetables from the feeds
 [Transitous](https://transitous.org/sources/) collects, and those of PKP PLK
