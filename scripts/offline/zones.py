@@ -52,4 +52,4 @@ def zones_of(places: Sequence[tuple[int, int]]) -> tuple[list[str], list[int]]:
         first.setdefault(clock(name), name)
     order = {name: i for i, name in enumerate(first.values())}
     number = {name: order[first[clock(name)]] for name in set(names)}
-    return list(order), [number[name] for name in names]
+    return list(order) or ["Etc/UTC"], [number[name] for name in names]

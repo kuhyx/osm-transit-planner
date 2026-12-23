@@ -39,7 +39,7 @@ class OfflinePlaces {
   }
 
   new _(ByteReader head, this._houses)
-    : _zone = head.text(),
+    : _first = head.text(),
       _cities = Lines(head.text()),
       _cityWords = Lines(head.text()),
       _names = Lines(head.text()),
@@ -71,6 +71,7 @@ class OfflinePlaces {
       start += size;
       return block;
     });
+    _zones = head.zones(_first, count);
   }
 
   static const version = 2;
@@ -88,7 +89,7 @@ class OfflinePlaces {
   /// a street, which have a stop each.
   static const _same = 2000;
 
-  final String _zone;
+  final String _first;
   final Lines _cities;
   final Lines _cityWords;
   final Lines _names;
@@ -101,9 +102,11 @@ class OfflinePlaces {
   late final Int32List _lats;
   late final Int32List _lons;
   late final List<_Block> _blocks;
+  late final (List<String>, Uint8List) _zones;
   final ByteReader Function(_Block block) _houses;
   final Map<int, List<List<(String, LatLng)>>> _read = {};
 
+  String _zone(int entry) => _zones.$1[_zones.$2[entry]];
   LatLng _at(int entry) => LatLng(_lats[entry] / _grid, _lons[entry] / _grid);
 
   /// The house numbers of each street of a block.
@@ -127,7 +130,7 @@ class OfflinePlaces {
     area: _cities[_links[street]],
     position: house.$2,
     kind: PlaceKind.address,
-    tz: _zone,
+    tz: _zone(street),
   );
 
   Place _place(int entry) {
@@ -149,7 +152,7 @@ class OfflinePlaces {
           : _kinds[entry] == 0
           ? PlaceKind.stop
           : PlaceKind.poi,
-      tz: _zone,
+      tz: _zone(entry),
     );
   }
 
@@ -165,9 +168,13 @@ class OfflinePlaces {
     /// Whether an entry is called like all that is asked, and nothing else.
     final whole = asked.join(' ').length;
     int rank(int entry) {
-      if (_words.lengthOf(entry) != whole) return 1;
-      final own = _words[entry].split(' ');
-      return own.length == asked.length && asked.every(own.contains) ? 0 : 1;
+      if (_words.lengthOf(entry) < whole) return 1;
+      for (final name in _words[entry].split('/')) {
+        if (name.length != whole) continue;
+        final own = name.split(' ');
+        if (own.length == asked.length && asked.every(own.contains)) return 0;
+      }
+      return 1;
     }
 
     // The last word may still be half typed, unless it is a number.

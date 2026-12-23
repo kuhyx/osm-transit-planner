@@ -25,6 +25,8 @@ class ByteReader {
   final Uint8List _data;
   int _at = 0;
 
+  bool get atEnd => _at >= _data.length;
+
   int number() {
     var value = 0;
     var shift = 0;
@@ -51,6 +53,21 @@ class ByteReader {
 
   List<T> list<T>(T Function() read) =>
       List.generate(number(), (_) => read(), growable: false);
+
+  /// The clocks used in a file, the most common first, and the number of the
+  /// one of each of its [count] entries. Old files end before that: they only
+  /// have the clock [first].
+  (List<String>, Uint8List) zones(String first, int count) {
+    final numbers = Uint8List(count);
+    if (atEnd) return ([first], numbers);
+    final names = list(text);
+    if (names.length > 1) {
+      for (var i = 0; i < count; i++) {
+        numbers[i] = number();
+      }
+    }
+    return (names, numbers);
+  }
 
   /// A position, stored as the way there from the one before.
   LatLng position((int, int) last, void Function((int, int)) keep) {

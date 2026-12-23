@@ -28,7 +28,7 @@ int? earliest(Timetable table, int from, {int within = 6 * 3600}) {
         for (var day = 0; day < table.dayCount; day++)
           if (run.runsOn(day))
             for (var i = 0; i < p.stops.length - 1; i++)
-              (Ride(p, run, table.startOf(day), i, i + 1), (run, day)),
+              (Ride(p, run, table.startOf(day, p.zone), i, i + 1), (run, day)),
   ].where((h) => h.$1.departure >= from && h.$1.departure < from + within);
   final aboard = <(Run, int)>{};
   int? best;

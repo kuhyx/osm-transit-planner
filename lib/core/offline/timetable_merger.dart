@@ -18,15 +18,22 @@ class TimetableMerger {
   final List<Pattern> patterns = [];
   final Map<(int, int), List<LatLng>> shapes = {};
 
+  /// The clocks used, by number, and that of each stop.
+  final Map<String, int> zones = {};
+  final List<int> zoneOf = [];
+
   final Map<(String, String, LatLng, bool), int> _numbers = {};
 
   /// Label, headsign and stops of the patterns of the files before.
   final Set<(String, String?, String)> _known = {};
 
+  int _zone(String name) => zones.putIfAbsent(name, () => zones.length);
+
   int _stop(OfflineStop stop) => _numbers.putIfAbsent(
     (stop.name, stop.platform, stop.position, stop.stepFree),
     () {
       stops.add(stop);
+      zoneOf.add(0);
       return stops.length - 1;
     },
   );
@@ -43,8 +50,10 @@ class TimetableMerger {
     return days;
   }
 
-  /// Adds the rest of a file that starts on [first] and has [count] days.
-  void add(ByteReader data, int first, int count) {
+  /// Adds the rest of a file that starts on [first] and has [count] days, by
+  /// the clock of [zone].
+  void add(ByteReader data, String zone, int first, int count) {
+    final clock = _zone(zone);
     final agencies = data.list(data.text);
     final lines = data.list(() {
       final agency = agencies[data.number()];
@@ -80,25 +89,30 @@ class TimetableMerger {
       return times;
     });
     final days = data.list(() => _days(data, _firstDay - first, count));
-    final own = <(String, String?, String)>{};
+    final seen = <(String, String?, String)>{};
     for (var n = data.number(); n > 0; n--) {
-      final pattern = _pattern(data, lines, numbers, profiles, days);
+      final pattern = _pattern(data, clock, lines, numbers, profiles, days);
       final Line(:label, :headsign) = pattern.line;
       final key = (label, headsign, pattern.stops.join(' '));
-      own.add(key);
+      seen.add(key);
       if (!_known.contains(key)) patterns.add(pattern);
     }
-    _known.addAll(own);
+    _known.addAll(seen);
     for (var n = data.number(); n > 0; n--) {
       final hop = (numbers[data.number()], numbers[data.number()]);
       final from = stops[hop.$1].position;
       last = ((from.latitude * 1e5).round(), (from.longitude * 1e5).round());
       shapes[hop] = data.list(position);
     }
+    final (names, own) = data.zones(zone, numbers.length);
+    for (final (i, stop) in numbers.indexed) {
+      zoneOf[stop] = _zone(names[own[i]]);
+    }
   }
 
   Pattern _pattern(
     ByteReader data,
+    int zone,
     List<Line> lines,
     List<int> numbers,
     List<Int32List> profiles,
@@ -129,6 +143,7 @@ class TimetableMerger {
         final service = data.number();
         return Run(start, times, days[service >> 1], wheelchair: service.isOdd);
       }),
+      zone: zone,
     );
   }
 }

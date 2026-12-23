@@ -5,7 +5,9 @@ usage: make_fixtures.py   (after a change of a packer or of this city)
 
 Trams go from Wolska to Centrum and Rondo, buses from there to Idzikowskiego;
 the timetable is that of 2026-12-22 to 28. The trains of the country have a file
-of their own, that of 2026-12-20 to 31. Białystok is another region.
+of their own, that of 2026-12-20 to 31. Białystok is another region. Trains from
+Portugal go on to Spain, where the clocks are an hour ahead; "abroad" has places in
+three countries, two of them with other alphabets.
 """
 
 import tempfile
@@ -73,6 +75,24 @@ r,52.2205,20.9890
 r,52.2300,21.0300
 r,52.2520,21.0520
 """,
+}
+
+
+BORDER = {
+    "agency": "agency_id,agency_name,agency_timezone\n"
+    "1,CP,Europe/Lisbon\n2,Renfe,Europe/Madrid\n",
+    "routes": """route_id,agency_id,route_type,route_short_name,route_long_name
+C,1,2,Celta,
+M,2,2,MD,
+""",
+    "stops": """stop_id,stop_name,stop_lat,stop_lon
+porto,Porto,41.1488,-8.5855
+valenca,Valença,42.0252,-8.6360
+vigo,Vigo,42.2340,-8.7120
+""",
+    "calendar": "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,"
+    "start_date,end_date\nall,1,1,1,1,1,1,1,20261201,20261231\n",
+    "calendar_dates": "service_id,date,exception_type\neve,20261224,1\n",
 }
 
 
@@ -164,6 +184,15 @@ def rail() -> Feed:
     return feed
 
 
+def border() -> Feed:
+    feed = Feed()
+    feed.trip("c,C,all,Valença,,1,", "8:00", [("porto", 0), ("valenca", 120)])
+    # By the clock of Madrid.
+    feed.trip("m,M,all,Vigo,,1,", "11:30", [("valenca", 0), ("vigo", 30)])
+    feed.trip("n,M,eve,Vigo,,1,", "0:30", [("valenca", 0), ("vigo", 30)])
+    return feed
+
+
 def node(number: int, lat: float, lon: float, **tags: str) -> str:
     inside = "".join(
         f'<tag k="{k.replace("__", ":")}" v="{v}"/>' for k, v in tags.items()
@@ -195,14 +224,46 @@ def places() -> str:
         (52.2495, 21.0290, {}),
         (52.2505, 21.0310, {}),
     ]
-    body = "".join(
-        node(i, lat, lon, **tags) for i, (lat, lon, tags) in enumerate(nodes, 1)
-    )
     cinema = (
         '<way id="1" version="1"><nd ref="16"/><nd ref="17"/>'
         '<tag k="name" v="Kino Muranów"/><tag k="amenity" v="cinema"/></way>'
     )
-    return f'<osm version="0.6" generator="made up">\n{body}{cinema}</osm>\n'
+    return extract(nodes, cinema)
+
+
+def extract(nodes: list[tuple], ways: str = "") -> str:
+    body = "".join(
+        node(i, lat, lon, **tags) for i, (lat, lon, tags) in enumerate(nodes, 1)
+    )
+    return f'<osm version="0.6" generator="made up">\n{body}{ways}</osm>\n'
+
+
+def abroad() -> str:
+    def named(name: str, **more: str) -> dict[str, str]:
+        return {"name": name} | {f"name__{k}": v for k, v in more.items()}
+
+    def house(street: str, number: str, city: str) -> dict[str, str]:
+        found = {"addr__street": street, "addr__housenumber": number}
+        return found | {"addr__city": city}
+
+    vienna = named("Wien", en="Vienna", pl="Wiedeń")
+    kyiv = named("Київ", en="Kyiv", pl="Kijów")
+    return extract(
+        [
+            (48.2085, 16.3721, house("Große Straße", "1", "Wien")),
+            (48.2090, 16.3721, house("Große Straße", "3", "Wien")),
+            (48.2082, 16.3738, vienna | {"place": "city"}),
+            (50.4501, 30.5234, house("Хрещатик", "22", "Київ")),
+            (50.4501, 30.5230, named("Хрещатик", en="Khreshchatyk") | {"highway": "x"}),
+            (50.4500, 30.5236, kyiv | {"place": "city"}),
+            (
+                35.6812,
+                139.7671,
+                named("東京駅", ja_rm="Tōkyō-eki") | {"railway": "halt"},
+            ),
+            (35.7000, 139.7000, named("神社") | {"tourism": "yes"}),
+        ]
+    )
 
 
 def pack(region: str, feed: Feed, tables: dict[str, str], days: tuple) -> bytes:
@@ -223,6 +284,7 @@ def main() -> None:
     files = {
         "warsaw.bin.gz": pack("warsaw", city(), CITY, (22, 31)),
         "poland.bin.gz": pack("poland", rail(), RAIL, (20, 31)),
+        "portugal.bin.gz": pack("portugal", border(), BORDER, (20, 31)),
     }
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "country.osm"
@@ -231,6 +293,10 @@ def main() -> None:
             found = build_places.Places(Outline.of(region))
             found.read(str(path))
             files[f"{region}.places"] = found.write()
+        path.write_text(abroad())
+        found = build_places.Places(None)
+        found.read(str(path))
+        files["abroad.places"] = found.write()
     for name, data in files.items():
         (FIXTURES / name).write_bytes(data)
 

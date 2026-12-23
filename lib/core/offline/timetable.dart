@@ -39,7 +39,7 @@ class Run {
 
 /// The runs of a line with the same stops, ordered by their start.
 class Pattern {
-  new(this.line, this.stops, this._rules, this.runs)
+  new(this.line, this.stops, this._rules, this.runs, {required this.zone})
     : latest = List.generate(
         stops.length,
         (i) => runs.fold(0, (m, r) {
@@ -51,6 +51,9 @@ class Pattern {
 
   final Line line;
   final List<int> stops;
+
+  /// The number of the clock its times are by.
+  final int zone;
   final List<int> _rules;
   final List<Run> runs;
 
@@ -65,7 +68,8 @@ class Pattern {
 /// All timetables of the downloaded area.
 class Timetable {
   new _({
-    required this.zone,
+    required this.zones,
+    required this._zoneOf,
     required this.firstDay,
     required this.dayCount,
     required this.stops,
@@ -82,10 +86,12 @@ class Timetable {
     final end = heads.map((h) => h.first + h.count).reduce(min);
     final merger = TimetableMerger(first, max(0, end - first));
     for (final (i, data) in readers.indexed) {
-      merger.add(data, heads[i].first, heads[i].count);
+      final (:zone, :first, :count) = heads[i];
+      merger.add(data, zone, first, count);
     }
     return Timetable._(
-      zone: heads.first.zone,
+      zones: merger.zones.keys.toList(),
+      zoneOf: merger.zoneOf,
       firstDay: DateTime.utc(1970).add(Duration(days: first)),
       dayCount: merger.dayCount,
       stops: merger.stops,
@@ -104,7 +110,12 @@ class Timetable {
   /// Grows when the file format changes; older apps keep what they have.
   static const version = 1;
 
-  final String zone;
+  /// The clocks used in the area; days are counted by the first one.
+  final List<String> zones;
+  final List<int> _zoneOf;
+
+  /// The clock people use at [stop].
+  String zoneAt(int stop) => zones[_zoneOf[stop]];
 
   /// The first service day, as a date in UTC.
   final DateTime firstDay;
@@ -125,16 +136,18 @@ class Timetable {
   final List<Pattern> patterns;
   final Map<(int, int), List<LatLng>> _shapes;
 
-  /// When service day number [day] starts, in seconds since 1970. Timetables
-  /// count from 12 hours before noon, so that clock changes do not matter.
-  int startOf(int day) {
+  /// When service day number [day] starts by the clock number [zone], in
+  /// seconds since 1970. Timetables count from 12 hours before noon, so that
+  /// clock changes do not matter.
+  int startOf(int day, int zone) {
     final noon = firstDay.add(Duration(days: day, hours: 12));
-    return instantOf(noon, zone).millisecondsSinceEpoch ~/ 1000 - 12 * 3600;
+    return instantOf(noon, zones[zone]).millisecondsSinceEpoch ~/ 1000 -
+        12 * 3600;
   }
 
   /// The number of the service day of [time].
   int dayOf(DateTime time) {
-    final wall = wallClock(time, zone);
+    final wall = wallClock(time, zones.first);
     return DateTime.utc(
       wall.year,
       wall.month,

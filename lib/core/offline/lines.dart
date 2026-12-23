@@ -14,6 +14,9 @@ class Lines {
   static const _newline = 0x0a;
   static const _space = 0x20;
 
+  /// Between the names of one entry: "wien/vienna/wieden".
+  static const _or = 0x2f;
+
   final String _text;
   late final Int32List _starts;
 
@@ -22,8 +25,11 @@ class Lines {
   String operator [](int line) =>
       _text.substring(_starts[line], _starts[line + 1] - 1);
 
-  bool _gap(int at) =>
-      at < 0 || at == _text.length || _text.codeUnitAt(at) <= _space;
+  bool _gap(int at) {
+    if (at < 0 || at == _text.length) return true;
+    final unit = _text.codeUnitAt(at);
+    return unit <= _space || unit == _or;
+  }
 
   /// 1 for each line that has [word], or one that starts with it when its end
   /// is still to be typed; else 0.

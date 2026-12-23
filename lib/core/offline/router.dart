@@ -80,7 +80,9 @@ class Router {
   /// The search counts seconds from here. Android keeps numbers over 30 bits,
   /// like seconds since 1970, as objects: that made it 10 times slower.
   int _zero = 0;
-  List<(int, int)> _days = const [];
+
+  /// The days to look at and when they start, by each clock of the table.
+  List<List<(int, int)>> _days = const [];
   List<List<_At?>> _ready = const [];
   List<List<int>> _arrived = const [];
   List<int> _goal = const [];
@@ -118,8 +120,11 @@ class Router {
     _zero = first;
     final limit = arrival == null ? _never : arrival - first;
     _days = [
-      for (var d = max(0, day(first) - 1); d <= day(last) + 1; d++)
-        if (table.knownDay(d) != null) (d, table.startOf(d) - first),
+      for (var zone = 0; zone < table.zones.length; zone++)
+        [
+          for (var d = max(0, day(first) - 1); d <= day(last) + 1; d++)
+            if (table.knownDay(d) != null) (d, table.startOf(d, zone) - first),
+        ],
     ];
     final count = table.stops.length;
     _ready = List.generate(_rides, (_) => List.filled(count, null));
@@ -220,7 +225,7 @@ class Router {
     final runs = pattern.runs;
     Ride? best;
     var before = limit;
-    for (final (day, start) in _days) {
+    for (final (day, start) in _days[pattern.zone]) {
       var low = 0;
       var high = runs.length;
       while (low < high) {
@@ -299,7 +304,7 @@ class Router {
   /// The last run like [ride] that arrives by [limit], to wait less.
   Ride _latest(Ride ride, int limit) {
     var best = ride;
-    for (final (day, start) in _days) {
+    for (final (day, start) in _days[ride.pattern.zone]) {
       for (final run in ride.pattern.runs) {
         final later = Ride(ride.pattern, run, start, ride.board, ride.leave);
         final better = later.departure > best.departure;

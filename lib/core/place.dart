@@ -102,11 +102,44 @@ class Place {
   int get hashCode => Object.hash(name, position);
 }
 
-const _accents = 'ąćęłńóśźżäöüáéíčěřšůýž';
-const _plain = 'acelnoszzaouaeicersuyz';
-final Map<int, int> _folds = {
-  for (var i = 0; i < _accents.length; i++)
-    _accents.codeUnitAt(i): _plain.codeUnitAt(i),
+/// The letters of all alphabets like ours, by what people type for them.
+/// `scripts/offline/build_places.py` has the same.
+const _accents = {
+  'a': 'àáâãäåāăąǎǟǡǻȁȃȧḁạảấầẩẫậắằẳẵặ',
+  'ae': 'æ',
+  'b': 'ḃḅḇ',
+  'c': 'çćĉċčḉ',
+  'd': 'ðđďḋḍḏḑḓ',
+  'e': 'èéêëēĕėęěȅȇȩḕḗḙḛḝẹẻẽếềểễệ',
+  'f': 'ḟ',
+  'g': 'ĝğġģǧǵḡ',
+  'h': 'ħĥȟḣḥḧḩḫẖ',
+  'i': 'ıìíîïĩīĭįǐȉȋḭḯỉị',
+  'j': 'ĵǰ',
+  'k': 'ķǩḱḳḵ',
+  'l': 'łĺļľḷḹḻḽ',
+  'm': 'ḿṁṃ',
+  'n': 'ñńņňǹṅṇṉṋ',
+  'o': 'øòóôõöōŏőơǒǫǭȍȏȫȭȯȱṍṏṑṓọỏốồổỗộớờởỡợ',
+  'oe': 'œ',
+  'p': 'ṕṗ',
+  'r': 'ŕŗřȑȓṙṛṝṟ',
+  's': 'śŝşšșṡṣṥṧṩ',
+  'ss': 'ß',
+  't': 'ŧţťțṫṭṯṱẗ',
+  'th': 'þ',
+  'u': 'ùúûüũūŭůűųưǔǖǘǚǜȕȗṳṵṷṹṻụủứừửữự',
+  'v': 'ṽṿ',
+  'w': 'ŵẁẃẅẇẉẘ',
+  'x': 'ẋẍ',
+  'y': 'ýÿŷȳẏẙỳỵỷỹ',
+  'z': 'źżžẑẓẕ',
+};
+final Map<int, String> _folds = {
+  for (final MapEntry(key: plain, value: accented) in _accents.entries)
+    for (final letter in accented.codeUnits) letter: plain,
+  // Accents that follow their letter.
+  for (var accent = 0x300; accent < 0x370; accent++) accent: '',
 };
 final _gaps = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
@@ -115,11 +148,14 @@ extension WordMatch on String {
   bool hasWords(String text) => words.haveAll(text.words);
 
   /// The words of this in lower case, without accents.
-  List<String> get words =>
-      String.fromCharCodes(toLowerCase().codeUnits.map((c) => _folds[c] ?? c))
-          .split(_gaps)
-          .where((w) => w.isNotEmpty)
-          .toList();
+  List<String> get words {
+    final plain = StringBuffer();
+    for (final unit in toLowerCase().codeUnits) {
+      final other = _folds[unit];
+      other == null ? plain.writeCharCode(unit) : plain.write(other);
+    }
+    return plain.toString().split(_gaps).where((w) => w.isNotEmpty).toList();
+  }
 }
 
 extension WordsMatch on List<String> {

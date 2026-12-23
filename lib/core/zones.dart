@@ -1,4 +1,4 @@
-import 'package:timezone/data/latest_10y.dart' as data;
+import 'package:timezone/data/latest_all.dart' as data;
 import 'package:timezone/timezone.dart' as tz;
 
 /// Loads the time zone table; safe to call more than once.
