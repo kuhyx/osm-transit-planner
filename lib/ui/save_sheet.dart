@@ -57,8 +57,8 @@ Future<PlaceAction?> askAction(
   ),
 );
 
-/// Sends a link to a place that others can open in Google Maps; [id] is
-/// `SavedPlace.id`.
+/// Sends a link to a place that others can open in Google Maps; [id] is the
+/// `SavedPlace.id` of one whose [position] is rough.
 Future<void> sharePlace(
   BuildContext context,
   String name,

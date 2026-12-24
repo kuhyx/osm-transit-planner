@@ -157,7 +157,12 @@ class _HomePageState extends State<HomePage> {
     );
     if (!mounted) return;
     await (action == PlaceAction.share
-        ? sharePlace(context, name, settled.position, id: place.id)
+        ? sharePlace(
+            context,
+            name,
+            settled.position,
+            id: settled.exact ? null : settled.id,
+          )
         : _use(
             Place(name: name, position: settled.position),
             start: action == PlaceAction.from,

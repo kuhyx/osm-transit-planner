@@ -1,38 +1,24 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
 
 const _channel = MethodChannel('osm_transit_planner/share');
 
-/// A link to a place that Google Maps opens, as does any browser. With the
-/// number Google gives the place (`SavedPlace.id`) it shows the page of that
-/// place, however rough the [position]; else a pin.
-Uri mapsLink(LatLng position, {String? id}) =>
-    Uri.https('www.google.com', '/maps/search/', {
-      'api': '1',
-      'query': [
-        position.latitude,
-        position.longitude,
-      ].map((n) => n.toStringAsFixed(6)).join(','),
-      if (id != null) 'query_place_id': _googleId(id),
-    });
-
-/// Google's public id of a place: a protocol buffer with the map cell of the
-/// place, which may be left at zero, and its number.
-String _googleId(String id) {
-  final hex = id.padLeft(16, '0');
-  return base64Url
-      .encode([
-        ...[0x0a, 0x12, 0x09],
-        ...List.filled(8, 0),
-        0x11,
-        // Byte by byte: browsers cannot hold a 64 bit number.
-        for (var i = 14; i >= 0; i -= 2)
-          int.parse(hex.substring(i, i + 2), radix: 16),
-      ])
-      .replaceAll('=', '');
+/// A short link to a place that Google Maps opens, as does any browser: a pin
+/// at the [position], to the metre. With the number Google gives the place
+/// (`SavedPlace.id`) it is longer and shows the page of that place, however
+/// rough the [position].
+///
+/// kuhy's calendar app shows such a link as a map, with a circle for a pin when
+/// there is a `cid`: keep `readPlace` there in step.
+Uri mapsLink(LatLng position, {String? id}) {
+  final at = [
+    position.latitude,
+    position.longitude,
+  ].map((n) => n.toStringAsFixed(5)).join(',');
+  // Browsers cannot hold a 64 bit number in an int.
+  final place = id == null ? '' : '&cid=${BigInt.parse(id, radix: 16)}';
+  return Uri.parse('https://maps.google.com/?q=$at$place');
 }
 
 /// Lets the user send [text] with an app of the phone. Elsewhere it goes to

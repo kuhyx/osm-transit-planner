@@ -10,8 +10,8 @@ import 'package:osm_transit_planner/core/share.dart';
 
 import 'fake.dart';
 
-const _link = 'https://www.google.com/maps/search/?api=1&query=';
-const _sydney = '&query_place_id=ChIJAAAAAAAAAAARUsoyG83frY4';
+const _link = 'https://maps.google.com/?q=';
+const _sydney = '&cid=10281119596374313554';
 
 void main() {
   late Planner planner;
@@ -37,21 +37,17 @@ void main() {
     test('a pin for Google Maps', () {
       expect(
         '${mapsLink(const LatLng(52.2297, -0.0000001))}',
-        '${_link}52.229700%2C-0.000000',
+        '${_link}52.22970,-0.00000',
       );
     });
 
-    // Google's own example of a place id is ChIJN1t_tDeuEmsRUsoyG83frY4. Its
-    // first half is not needed: the link below opens "Google Sydney" too.
+    // Google's own example of a place is ChIJN1t_tDeuEmsRUsoyG83frY4: the
+    // second half of that id is this number. It opens "Google Sydney".
     test('the page of a place that Google knows', () {
       const at = LatLng(-33.866489, 151.195868);
       expect(
         '${mapsLink(at, id: '8eaddfcd1b32ca52')}',
-        '$_link-33.866489%2C151.195868$_sydney',
-      );
-      expect(
-        mapsLink(at, id: '1').queryParameters['query_place_id'],
-        'ChIJAAAAAAAAAAARAQAAAAAAAAA',
+        '$_link-33.86649,151.19587$_sydney',
       );
     });
   });
@@ -63,28 +59,27 @@ void main() {
         name: 'Zachodnia 47',
         note: 'secret',
         position: LatLng(52.23, 21.01),
+        exact: false,
         id: '8eaddfcd1b32ca52',
       ),
     );
     await planner.saved.addPlace(
       SavedList(name: 'Kino', emoji: '🎬', places: const []),
-      const SavedPlace(name: '', position: LatLng(52.23, 20.96)),
+      // Its position is right, so the short link does.
+      const SavedPlace(name: '', position: LatLng(52.23, 20.96), id: '1'),
     );
     await start(tester);
     await tap(tester, find.text('🦬'));
     await tap(tester, find.text('Share'));
     expect(sent.single, {
       'title': 'Zachodnia 47',
-      'text': 'Zachodnia 47\n${_link}52.230000%2C21.010000$_sydney',
+      'text': 'Zachodnia 47\n${_link}52.23000,21.01000$_sydney',
     });
     expect(find.byType(SnackBar), findsNothing);
 
     await tap(tester, find.text('🎬'));
     await tap(tester, find.text('Share'));
-    expect(
-      sent.last['text'],
-      'Point on the map\n${_link}52.230000%2C20.960000',
-    );
+    expect(sent.last['text'], 'Point on the map\n${_link}52.23000,20.96000');
   });
 
   testWidgets('a held point', (tester) async {
@@ -122,7 +117,7 @@ void main() {
 
     await tap(tester, pin(Icons.place));
     await tap(tester, find.text('Share'));
-    expect(sent.single['text'], 'Kino\n${_link}52.240000%2C21.030000');
+    expect(sent.single['text'], 'Kino\n${_link}52.24000,21.03000');
 
     await tap(tester, pin(Icons.place));
     await tap(tester, find.text('Save'));

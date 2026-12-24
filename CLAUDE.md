@@ -38,10 +38,11 @@ Created by todoImplementer from todo note `f4ce0990`.
   Browsers get the clipboard and the Google Calendar page. Android calls a VPN metered even on Wi-Fi unless it
   says otherwise, so there the Wi-Fi below it is asked. `DownloadService.kt` only
   shows the notification that keeps the app running; Dart downloads.
-- Shared places (`lib/core/share.dart`) are links as in Google's Maps URLs docs.
-  `query_place_id` opens the right place though only the second half of its id is
-  known, even with a wrong position (tried in a browser and in Google Maps 26.14
-  for Android).
+- Shared places (`lib/core/share.dart`) are short on purpose:
+  `https://maps.google.com/?q=52.22970,21.01220`, and `&cid=` with
+  `SavedPlace.id` as a decimal number only when the position is rough: that opens
+  the right place even with a wrong position. kuhy's calendar app
+  (google-calendar-client, `lib/core/place.dart`) reads both and shows a map.
 - `Inbox` (`lib/core/inbox.dart`): `adb push` a Takeout ZIP or a file
   `offline` to `/sdcard/Android/data/com.kuhy.osm_transit_planner/files/import`
   and the app imports it, or downloads the regions named in it by id (none: those
