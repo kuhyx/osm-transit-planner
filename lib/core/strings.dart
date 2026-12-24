@@ -134,8 +134,6 @@ class S {
   );
   String get searchRegion =>
       _t('Search for a country or region', 'Szukaj kraju lub regionu');
-  String get noRegion =>
-      _t('No such country or region', 'Nie ma takiego kraju ani regionu');
   String chosenRegions(int count) => _t('Chosen ($count)', 'Wybrane ($count)');
   String get nothingChosen => _t(
     'Nothing yet. Download a region from the list of all countries.',

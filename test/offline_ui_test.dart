@@ -255,8 +255,11 @@ void main() {
     expect(find.textContaining('Poland · '), findsNWidgets(3));
     expect(await found('Warszaw'), ['Warsaw and around']);
     expect(await found('jap'), ['Japan']);
-    expect(await found('Atlantis'), isEmpty);
-    expect(find.text('No such country or region'), findsOneWidget);
+    // A slip of the finger still finds it, and no search is ever empty.
+    expect(await found('jpaan'), ['Japan']);
+    expect(await found('mazovai'), ['Mazovia']);
+    await found('xqzw');
+    expect(find.byTooltip(RegExp('^Download: ')), findsWidgets);
     // An empty field shows the continents again, as they were.
     expect(await found(' '), ['Japan']);
     await open(tester, ['Asia']);

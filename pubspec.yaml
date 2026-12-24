@@ -12,6 +12,11 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_map: ^8.4.0
+  fuzzy_search:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: fuzzy_search-v0.1.0
+      path: fuzzy_search
   geolocator: ^14.2.0
   http: ^1.7.0
   latlong2: ^0.10.1

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/inbox.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
@@ -221,12 +222,19 @@ class _OfflinePageState extends State<OfflinePage> {
     bool isCalled(Region? region) =>
         region != null &&
         region.names.values.any((name) => name.hasWords(_search.text));
-    final found = [
-      for (final region in _sorted(s, all.values.where((r) => !r.shared)))
-        if (isCalled(region) || isCalled(all[region.country]))
-          _row(s, region, country: all[region.country]?.nameIn(s.language)),
+    final offered = _sorted(s, all.values.where((r) => !r.shared)).toList();
+    final called = [
+      for (final region in offered)
+        if (isCalled(region) || isCalled(all[region.country])) region,
     ];
-    return found.isEmpty ? [Text(s.noRegion)] : found;
+    // No search is ever empty: a slip of the finger finds the closest names.
+    final found = called.isNotEmpty
+        ? called
+        : fuzzyFilter(_search.text, offered, (region) => region.names.values);
+    return [
+      for (final region in found)
+        _row(s, region, country: all[region.country]?.nameIn(s.language)),
+    ];
   }
 
   /// What is on the device or on its way there.
