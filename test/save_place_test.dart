@@ -42,6 +42,20 @@ void main() {
     );
   }
 
+  testWidgets('nothing on the map: the closest saved place shows', (
+    tester,
+  ) async {
+    await fill();
+    server.geocode = '[]';
+    await pumpApp(tester, planner);
+    await tap(tester, find.text('Where to?'));
+    await type(tester, 'murnaow');
+    expect(find.text('Nothing found'), findsNothing);
+    expect(find.text('Efes'), findsNothing);
+    await tap(tester, find.widgetWithText(ListTile, 'Muranów'));
+    expect(planner.to!.name, 'Muranów');
+  });
+
   testWidgets('a held point goes to a new list with its own emoji', (
     tester,
   ) async {
@@ -113,7 +127,11 @@ void main() {
     await tap(tester, inResult(find.byTooltip('Save')));
 
     // Many lists: typing part of a name finds one.
-    await tester.enterText(find.widgetWithText(TextField, 'Find a list'), 'ki');
+    final findList = find.widgetWithText(TextField, 'Find a list');
+    await tester.enterText(findList, 'kebba');
+    await tester.pumpAndSettle();
+    expect(find.text('Kebab'), findsOneWidget);
+    await tester.enterText(findList, 'ki');
     await tester.pumpAndSettle();
     expect(find.text('Kebab'), findsNothing);
     await tap(tester, find.text('Kino'));

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/place.dart';
@@ -221,9 +222,7 @@ class _ListPickerState extends State<_ListPicker> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final lists = [
-      ...widget.lists.where((l) => s.savedList(l).hasWords(_text)),
-    ];
+    final lists = fuzzySearch(_text, widget.lists, (l) => [s.savedList(l)]);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/geo.dart';
@@ -158,6 +159,30 @@ class _SearchPageState extends State<SearchPage> {
           ),
   ].take(_mostSaved).toList();
 
+  /// The saved or recent place closest to what was typed, for a search that
+  /// found nothing at all; empty only while there are no such places.
+  List<Widget> _closestTile() {
+    final own = <(String, Widget Function())>[
+      for (final list in widget.planner.saved.lists)
+        for (final place in list.places)
+          (
+            place.name,
+            () => ListTile(
+              leading: SavedIcon(list),
+              title: Text(place.name),
+              subtitle: Text(S.of(context).savedList(list)),
+              onTap: () => unawaited(_chooseSaved(list, place)),
+            ),
+          ),
+      for (final place in _store.recent)
+        ('${place.name} ${place.area}', () => _placeTile(place, recent: true)),
+    ];
+    return [
+      for (final (_, tile) in fuzzySearch(_text, own, (o) => [o.$1]).take(1))
+        tile(),
+    ];
+  }
+
   Future<void> _useMyLocation() async {
     final s = S.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -241,6 +266,10 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final found = _found;
+    final saved = _text.isEmpty ? const <Widget>[] : _savedTiles();
+    final closest = saved.isEmpty && (found?.isEmpty ?? false)
+        ? _closestTile()
+        : const <Widget>[];
     return Scaffold(
       appBar: AppBar(
         title: TextField(
@@ -255,7 +284,7 @@ class _SearchPageState extends State<SearchPage> {
       ),
       body: ListView(
         children: [
-          if (_text.isNotEmpty) ..._savedTiles(),
+          ...saved,
           if (_failed)
             ListTile(
               leading: const Icon(Icons.cloud_off),
@@ -268,13 +297,15 @@ class _SearchPageState extends State<SearchPage> {
           else if (found != null) ...[
             if (_askingCompanies)
               const LinearProgressIndicator()
-            else if (found.isEmpty)
+            else if (found.isEmpty && closest.isEmpty)
               ListTile(title: Text(s.noPlaces))
-            else if (!found.any((p) => p.matches(_text)))
+            else if (!found.any((p) => p.matches(_text))) ...[
               ListTile(
                 leading: const Icon(Icons.search_off),
                 title: Text(s.noExactPlace),
               ),
+              ...closest,
+            ],
             ...found.map(_placeTile),
           ] else ...[
             ListTile(

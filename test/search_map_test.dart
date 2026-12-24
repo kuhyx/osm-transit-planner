@@ -65,6 +65,24 @@ void main() {
       expect(find.text('Nothing found'), findsNothing);
     });
 
+    testWidgets('nothing on the map: the closest place used before shows', (
+      tester,
+    ) async {
+      final planner = await fakePlanner(server, here: home.position);
+      await pumpApp(tester, planner);
+      await tap(tester, find.text('Where to?'));
+      await type(tester, 'dworzec');
+      await tap(tester, find.text('Dworzec Centralny'));
+
+      server.geocode = '[]';
+      await tap(tester, find.text('My location').first);
+      await type(tester, 'dwozrex');
+      expect(find.text('Nothing found'), findsNothing);
+      expect(find.textContaining('No exact match'), findsOneWidget);
+      await tap(tester, find.text('Dworzec Centralny').last);
+      expect(planner.from!.name, 'Dworzec Centralny');
+    });
+
     testWidgets('a company missing from the map is found at its office', (
       tester,
     ) async {
