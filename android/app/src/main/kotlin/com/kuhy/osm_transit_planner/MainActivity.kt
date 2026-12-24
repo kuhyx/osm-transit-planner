@@ -23,6 +23,15 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 if (call.method == "add") result.success(addEvent(call)) else result.notImplemented()
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/share")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "send") {
+                    share(call)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/network")
             .setMethodCallHandler { call, result ->
                 if (call.method == "isMetered") {
@@ -106,5 +115,14 @@ class MainActivity : FlutterActivity() {
         } catch (_: ActivityNotFoundException) {
             false
         }
+    }
+
+    /** Opens Android's list of apps that can send a text. */
+    private fun share(call: MethodCall) {
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TITLE, call.argument<String>("title"))
+            .putExtra(Intent.EXTRA_TEXT, call.argument<String>("text"))
+        startActivity(Intent.createChooser(send, null))
     }
 }

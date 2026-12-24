@@ -17,6 +17,8 @@ Flutter app for Android and the web, in English and Polish.
 - Save places: hold a point on the map or tap the bookmark next to a place, then
   pick a list or make one with its own emoji. Tap a saved place to move it to
   another list or delete it.
+- Share a place: tap a saved place or an end of the trip, or hold a point on the
+  map. Others get its name and a link that opens in Google Maps.
 - Your saved places from Google Maps on the map: lists with their emoji,
   favourites, starred places, home and work. Google has no way to read them
   directly, so export them once with

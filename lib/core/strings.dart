@@ -26,6 +26,8 @@ class S {
   String get pin => _t('Point on the map', 'Punkt na mapie');
   String get fromHere => _t('Directions from here', 'Trasa stąd');
   String get toHere => _t('Directions to here', 'Trasa dotąd');
+  String get share => _t('Share', 'Udostępnij');
+  String get linkCopied => _t('Link copied', 'Skopiowano link');
   String get refresh => _t('Refresh', 'Odśwież');
   String get copy => _t('Copy trip', 'Kopiuj trasę');
   String get copied => _t('Trip copied', 'Skopiowano trasę');

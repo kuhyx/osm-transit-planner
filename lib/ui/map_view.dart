@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
+import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/strings.dart';
@@ -28,6 +29,7 @@ class MapView extends StatefulWidget {
     required this.padding,
     required this.onHold,
     required this.onShowMe,
+    required this.onPin,
     required this.onSaved,
     required this.onShowSaved,
     this.downloads,
@@ -46,6 +48,9 @@ class MapView extends StatefulWidget {
   final EdgeInsets padding;
   final Future<void> Function(LatLng position) onHold;
   final VoidCallback onShowMe;
+
+  /// The start or the end of the trip was tapped.
+  final void Function(Place place) onPin;
   final void Function(SavedList list, SavedPlace place) onSaved;
   final VoidCallback onShowSaved;
   final VoidCallback? onShowOffline;
@@ -188,6 +193,18 @@ class _MapViewState extends State<MapView> {
     ),
   );
 
+  Marker _pin(Place place, Icon icon, {Alignment? alignment}) => Marker(
+    point: place.position,
+    width: 40,
+    height: 40,
+    alignment: alignment,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => widget.onPin(place),
+      child: Semantics(label: place.name, button: true, child: icon),
+    ),
+  );
+
   Marker _dot(LatLng point, Color color) => Marker(
     point: point,
     width: 12,
@@ -286,17 +303,12 @@ class _MapViewState extends State<MapView> {
                   for (final stop in [leg.from, ...leg.stops, leg.to])
                     _dot(stop.position, legColor(leg)),
                 if (_planner.from case final from?)
-                  Marker(
-                    point: from.position,
-                    child: const Icon(Icons.trip_origin, color: walkColor),
-                  ),
+                  _pin(from, const Icon(Icons.trip_origin, color: walkColor)),
                 if (_planner.to case final to?)
-                  Marker(
-                    point: to.position,
-                    width: 40,
-                    height: 40,
+                  _pin(
+                    to,
+                    const Icon(Icons.place, color: lateColor, size: 40),
                     alignment: Alignment.topCenter,
-                    child: const Icon(Icons.place, color: lateColor, size: 40),
                   ),
                 for (final option in others)
                   _timeLabel(option, selected: false),

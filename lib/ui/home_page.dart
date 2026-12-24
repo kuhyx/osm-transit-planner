@@ -120,17 +120,19 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _openSaved(SavedList list, SavedPlace place) async {
     final s = S.of(context);
+    final name = place.name.isEmpty ? s.pin : place.name;
     final action = await askAction(
       context,
       const [
         PlaceAction.from,
         PlaceAction.to,
+        PlaceAction.share,
         PlaceAction.move,
         PlaceAction.delete,
       ],
       about: ListTile(
         leading: SavedIcon(list),
-        title: Text(place.name.isEmpty ? s.pin : place.name),
+        title: Text(name),
         subtitle: Text(
           [s.savedList(list), place.note].where((t) => t.isNotEmpty).join('\n'),
           maxLines: 8,
@@ -154,13 +156,31 @@ class _HomePageState extends State<HomePage> {
       language: s.language,
     );
     if (!mounted) return;
-    await _use(
-      Place(
-        name: place.name.isEmpty ? s.pin : place.name,
-        position: settled.position,
+    await (action == PlaceAction.share
+        ? sharePlace(context, name, settled.position, id: place.id)
+        : _use(
+            Place(name: name, position: settled.position),
+            start: action == PlaceAction.from,
+          ));
+  }
+
+  /// The start or the end of the trip was tapped on the map.
+  Future<void> _openPin(Place place) async {
+    final action = await askAction(
+      context,
+      [
+        PlaceAction.share,
+        if (place.kind != PlaceKind.myLocation) PlaceAction.save,
+      ],
+      about: ListTile(
+        title: Text(place.name),
+        subtitle: place.area.isEmpty ? null : Text(place.area),
       ),
-      start: action == PlaceAction.from,
     );
+    if (action == null || !mounted) return;
+    await (action == PlaceAction.save
+        ? savePlace(context, _planner.saved, place)
+        : sharePlace(context, place.name, place.position));
   }
 
   Future<void> _showSaved() => Navigator.of(context).push<void>(
@@ -178,6 +198,7 @@ class _HomePageState extends State<HomePage> {
     final action = await askAction(context, const [
       PlaceAction.from,
       PlaceAction.to,
+      PlaceAction.share,
       PlaceAction.save,
     ]);
     if (action == null) return;
@@ -194,9 +215,11 @@ class _HomePageState extends State<HomePage> {
       position: position,
       tz: near?.tz,
     );
-    await (action == PlaceAction.save
-        ? savePlace(context, _planner.saved, place)
-        : _use(place, start: action == PlaceAction.from));
+    await switch (action) {
+      PlaceAction.save => savePlace(context, _planner.saved, place),
+      PlaceAction.share => sharePlace(context, place.name, position),
+      _ => _use(place, start: action == PlaceAction.from),
+    };
   }
 
   Future<void> _showMe() async {
@@ -238,6 +261,7 @@ class _HomePageState extends State<HomePage> {
               ),
               onHold: _holdMap,
               onShowMe: _showMe,
+              onPin: _openPin,
               onSaved: _openSaved,
               onShowSaved: _showSaved,
               downloads: widget.downloads,

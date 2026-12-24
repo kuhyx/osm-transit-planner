@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
+import 'package:osm_transit_planner/core/share.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 
@@ -11,6 +13,7 @@ import 'package:osm_transit_planner/ui/saved_layer.dart';
 enum PlaceAction {
   from(Icons.trip_origin),
   to(Icons.place_outlined),
+  share(Icons.share_outlined),
   save(Icons.bookmark_add_outlined),
   move(Icons.drive_file_move_outlined),
   delete(Icons.delete_outline);
@@ -22,6 +25,7 @@ enum PlaceAction {
   String label(S s) => switch (this) {
     from => s.fromHere,
     to => s.toHere,
+    share => s.share,
     save => s.save,
     move => s.move,
     delete => s.deleteFromList,
@@ -52,6 +56,23 @@ Future<PlaceAction?> askAction(
     ),
   ),
 );
+
+/// Sends a link to a place that others can open in Google Maps; [id] is
+/// `SavedPlace.id`.
+Future<void> sharePlace(
+  BuildContext context,
+  String name,
+  LatLng position, {
+  String? id,
+}) async {
+  final s = S.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final copied = await shareText(
+    '$name\n${mapsLink(position, id: id)}',
+    title: name,
+  );
+  if (copied) messenger.showSnackBar(SnackBar(content: Text(s.linkCopied)));
+}
 
 /// Makes a [change] to the saved places and offers to undo it: nothing else
 /// has a copy of them.

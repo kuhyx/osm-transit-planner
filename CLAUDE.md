@@ -33,11 +33,14 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Places saved or moved in the app (`save_sheet.dart`, `SavedPlace.own`) outlive an
   import too. kuhy left Google Maps, so the app holds the only copy: every deletion
   goes through `changeSaved`, which offers to undo it.
-- Android code: `MainActivity.kt` says whether the network is metered and opens
-  the calendar's own form, so the app needs no calendar permission. Browsers get
-  the Google Calendar page. Android calls a VPN metered even on Wi-Fi unless it
+- Android code: `MainActivity.kt` says whether the network is metered, opens the
+  share sheet and the calendar's own form, so the app needs no calendar permission.
+  Browsers get the clipboard and the Google Calendar page. Android calls a VPN metered even on Wi-Fi unless it
   says otherwise, so there the Wi-Fi below it is asked. `DownloadService.kt` only
   shows the notification that keeps the app running; Dart downloads.
+- Shared places (`lib/core/share.dart`) are links as in Google's Maps URLs docs.
+  `query_place_id` opens the right place though only the second half of its id is
+  known (tried in a browser, December 2026).
 - `Inbox` (`lib/core/inbox.dart`): `adb push` a Takeout ZIP or a file
   `offline` to `/sdcard/Android/data/com.kuhy.osm_transit_planner/files/import`
   and the app imports it, or downloads the regions named in it by id (none: those
