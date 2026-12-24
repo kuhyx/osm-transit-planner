@@ -1,0 +1,9 @@
+[Unit]
+Description=osm-transit-planner: new timetables of all countries, every Monday
+
+[Timer]
+OnCalendar=Mon *-*-* 04:17
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -56,11 +56,15 @@ Created by todoImplementer from todo note `f4ce0990`.
   (timetable, places, map) and region of `scripts/offline/catalogue` (the world as
   Geofabrik divides it, made by `make_regions.py`); a country with several regions
   has its timetable itself, which comes with any of them (in Poland: the trains).
-- `.github/workflows/{timetable,map}.yml` pack them in the jobs `batches.py` makes;
-  what fails runs again on another machine (`again.yml`);
-  by hand: `gh workflow run map.yml -f ids="japan kanto"` (empty: the world, about an hour).
+- `scripts/offline/build_on_pc.sh` packs them on kuhy's PC in the builds `batches.py`
+  makes, one at a time (kuhy wants no GitHub Actions). The user timers
+  `osm-offline-{poland,world,maps}` run it (timetables of Poland every night, of the
+  world on Mondays, maps when `due.py` names some). `scripts/offline/install_timers.sh`,
+  run from `~/src/osm-transit-planner`, links them from there, so a pull is enough
+  after a change. By hand: `build_on_pc.sh maps japan kanto`; what a timer did:
+  `journalctl --user -u osm-offline-poland`.
   `publish.py` uploads to releases `offline-3-CONTINENT-PART` and makes the manifest
-  from the list of all files, so jobs may run side by side. It is the only file of
+  from the list of all files, so builds may run side by side. It is the only file of
   the branch `offline-3-manifest`: replaced in a release it was gone for a minute. A format
   change needs a new tag, in `publish.py`, `site_data.py` and `downloads.dart`:
   installed apps keep reading the old one.

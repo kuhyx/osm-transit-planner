@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Divides the world into the jobs of a workflow.
+"""Divides the world into builds, one after the other.
 
 usage: batches.py map|timetable [ID...]
 
-Prints a JSON list of texts, each with the regions or countries one job is to do.
+Prints a JSON list of texts, each with the regions or countries one build is to do.
 An ID is a continent, country or region; without any it is the whole world.
 Europe comes first.
 """
@@ -16,7 +16,7 @@ from fetch_feeds import is_of, listed
 from publish import owners
 from regions import catalogue
 
-# How much a job downloads, in megabytes: takes it less than two hours.
+# How much a build downloads, in megabytes.
 MAP, TIMETABLE = 1500, 600
 
 
@@ -44,7 +44,7 @@ def maps(*ids: str) -> list[list[str]]:
 
 
 def timetables(*ids: str) -> list[list[str]]:
-    """Countries that share feeds are in one job, which gets those only once."""
+    """Countries that share feeds are in one build, which gets those only once."""
     feeds = listed()
     groups: list[tuple[set[str], list[str]]] = []
     for one in in_order(o for o in owners().values() if "feeds" in o):

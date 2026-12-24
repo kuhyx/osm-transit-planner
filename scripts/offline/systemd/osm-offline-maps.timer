@@ -1,0 +1,9 @@
+[Unit]
+Description=osm-transit-planner: the maps and places that are due
+
+[Timer]
+OnCalendar=*-*-* 03:41
+Persistent=true
+
+[Install]
+WantedBy=timers.target

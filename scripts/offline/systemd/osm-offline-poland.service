@@ -1,0 +1,16 @@
+[Unit]
+Description=osm-transit-planner: new timetables of Poland, every night
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/src/osm-transit-planner/scripts/offline/build_on_pc.sh poland
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=10
+CPUQuota=400%
+MemoryHigh=6G
+MemoryMax=8G
+# It may wait for another build first.
+TimeoutStartSec=14h

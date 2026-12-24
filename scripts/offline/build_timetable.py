@@ -45,7 +45,7 @@ def pack(country: str, regions: list[dict], feeds: list[Path], out: Path) -> str
                 table.add(feed, lasting=path.name in lasting)
         except (ValueError, LookupError, csv.Error, zipfile.BadZipFile) as error:
             # What was read until then is good.
-            said.append(f"::warning::{path.name}: {error!r}")
+            said.append(f"warning: {path.name}: {error!r}")
     files = table.files()
     for region in [r["id"] for r in regions] + [""] * (len(regions) > 1):
         name = region or country

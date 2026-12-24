@@ -55,9 +55,10 @@ The files for offline use are in the
 the map is cut from [Protomaps](https://protomaps.com), addresses come from
 [Geofabrik](https://download.geofabrik.de), timetables from the feeds
 [Transitous](https://transitous.org/sources/) collects, and those of PKP PLK
-from [mkuran.pl](https://mkuran.pl/gtfs/). GitHub Actions packs new timetables
-every night for Poland and every week for all other countries, new maps and
-addresses every month for Poland and four times a year for the others.
+from [mkuran.pl](https://mkuran.pl/gtfs/). A PC at home
+(`scripts/offline/build_on_pc.sh`) packs new timetables every night for Poland and
+every week for all other countries, new maps and addresses every month for Poland
+and four times a year for the others.
 
 Ticket prices and crowding are not shown: the open data does not have them.
 

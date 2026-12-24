@@ -3,6 +3,8 @@
 
 usage: build_regions.py REGION...
 
+With ONLY_DUE=1 it leaves out what is new enough (due.py).
+
 Needs go-pmtiles and `gh`, logged in. A region that fails keeps its old files. The
 app sees the new ones after `publish.py manifest`.
 """
@@ -21,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 
+import due
 import publish
 from regions import DOWNLOADS, shape_of
 
@@ -38,8 +41,6 @@ CURL = (
 )
 # In seconds; most maps take one minute.
 PATIENCE = 3600
-# When GitHub runs a job again, what it made before is not older than this.
-RECENT = timedelta(days=1)
 
 
 def newest_world() -> str:
@@ -92,8 +93,7 @@ def build(part: str, make: Callable[[str, Path], Path], regions: list[str]) -> l
 
 
 def main(*regions: str) -> None:
-    again = int(os.environ.get("GITHUB_RUN_ATTEMPT", "1")) > 1
-    done = publish.made_since(datetime.now(UTC) - RECENT) if again else set()
+    done = due.fresh(datetime.now(UTC)) if os.environ.get("ONLY_DUE") else set()
     parts = {"map": partial(cut, newest_world()), "places": pack}
     # Maps wait for the network and places for the processor.
     with ThreadPoolExecutor() as pool:

@@ -6,9 +6,10 @@ usage: publish.py timetables FOLDER | manifest | clean
 Every continent has a release for its maps, one for its places and one for its
 timetables, as a release holds a thousand files at most. A file tells by its name
 what it is and when it was made, so the manifest is made from the list of all files,
-the newest of each: several jobs may upload at once, and one that failed leaves its
-regions as they were. `clean` deletes the older files once nobody can be
-downloading them any more.
+the newest of each: several builds may upload at once, and one that failed leaves its
+regions as they were. A file less than half as big as the one before is not uploaded,
+as something was missing when it was made (FORCE=1 uploads it all the same). `clean`
+deletes the older files once nobody can be downloading them any more.
 
 Needs `gh`, logged in. A change of any file format needs a new TAG, here and in
 lib/core/offline/downloads.dart: older apps keep reading the old one.
@@ -16,6 +17,7 @@ lib/core/offline/downloads.dart: older apps keep reading the old one.
 
 import gzip
 import json
+import os
 import re
 import subprocess
 import sys
@@ -41,6 +43,8 @@ MADE = "%Y%m%d-%H%M"
 OURS = {"pbf", "mb", "feeds", "clip"}
 # How long files stay after newer ones came.
 GRACE = timedelta(days=2)
+# Below this many bytes a file may shrink as it likes.
+SMALL = 100_000
 TRIES = 5
 NOTES = """Maps, addresses and timetables by region, for use without the internet. \
 The app downloads them by itself.
@@ -82,8 +86,34 @@ def owners() -> dict[str, dict]:
     return countries | regions
 
 
+@cache
+def sizes() -> dict[tuple[str, str], int]:
+    """How big the newest file of each region and part is."""
+    return {key: files[0]["size"] for key, files in versions(listed()).items()}
+
+
+def shrunk(part: str, files: dict[str, Path]) -> list[str]:
+    """The regions whose new file is so small that something must be missing."""
+    if os.environ.get("FORCE"):
+        return []
+    return [
+        region
+        for region, path in files.items()
+        if (before := sizes().get((region, part), 0)) > SMALL
+        and path.stat().st_size * 2 < before
+    ]
+
+
 def upload(part: str, files: dict[str, Path]) -> None:
     """Adds the files of some regions of one continent, under names of their own."""
+    bad = shrunk(part, files)
+    if good := {region: path for region, path in files.items() if region not in bad}:
+        add(part, good)
+    if bad:
+        raise SystemExit(f"far smaller than before, not uploaded: {', '.join(bad)}")
+
+
+def add(part: str, files: dict[str, Path]) -> None:
     now = datetime.now(UTC)
     (tag,) = {f"{TAG}-{owners()[region]['continent']}-{part}" for region in files}
     with tempfile.TemporaryDirectory(dir=next(iter(files.values())).parent) as folder:
@@ -103,9 +133,16 @@ def upload_timetables(folder: str) -> None:
     for path in sorted(Path(folder).glob("*.bin.gz")):
         region = path.name.removesuffix(".bin.gz")
         by_continent[owners()[region]["continent"]][region] = path
+    failed = []
     for files in by_continent.values():
-        upload("timetable", files)
-    write_manifest()
+        try:
+            upload("timetable", files)
+        except SystemExit as error:
+            failed.append(str(error))
+    if by_continent:
+        write_manifest()
+    if failed:
+        raise SystemExit("\n".join(failed))
 
 
 @cache
@@ -124,7 +161,7 @@ def number_of(tag: str) -> str:
 
 def send(tag: str, path: Path) -> None:
     """Uploads to a release. `gh release upload` asks GitHub four times for each file,
-    which lets a workflow ask a thousand times an hour."""
+    which has a limit for each hour."""
     where = f"repos/{REPO}/releases/{number_of(tag)}/assets?name={path.name}"
     head = (
         f"Authorization: Bearer {(gh('auth', 'token') or '').strip()}\n"
@@ -153,12 +190,14 @@ def listed() -> dict[str, list[dict]]:
     )
     if answer is None:
         raise SystemExit("cannot read the releases")
-    releases = {}
+    releases = defaultdict(list)
     for one in map(json.loads, answer.splitlines()):
         if one["tag"].startswith(TAG):
-            by_name = sorted(one["files"], key=lambda f: f["name"], reverse=True)
-            releases[one["tag"]] = by_name
-    return releases
+            # Builds that began at once made several of one tag, all but one empty.
+            releases[one["tag"]] += one["files"]
+    for files in releases.values():
+        files.sort(key=lambda f: f["name"], reverse=True)
+    return dict(releases)
 
 
 def versions(releases: dict[str, list[dict]]) -> dict[tuple[str, str], list[dict]]:
