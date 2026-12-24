@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/inbox.dart';
@@ -199,7 +200,7 @@ class _OfflinePageState extends State<OfflinePage> {
       _folder(country.id, name, count, indent: 16),
       if (_open.contains(country.id)) ...[
         if (missing.isNotEmpty)
-          FilledButton.icon(
+          OutlinedButton.icon(
             onPressed: () => unawaited(_get(missing)),
             icon: const Icon(Icons.download),
             label: Text(s.wholeCountry(_downloads.sizeToGet(missing))),
@@ -256,7 +257,7 @@ class _OfflinePageState extends State<OfflinePage> {
     return [
       if (has.isNotEmpty) Text(s.onDevice(Region.sizeOf(has))),
       if (old.isNotEmpty)
-        FilledButton.tonal(
+        FilledButton(
           onPressed: () => unawaited(_get(old)),
           child: Text(s.updateAll(_downloads.sizeToGet(old))),
         ),
@@ -289,14 +290,13 @@ class _OfflinePageState extends State<OfflinePage> {
 
   Widget _failure(S s) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-    child: Column(
-      children: [
-        Text(s.downloadFailed),
-        FilledButton.tonal(
-          onPressed: () => unawaited(_retry()),
-          child: Text(s.retry),
-        ),
-      ],
+    child: AppBanner(
+      s.downloadFailed,
+      tone: AppPillTone.danger,
+      action: OutlinedButton(
+        onPressed: () => unawaited(_retry()),
+        child: Text(s.retry),
+      ),
     ),
   );
 

@@ -1,8 +1,8 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 
-const onTimeColor = Color(0xff188038);
 const hereColor = Color(0xff1a73e8);
 const lateColor = Color(0xffc5221f);
 const walkColor = Color(0xff4285f4);
@@ -141,16 +141,16 @@ class StatusText extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final minutes = delay.inMinutes;
-    final (text, color) = cancelled
-        ? (s.cancelled, lateColor)
+    final (text, tone) = cancelled
+        ? (s.cancelled, AppPillTone.danger)
         : !realTime
-        ? (s.scheduled, Theme.of(context).colorScheme.onSurfaceVariant)
+        ? (s.scheduled, AppPillTone.neutral)
         : minutes == 0
-        ? (s.onTime, onTimeColor)
-        : (s.delay(minutes), minutes > 0 ? lateColor : onTimeColor);
-    return Text(
-      text,
-      style: TextStyle(color: color, fontWeight: FontWeight.w500),
-    );
+        ? (s.onTime, AppPillTone.success)
+        : (
+            s.delay(minutes),
+            minutes > 0 ? AppPillTone.danger : AppPillTone.success,
+          );
+    return AppPill(text, tone: tone);
   }
 }

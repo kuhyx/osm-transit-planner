@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -276,20 +277,18 @@ class _SearchPageState extends State<SearchPage> {
           autofocus: true,
           onChanged: _typed,
           textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: widget.title,
-            border: InputBorder.none,
-          ),
+          decoration: InputDecoration(hintText: widget.title),
         ),
       ),
       body: ListView(
         children: [
           ...saved,
           if (_failed)
-            ListTile(
-              leading: const Icon(Icons.cloud_off),
-              title: Text(s.failed),
-              trailing: TextButton(
+            AppBanner(
+              s.failed,
+              tone: AppPillTone.warning,
+              icon: Icons.cloud_off,
+              action: TextButton(
                 onPressed: () => unawaited(_search()),
                 child: Text(s.retry),
               ),
@@ -300,10 +299,7 @@ class _SearchPageState extends State<SearchPage> {
             else if (found.isEmpty && closest.isEmpty)
               ListTile(title: Text(s.noPlaces))
             else if (!found.any((p) => p.matches(_text))) ...[
-              ListTile(
-                leading: const Icon(Icons.search_off),
-                title: Text(s.noExactPlace),
-              ),
+              AppBanner(s.noExactPlace, icon: Icons.search_off),
               ...closest,
             ],
             ...found.map(_placeTile),

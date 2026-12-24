@@ -191,22 +191,23 @@ class _StreetLeg extends StatelessWidget {
       '${s.street(leg.mode)} ${s.duration(leg.duration)}',
       if (distance != null) '(${s.distance(distance)})',
     ].join(' ');
-    return InkWell(
-      onTap: onTap,
-      child: _RailRow(
-        rail: Icon(
-          transfer ? Icons.transfer_within_a_station : streetIcon(leg.mode),
-        ),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            border: Border.symmetric(
-              horizontal: BorderSide(color: Theme.of(context).dividerColor),
+    return Column(
+      children: [
+        const Divider(height: 1, indent: 56),
+        ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(8, 0, 20, 0),
+          horizontalTitleGap: 0,
+          leading: SizedBox(
+            width: 48,
+            child: Icon(
+              transfer ? Icons.transfer_within_a_station : streetIcon(leg.mode),
             ),
           ),
-          child: Text(transfer ? '${s.transfer} · $way' : way),
+          title: Text(transfer ? '${s.transfer} · $way' : way),
+          onTap: onTap,
         ),
-      ),
+        const Divider(height: 1, indent: 56),
+      ],
     );
   }
 }
@@ -273,6 +274,7 @@ class _RideState extends State<_Ride> {
             _RailRow(
               rail: CircleAvatar(
                 radius: 15,
+                // one-look: stop marks of the line diagram, as on the map
                 backgroundColor: Colors.white,
                 child: Icon(
                   vehicleIcon(_line.vehicle),
@@ -280,11 +282,12 @@ class _RideState extends State<_Ride> {
                   color: Colors.black87,
                 ),
               ),
-              child: InkWell(
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
                 onTap: () => unawaited(
                   showDepartureBoard(context, widget.planner, _leg),
                 ),
-                child: _NameAndClock(
+                title: _NameAndClock(
                   name: _leg.from.name,
                   clock: s.clock(_leg.start, _leg.from.tz),
                 ),
@@ -321,22 +324,12 @@ class _RideState extends State<_Ride> {
                       return Text(s.also(clocks.join(', ')));
                     },
                   ),
-                  InkWell(
-                    onTap: () => setState(() => _open = !_open),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          Icon(_open ? Icons.expand_less : Icons.expand_more),
-                          Flexible(
-                            child: Text(
-                              '${s.stops(_leg.stops.length + 1)} '
-                              '(${s.duration(_leg.duration)})',
-                            ),
-                          ),
-                        ],
-                      ),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _open = !_open),
+                    icon: Icon(_open ? Icons.expand_less : Icons.expand_more),
+                    label: Text(
+                      '${s.stops(_leg.stops.length + 1)} '
+                      '(${s.duration(_leg.duration)})',
                     ),
                   ),
                 ],
@@ -347,6 +340,7 @@ class _RideState extends State<_Ride> {
                 _RailRow(
                   rail: const CircleAvatar(
                     radius: 4,
+                    // one-look: stop marks of the line diagram, as on the map
                     backgroundColor: Colors.white,
                   ),
                   child: Padding(
@@ -365,6 +359,7 @@ class _RideState extends State<_Ride> {
             _RailRow(
               rail: const CircleAvatar(
                 radius: 6,
+                // one-look: stop marks of the line diagram, as on the map
                 backgroundColor: Colors.white,
               ),
               child: _NameAndClock(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -302,13 +303,12 @@ class _HomePageState extends State<HomePage> {
                     maxChildSize: 0.92,
                     snap: true,
                     snapSizes: const [_sheetSize],
-                    builder: (context, controller) => Material(
-                      elevation: 8,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(24),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: _panel(controller),
+                    builder: (context, controller) => BottomSheet(
+                      // The draggable sheet around it moves it.
+                      enableDrag: false,
+                      onClosing: () {},
+                      constraints: const BoxConstraints(),
+                      builder: (_) => _panel(controller),
                     ),
                   ),
               ],
@@ -339,9 +339,9 @@ class _SearchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Card(
+    return AppCard(
       margin: const EdgeInsets.all(12),
-      elevation: 3,
+      padding: EdgeInsets.zero,
       child: Row(
         children: [
           Expanded(
@@ -355,7 +355,7 @@ class _SearchCard extends StatelessWidget {
                   saved: planner.saved,
                   onTap: () => unawaited(onPick(start: true)),
                 ),
-                const Divider(height: 1, indent: 52),
+                const Divider(height: 1, indent: 56),
                 _PlaceRow(
                   icon: const Icon(Icons.place_outlined, color: lateColor),
                   place: planner.to,
@@ -393,35 +393,23 @@ class _PlaceRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      Expanded(child: _name(context)),
-      if (place case final place? when place.kind != PlaceKind.myLocation)
-        SaveButton(saved: saved, place: place),
-    ],
-  );
-
-  Widget _name(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => ListTile(
     onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        spacing: 14,
-        children: [
-          icon,
-          Expanded(
-            child: Text(
-              place?.name ?? empty,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 16,
-                color: place == null ? Theme.of(context).hintColor : null,
-              ),
-            ),
-          ),
-        ],
-      ),
+    leading: icon,
+    title: Text(
+      place?.name ?? empty,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: place == null
+          ? TextStyle(color: Theme.of(context).hintColor)
+          : null,
     ),
+    trailing: switch (place) {
+      final place? when place.kind != PlaceKind.myLocation => SaveButton(
+        saved: saved,
+        place: place,
+      ),
+      _ => null,
+    },
   );
 }

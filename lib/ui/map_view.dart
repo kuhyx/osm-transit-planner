@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
@@ -151,6 +152,7 @@ class _MapViewState extends State<MapView> {
       point: points[points.length ~/ 2],
       width: 96,
       height: 30,
+      // one-look: the time on a route is part of the map, tapped to choose it
       child: GestureDetector(
         onTap: () => _planner.select(option),
         child: Material(
@@ -330,21 +332,22 @@ class _MapViewState extends State<MapView> {
               Flexible(child: _Credits(widget.site)),
               Column(
                 mainAxisSize: MainAxisSize.min,
+                spacing: 8,
                 children: [
                   if (widget.downloads != null)
-                    FloatingActionButton.small(
-                      heroTag: null,
+                    IconButton(
+                      style: AppButton.filled(AppButtonTone.onImage),
                       tooltip: S.of(context).offlineTitle,
                       onPressed: widget.onShowOffline,
-                      child: const Icon(Icons.download_for_offline_outlined),
+                      icon: const Icon(Icons.download_for_offline_outlined),
                     ),
-                  FloatingActionButton.small(
-                    heroTag: null,
+                  IconButton(
+                    style: AppButton.filled(AppButtonTone.onImage),
                     tooltip: S.of(context).savedPlaces,
                     onPressed: widget.onShowSaved,
-                    child: const Icon(Icons.bookmark_outline),
+                    icon: const Icon(Icons.bookmark_outline),
                   ),
-                  FloatingActionButton.small(
+                  FloatingActionButton(
                     heroTag: null,
                     tooltip: S.of(context).myLocation,
                     onPressed: widget.onShowMe,
@@ -386,13 +389,19 @@ class _Credits extends StatelessWidget {
 
   final SiteData? site;
 
+  // one-look: the small print on the map, a link and not a button
   Widget _link(BuildContext context, String text, String url) => InkWell(
     onTap: () => unawaited(openPage(context, Uri.parse(url))),
-    child: Text(text, style: const TextStyle(fontSize: 11)),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: Colors.black87),
+    ),
   );
 
   @override
   Widget build(BuildContext context) => Material(
+    // one-look: the map is light in both modes, so its small print is too
     color: Colors.white70,
     borderRadius: BorderRadius.circular(4),
     child: Padding(

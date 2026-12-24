@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/inbox.dart';
@@ -33,7 +34,8 @@ class TransitApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'OSM Transit',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(colorSchemeSeed: const Color(0xff00798a)),
+    theme: buildLightTheme(),
+    darkTheme: buildDarkTheme(),
     supportedLocales: S.locales,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     home: HomePage(

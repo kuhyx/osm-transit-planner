@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
@@ -50,10 +51,10 @@ class ResultsPanel extends StatelessWidget {
     final options = planner.options;
     return [
       if (planner.offline && planner.canPage)
-        ListTile(
-          leading: const Icon(Icons.cloud_off),
-          title: Text(siteApp ? s.siteTrips : s.offlineTrips),
-          trailing: IconButton(
+        AppBanner(
+          siteApp ? s.siteTrips : s.offlineTrips,
+          icon: Icons.cloud_off,
+          action: IconButton(
             tooltip: s.retry,
             icon: const Icon(Icons.refresh),
             onPressed: () => unawaited(planner.search()),
@@ -65,10 +66,7 @@ class ResultsPanel extends StatelessWidget {
           icon: const Icon(Icons.expand_less),
           label: Text(s.earlier),
         ),
-      for (final option in options) ...[
-        _TripCard(planner: planner, option: option),
-        const Divider(height: 1, indent: 20, endIndent: 20),
-      ],
+      for (final option in options) _TripCard(planner: planner, option: option),
       if (planner.loading)
         const Padding(
           padding: EdgeInsets.all(24),
@@ -95,17 +93,18 @@ class ResultsPanel extends StatelessWidget {
   }
 }
 
+/// Inside the list, so that dragging it moves the sheet.
 class SheetHandle extends StatelessWidget {
   const new({super.key});
 
   @override
   Widget build(BuildContext context) => Center(
     child: Container(
-      width: 40,
+      width: 32,
       height: 4,
-      margin: const EdgeInsets.only(top: 10, bottom: 6),
+      margin: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.outlineVariant,
+        color: Theme.of(context).bottomSheetTheme.dragHandleColor,
         borderRadius: BorderRadius.circular(2),
       ),
     ),
@@ -141,54 +140,38 @@ class _ModeTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final colors = Theme.of(context).colorScheme;
-    return Row(
-      children: [
-        // The page has no streets to drive or ride along.
-        for (final mode
-            in siteApp
-                ? const [TravelMode.transit, TravelMode.walk]
-                : TravelMode.values)
-          Expanded(
-            child: Semantics(
-              label: s.mode(mode),
-              selected: mode == planner.mode,
-              button: true,
-              child: InkWell(
-                onTap: () => planner.setMode(mode),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        width: 3,
-                        color: mode == planner.mode
-                            ? colors.primary
-                            : Colors.transparent,
-                      ),
-                    ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      child: SegmentedButton<TravelMode>(
+        expandedInsets: EdgeInsets.zero,
+        showSelectedIcon: false,
+        selected: {planner.mode},
+        onSelectionChanged: (modes) => planner.setMode(modes.single),
+        segments: [
+          // The page has no streets to drive or ride along.
+          for (final mode
+              in siteApp
+                  ? const [TravelMode.transit, TravelMode.walk]
+                  : TravelMode.values)
+            ButtonSegment(
+              value: mode,
+              label: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(modeIcon(mode), semanticLabel: s.mode(mode)),
+                  Text(
+                    switch (planner.durationOf(mode)) {
+                      null => '–',
+                      final d => s.duration(d),
+                    },
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        modeIcon(mode),
-                        color: mode == planner.mode ? colors.primary : null,
-                      ),
-                      Text(
-                        switch (planner.durationOf(mode)) {
-                          null => '–',
-                          final d => s.duration(d),
-                        },
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -318,43 +301,37 @@ class _TripCard extends StatelessWidget {
         .skip(1)
         .take(3)
         .map((t) => s.clock(t.rides.first.start, t.rides.first.from.tz));
-    return InkWell(
+    return AppCard(
       onTap: () => planner.openDetails(option),
-      child: Container(
-        color: option.best.signature == planner.selected?.best.signature
-            ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.06)
-            : null,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
-          children: [
+      selected: option.best.signature == planner.selected?.best.signature,
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          Text(
+            s.duration(trip.duration),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          Text(
+            '${s.clock(trip.start, planner.startZone, now: now)} – '
+            '${s.clock(trip.end, planner.endZone, now: now)}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          LineChain(trip),
+          if (first != null) ...[
             Text(
-              s.duration(trip.duration),
-              style: Theme.of(context).textTheme.titleLarge,
+              s.departure(s.clock(first.start, first.from.tz), first.from.name),
+              style: TextStyle(color: soft),
             ),
-            Text(
-              '${s.clock(trip.start, planner.startZone, now: now)} – '
-              '${s.clock(trip.end, planner.endZone, now: now)}',
-              style: const TextStyle(fontWeight: FontWeight.w600),
+            StatusText.leg(
+              trip.rides.firstWhere((l) => l.cancelled, orElse: () => first),
             ),
-            LineChain(trip),
-            if (first != null) ...[
-              Text(
-                s.departure(
-                  s.clock(first.start, first.from.tz),
-                  first.from.name,
-                ),
-                style: TextStyle(color: soft),
-              ),
-              StatusText.leg(
-                trip.rides.firstWhere((l) => l.cancelled, orElse: () => first),
-              ),
-            ],
-            if (later.isNotEmpty)
-              Text(s.also(later.join(', ')), style: TextStyle(color: soft)),
           ],
-        ),
+          if (later.isNotEmpty)
+            Text(s.also(later.join(', ')), style: TextStyle(color: soft)),
+        ],
       ),
     );
   }
