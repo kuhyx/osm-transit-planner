@@ -284,10 +284,14 @@ def put(content: bytes) -> None:
         time.sleep(10 * tried)
         blob = git("blobs", content=b64encode(content).decode(), encoding="base64")
         file = {"path": MANIFEST, "mode": "100644", "type": "blob", "sha": blob}
-        tree = git("trees", tree=[file])
-        commit = git("commits", message="What there is to download", tree=tree)
-        if git(f"refs/heads/{BRANCH}", "PATCH", sha=commit, force=True) or git(
-            "refs", ref=f"refs/heads/{BRANCH}", sha=commit
+        # Without the network one of these fails. A file whose sha is null is one to
+        # delete: going on would leave the app without a manifest.
+        tree = blob and git("trees", tree=[file])
+        about = "What there is to download"
+        commit = tree and git("commits", message=about, tree=tree)
+        if commit and (
+            git(f"refs/heads/{BRANCH}", "PATCH", sha=commit, force=True)
+            or git("refs", ref=f"refs/heads/{BRANCH}", sha=commit)
         ):
             return
     raise SystemExit("cannot write the manifest")
