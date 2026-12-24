@@ -1,7 +1,8 @@
 """The lines vehicles drive along, cut at the stops."""
 
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
-from itertools import groupby
+from itertools import groupby, pairwise
 from operator import itemgetter
 from zipfile import ZipFile
 
@@ -58,10 +59,17 @@ def cut(feed: ZipFile, wanted: dict[str, dict]) -> Iterator[tuple[tuple, list]]:
             for _, lat, lon, way, _ in sorted(some, key=lambda p: int(p[4] or 0))
         ]
         measured = line[-1][1] > 0
+        ways = [way for _, way in line]
+        rising = all(a <= b for a, b in pairwise(ways))
         nearest = 0
         for hop, (start, end, a, b) in wanted[shape].items():
             if measured and start and end:
-                part = [p for p, d in line if float(start) < d < float(end)]
+                low, high = float(start), float(end)
+                if rising:
+                    inner = line[bisect_right(ways, low) : bisect_left(ways, high)]
+                    part = [p for p, _ in inner]
+                else:
+                    part = [p for p, d in line if low < d < high]
             else:
                 first = closest(line, a, nearest)
                 last = closest(line, b, first)

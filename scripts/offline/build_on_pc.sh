@@ -9,9 +9,9 @@
 #        build_on_pc.sh maps [ID...]           maps and places of these, or of all
 #                                              that are due (due.py)
 #
-# One build at a time: the next one waits. What fails is tried again, then keeps
-# its old files, and the exit code is 1. Maps stop after MAP_HOURS; the next
-# night goes on with the rest.
+# One build at a time: the next one waits. The world's timetables are packed four
+# batches at once. What fails is tried again, then keeps its old files, and the exit
+# code is 1. Maps stop after MAP_HOURS; the next night goes on with the rest.
 # ============================================================================
 
 set -euo pipefail
@@ -24,6 +24,7 @@ readonly PMTILES="https://github.com/protomaps/go-pmtiles/releases/download/v1.3
 readonly PMTILES_SUM=3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f
 readonly MAP_HOURS="${MAP_HOURS:-5}"
 readonly TRIES=3
+readonly AT_ONCE=4
 readonly WAIT="${RETRY_WAIT:-600}"
 # As many as the packers were measured with: each takes memory of its own.
 export PYTHON_CPU_COUNT=4 PYTHONUNBUFFERED=1
@@ -72,15 +73,36 @@ timetable() {
     return $rc
 }
 
+# usage: batch NUMBER ID...
+batch() {
+    local folder="batch-$1" rc=0
+    shift
+    mkdir "$folder"
+    cd "$folder"
+    again timetable feeds "$@" || rc=1
+    cd ..
+    rm -rf "$folder"
+    return $rc
+}
+
+# A country is packed on one core, and most batches are one country: one after the
+# other they left three of the four cores idle.
 timetables() {
-    local list ids rc=0
+    local list ids n=0 running=0 rc=0
     list="$(again python3 "$HERE/batches.py" timetable "$@" | batches)"
+    export PYTHON_CPU_COUNT=1
     while read -r ids; do
         [[ -n "$ids" ]] || continue
+        if ((running == AT_ONCE)); then
+            wait -n || rc=1
+            running=$((running - 1))
+        fi
+        n=$((n + 1))
         # shellcheck disable=SC2086
-        again timetable feeds $ids </dev/null || rc=1
-        rm -rf feeds
+        batch "$n" $ids </dev/null &
+        running=$((running + 1))
     done <<<"$list"
+    for ((; running; running--)); do wait -n || rc=1; done
     return $rc
 }
 

@@ -4,11 +4,11 @@ import csv
 import io
 import zipfile
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Container, Iterable, Iterator
 from datetime import date
 from functools import lru_cache
-from itertools import groupby, islice, pairwise
-from operator import attrgetter, itemgetter
+from itertools import chain, groupby, islice, pairwise
+from operator import gt, itemgetter
 from typing import NamedTuple
 
 # The order of the Vehicle enum in lib/core/trip.dart.
@@ -21,6 +21,8 @@ FAMILIES |= {11: PLANE, 12: FERRY, 13: TRAM, 14: TRAM}
 
 # How many more lines a field with line breaks in it may take.
 LONGEST = 20
+# How many lines are read at once.
+MANY = 4096
 
 
 class Call(NamedTuple):
@@ -43,9 +45,22 @@ CALL = (
 )
 
 
-def mended(text: io.TextIOWrapper) -> Iterator[str]:
+def mended(text: Iterable[str]) -> Iterator[str]:
     """The lines, without the quotes of one that opens a field and never closes it:
     all that follows would be in that field."""
+    return chain.from_iterable(_mended(iter(text)))
+
+
+def _mended(text: Iterator[str]) -> Iterator[Iterable[str]]:
+    """Many lines at once, as nearly all are fine: a feed has millions."""
+    while some := list(islice(text, MANY)):
+        if 1 in [line.count('"') & 1 for line in some]:
+            yield _mended_lines(chain(some, text))
+            return
+        yield some
+
+
+def _mended_lines(text: Iterator[str]) -> Iterator[str]:
     ahead: list[str] = []
     while line := ahead.pop(0) if ahead else next(text, ""):
         if line.count('"') % 2:
@@ -73,10 +88,12 @@ def columns(feed: zipfile.ZipFile, name: str, *wanted: str) -> Iterator[tuple]:
         pick = itemgetter(
             *(header.index(w) if w in header else len(header) for w in wanted)
         )
-        for line in lines:
-            if line:
-                line += [""] * (full - len(line))
-                yield pick(line)
+        while some := list(islice(lines, MANY)):
+            yield from [
+                pick(line if len(line) >= full else line + [""] * (full - len(line)))
+                for line in some
+                if line
+            ]
 
 
 def rows(feed: zipfile.ZipFile, name: str) -> Iterator[dict[str, str]]:
@@ -163,11 +180,18 @@ def clocks(calls: list[Call]) -> list[int] | None:
     return times
 
 
-def trips(feed: zipfile.ZipFile) -> Iterator[tuple[str, list[Call]]]:
-    """The calls of each trip; those of one trip follow each other in every feed."""
-    calls = map(Call._make, columns(feed, "stop_times", *CALL))
-    for trip, some in groupby(calls, attrgetter("trip")):
-        yield trip, sorted(some, key=lambda c: int(c.order or 0))
+def trips(
+    feed: zipfile.ZipFile, wanted: Container[str]
+) -> Iterator[tuple[str, list[Call]]]:
+    """The calls of each wanted trip; those of one trip follow each other in every
+    feed."""
+    for trip, some in groupby(columns(feed, "stop_times", *CALL), itemgetter(0)):
+        if trip in wanted:
+            calls = list(map(Call._make, some))
+            order = [int(c.order or 0) for c in calls]
+            if any(map(gt, order, order[1:])):
+                calls.sort(key=lambda c: int(c.order or 0))
+            yield trip, calls
 
 
 def latin(text: str) -> bool:

@@ -151,9 +151,7 @@ class Timetables:
                 span = range(seconds(f["start_time"]), seconds(f["end_time"]), every)
                 repeats[f["trip_id"]] += span
         wanted: dict = defaultdict(dict)
-        for trip, calls in trips(feed):
-            if trip not in about:
-                continue
+        for trip, calls in trips(feed, about):
             calls = [c for c in calls if c.stop in stops]
             if len(calls) > 1 and any(c.stop in inside for c in calls):
                 places = [stops[c.stop] for c in calls]

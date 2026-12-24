@@ -28,7 +28,9 @@ LASTING = re.compile(r"path: (\S+\.gtfs\.zip)\n +extend_calendar: true")
 BETTER = {
     "pl_Polish-Trains.gtfs.zip": "https://mkuran.pl/gtfs/polish_trains.zip",
 }
-TRIES = 4
+# Seconds before each try: a name not found or a dropped line is fine at once, a
+# server that turns us away needs longer.
+WAITS = (0, 1, 20, 40)
 # Most feeds are small: one after the other nearly all the time went to asking.
 AT_ONCE = 6
 HEADERS = {"User-Agent": "osm-transit-planner/0.1.0 (+https://github.com/kuhyx)"}
@@ -51,8 +53,8 @@ def ask(url: str, since: float | None = None) -> tuple[bytes, str]:
 
 
 def fetch(name: str, to: Path) -> str:
-    for tried in range(TRIES):
-        time.sleep(20 * tried)
+    for wait in WAITS:
+        time.sleep(wait)
         try:
             data, changed = ask(
                 BETTER.get(name) or SOURCE + quote(name),
