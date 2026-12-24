@@ -40,7 +40,8 @@ Created by todoImplementer from todo note `f4ce0990`.
   shows the notification that keeps the app running; Dart downloads.
 - Shared places (`lib/core/share.dart`) are links as in Google's Maps URLs docs.
   `query_place_id` opens the right place though only the second half of its id is
-  known (tried in a browser, December 2026).
+  known, even with a wrong position (tried in a browser and in Google Maps 26.14
+  for Android).
 - `Inbox` (`lib/core/inbox.dart`): `adb push` a Takeout ZIP or a file
   `offline` to `/sdcard/Android/data/com.kuhy.osm_transit_planner/files/import`
   and the app imports it, or downloads the regions named in it by id (none: those
