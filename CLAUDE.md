@@ -41,7 +41,8 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Shared places (`lib/core/share.dart`) are short on purpose:
   `https://maps.google.com/?q=52.22970,21.01220`, and `&cid=` with
   `SavedPlace.id` as a decimal number only when the position is rough: that opens
-  the right place even with a wrong position. kuhy's calendar app
+  the right place even with a wrong position (both tried in a browser and in
+  Google Maps 26.14 for Android). kuhy's calendar app
   (google-calendar-client, `lib/core/place.dart`) reads both and shows a map.
 - `Inbox` (`lib/core/inbox.dart`): `adb push` a Takeout ZIP or a file
   `offline` to `/sdcard/Android/data/com.kuhy.osm_transit_planner/files/import`
