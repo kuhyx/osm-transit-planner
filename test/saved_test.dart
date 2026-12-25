@@ -173,6 +173,7 @@ void main() {
 
     final honey = find.widgetWithText(ListTile, '🐝 Miód');
     Finder inHoney(Finder what) => find.descendant(of: honey, matching: what);
+    expect(tester.getSize(inHoney(find.byType(IconButton).first)).height, 48);
     await tap(tester, inHoney(find.byType(SavedIcon)));
     await tester.enterText(find.byType(TextField), ' ');
     await tester.enterText(find.byType(TextField), '🧭');

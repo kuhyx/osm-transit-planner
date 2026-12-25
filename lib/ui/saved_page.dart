@@ -73,7 +73,8 @@ class _SavedPageState extends State<SavedPage> {
     return ListTile(
       leading: IconButton(
         tooltip: s.emojiHint,
-        icon: SavedIcon(list),
+        // 32, not the map's 34: the button is then 48, like every other.
+        icon: SizedBox.square(dimension: 32, child: SavedIcon(list)),
         onPressed: () => unawaited(_chooseEmoji(list)),
       ),
       title: Text(s.savedList(list)),
