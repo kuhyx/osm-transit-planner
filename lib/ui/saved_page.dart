@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
@@ -24,7 +25,6 @@ class _SavedPageState extends State<SavedPage> {
 
   Future<void> _import() async {
     final s = S.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final files = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['zip', 'csv', 'json'],
@@ -35,8 +35,9 @@ class _SavedPageState extends State<SavedPage> {
     for (final file in files) {
       count += await widget.saved.import(file.name, await file.readAsBytes());
     }
-    if (mounted) setState(() => _busy = false);
-    messenger.showSnackBar(SnackBar(content: Text(s.imported(count))));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showToast(context, s.imported(count));
   }
 
   Future<void> _chooseEmoji(SavedList list) async {

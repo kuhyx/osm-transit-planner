@@ -51,29 +51,10 @@ class LineBadge extends StatelessWidget {
   final Line line;
 
   @override
-  Widget build(BuildContext context) {
-    final background = lineColor(line);
-    // Feeds sometimes give an unreadable text colour, so it is not trusted.
-    final dark =
-        ThemeData.estimateBrightnessForColor(background) == Brightness.dark;
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        line.label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: dark ? Colors.white : Colors.black,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 200),
+    child: AppPill(line.label, color: lineColor(line)),
+  );
 }
 
 /// The vehicles of a trip in order: `tram 10 > tram 19 > walk 8`.

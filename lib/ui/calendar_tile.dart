@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/calendar.dart';
 import 'package:osm_transit_planner/core/planner.dart';
@@ -14,10 +15,9 @@ class CalendarTile extends StatelessWidget {
   final Itinerary trip;
 
   Future<void> _add(BuildContext context, S s) async {
-    final messenger = ScaffoldMessenger.of(context);
     final event = CalendarEvent.trip(s, trip, planner.from!, planner.to!);
-    if (await event.add()) return;
-    messenger.showSnackBar(SnackBar(content: Text(s.noCalendar)));
+    if (await event.add() || !context.mounted) return;
+    showError(context, s.noCalendar);
   }
 
   @override

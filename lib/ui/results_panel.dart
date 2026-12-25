@@ -265,17 +265,22 @@ class _Chips extends StatelessWidget {
             label: Text(_vehicleText(s)),
             onPressed: () => unawaited(_pickVehicles(context)),
           ),
-          PopupMenuButton<TripOrder>(
-            tooltip: s.sortBy,
-            initialValue: planner.order,
-            onSelected: planner.setOrder,
-            itemBuilder: (_) => [
+          MenuAnchor(
+            menuChildren: [
               for (final order in TripOrder.values)
-                PopupMenuItem(value: order, child: Text(s.order(order))),
+                MenuItemButton(
+                  trailingIcon: order == planner.order
+                      ? const Icon(Icons.check)
+                      : null,
+                  onPressed: () => planner.setOrder(order),
+                  child: Text(s.order(order)),
+                ),
             ],
-            child: Chip(
+            builder: (_, menu, _) => ActionChip(
+              tooltip: s.sortBy,
               avatar: const Icon(Icons.sort),
               label: Text(s.order(planner.order)),
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
             ),
           ),
         ],

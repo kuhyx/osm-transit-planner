@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
@@ -17,7 +18,7 @@ import 'package:osm_transit_planner/core/saved_places.dart';
 class SavedIcon extends StatelessWidget {
   const new(this.list, {super.key});
 
-  static const size = 34.0;
+  static const double size = AppPin.size;
 
   final SavedList list;
 
@@ -25,19 +26,9 @@ class SavedIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, color) = _look(list.style);
     final emoji = list.icon;
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: emoji == null ? color : Colors.white,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
-        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 3)],
-      ),
-      child: emoji == null
-          ? Icon(icon, size: 19, color: Colors.white)
-          : Text(emoji, style: const TextStyle(fontSize: 17, height: 1.1)),
+    return AppPin(
+      color: emoji == null ? color : Colors.white,
+      child: emoji == null ? Icon(icon) : Text(emoji),
     );
   }
 }
@@ -55,8 +46,6 @@ class SavedLayer extends StatefulWidget {
 }
 
 class _SavedLayerState extends State<SavedLayer> {
-  static const _dotSize = 12.0;
-
   /// Wider than the dot, to be hit with a finger.
   static const _dotReach = 24.0;
 
@@ -98,13 +87,10 @@ class _SavedLayerState extends State<SavedLayer> {
             point: place.position,
             width: side,
             height: side,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
+            child: AppTap(
               onTap: () => widget.onTap(list, place),
-              child: Semantics(
-                label: place.name,
-                child: big ? SavedIcon(list) : Center(child: _dot(list)),
-              ),
+              label: place.name,
+              child: big ? SavedIcon(list) : Center(child: _dot(list)),
             ),
           ),
         );
@@ -113,14 +99,8 @@ class _SavedLayerState extends State<SavedLayer> {
     _markers = [...dots, ...icons];
   }
 
-  static Widget _dot(SavedList list) => Container(
-    width: _dotSize,
-    height: _dotSize,
-    decoration: BoxDecoration(
-      color: list.icon == null ? _look(list.style).$2 : const Color(0xff80868b),
-      shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: 1.5),
-    ),
+  static Widget _dot(SavedList list) => AppDot(
+    color: list.icon == null ? _look(list.style).$2 : const Color(0xff80868b),
   );
 
   @override

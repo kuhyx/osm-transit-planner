@@ -287,7 +287,7 @@ void main() {
       final label = find.descendant(
         of: find.byType(MapView),
         matching: find.byWidgetPredicate(
-          (w) => w is Material && w.color == Colors.white,
+          (w) => w is ChoiceChip && !w.selected,
         ),
       );
       await tester.tap(label.last, warnIfMissed: false);

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,12 +68,11 @@ Future<void> sharePlace(
   String? id,
 }) async {
   final s = S.of(context);
-  final messenger = ScaffoldMessenger.of(context);
   final copied = await shareText(
     '$name\n${mapsLink(position, id: id)}',
     title: name,
   );
-  if (copied) messenger.showSnackBar(SnackBar(content: Text(s.linkCopied)));
+  if (copied && context.mounted) showToast(context, s.linkCopied);
 }
 
 /// Makes a [change] to the saved places and offers to undo it: nothing else
@@ -84,18 +84,14 @@ Future<void> changeSaved(
   String message,
 ) async {
   final before = saved.lists;
-  ScaffoldMessenger.of(context)
-    ..removeCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(message),
-        persist: false,
-        action: SnackBarAction(
-          label: S.of(context).undo,
-          onPressed: () => unawaited(saved.restore(before)),
-        ),
-      ),
-    );
+  showToast(
+    context,
+    message,
+    action: (
+      label: S.of(context).undo,
+      onPressed: () => unawaited(saved.restore(before)),
+    ),
+  );
   await change();
 }
 

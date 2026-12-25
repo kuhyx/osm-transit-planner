@@ -81,8 +81,7 @@ class _HomePageState extends State<HomePage> {
     unawaited(widget.inbox?.getOffline());
     final count = await widget.inbox?.take();
     if (count == null || !mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(S.of(context).imported(count))));
+    showToast(context, S.of(context).imported(count));
   }
 
   void _notify() => unawaited(_notice.update(S.of(context)));
@@ -230,10 +229,9 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _showMe() async {
     final s = S.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final here = await _planner.myLocation(s.myLocation);
     if (here == null) {
-      messenger.showSnackBar(SnackBar(content: Text(s.noLocation)));
+      if (mounted) showError(context, s.noLocation);
     } else {
       _planner.focusOn([here.position]);
     }

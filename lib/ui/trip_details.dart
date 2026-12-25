@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/planner.dart';
@@ -35,9 +36,8 @@ class TripDetails extends StatelessWidget {
   }
 
   Future<void> _copy(BuildContext context, S s, Itinerary trip) async {
-    final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: _asText(s, trip)));
-    messenger.showSnackBar(SnackBar(content: Text(s.copied)));
+    if (context.mounted) showToast(context, s.copied);
   }
 
   @override
@@ -261,26 +261,15 @@ class _RideState extends State<_Ride> {
           top: 12,
           bottom: 12,
           width: 16,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
+          child: ColoredBox(color: color),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _RailRow(
-              rail: CircleAvatar(
-                radius: 15,
-                // one-look: stop marks of the line diagram, as on the map
-                backgroundColor: Colors.white,
-                child: Icon(
-                  vehicleIcon(_line.vehicle),
-                  size: 20,
-                  color: Colors.black87,
-                ),
+              rail: AppPin(
+                color: color,
+                child: Icon(vehicleIcon(_line.vehicle)),
               ),
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -338,11 +327,7 @@ class _RideState extends State<_Ride> {
             if (_open)
               for (final stop in _leg.stops)
                 _RailRow(
-                  rail: const CircleAvatar(
-                    radius: 4,
-                    // one-look: stop marks of the line diagram, as on the map
-                    backgroundColor: Colors.white,
-                  ),
+                  rail: const AppDot(color: Colors.white),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
@@ -357,11 +342,7 @@ class _RideState extends State<_Ride> {
                   ),
                 ),
             _RailRow(
-              rail: const CircleAvatar(
-                radius: 6,
-                // one-look: stop marks of the line diagram, as on the map
-                backgroundColor: Colors.white,
-              ),
+              rail: const AppDot(color: Colors.white),
               child: _NameAndClock(
                 name: _leg.to.name,
                 clock: s.clock(_leg.end, _leg.to.tz),

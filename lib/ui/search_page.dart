@@ -186,10 +186,9 @@ class _SearchPageState extends State<SearchPage> {
 
   Future<void> _useMyLocation() async {
     final s = S.of(context);
-    final messenger = ScaffoldMessenger.of(context);
     final here = await widget.planner.myLocation(s.myLocation);
     if (here == null) {
-      messenger.showSnackBar(SnackBar(content: Text(s.noLocation)));
+      if (mounted) showError(context, s.noLocation);
     } else {
       await _choose(here);
     }

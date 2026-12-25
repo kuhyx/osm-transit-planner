@@ -150,24 +150,14 @@ class _MapViewState extends State<MapView> {
     final points = option.best.points;
     return Marker(
       point: points[points.length ~/ 2],
-      width: 96,
-      height: 30,
-      // one-look: the time on a route is part of the map, tapped to choose it
-      child: GestureDetector(
-        onTap: () => _planner.select(option),
-        child: Material(
-          elevation: 2,
-          color: selected ? const Color(0xff0b28d6) : Colors.white,
-          borderRadius: BorderRadius.circular(6),
-          child: Center(
-            child: Text(
-              S.of(context).duration(option.best.duration),
-              style: TextStyle(
-                color: selected ? Colors.white : Colors.black87,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
+      width: 128,
+      height: 48,
+      child: Center(
+        child: ChoiceChip(
+          showCheckmark: false,
+          selected: selected,
+          onSelected: (_) => _planner.select(option),
+          label: Text(S.of(context).duration(option.best.duration)),
         ),
       ),
     );
@@ -200,24 +190,19 @@ class _MapViewState extends State<MapView> {
     width: 40,
     height: 40,
     alignment: alignment,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    child: AppTap(
       onTap: () => widget.onPin(place),
-      child: Semantics(label: place.name, button: true, child: icon),
+      label: place.name,
+      child: icon,
     ),
   );
 
-  Marker _dot(LatLng point, Color color) => Marker(
+  Marker _dot(LatLng point) => Marker(
     point: point,
-    width: 12,
-    height: 12,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        border: Border.all(color: color, width: 2),
-      ),
-    ),
+    width: AppSpacing.sm,
+    height: AppSpacing.sm,
+    // White on the line, which already has the colour of the vehicle.
+    child: const AppDot(color: Colors.white),
   );
 
   @override
@@ -303,7 +288,7 @@ class _MapViewState extends State<MapView> {
               markers: [
                 for (final leg in trip?.rides ?? const <Leg>[])
                   for (final stop in [leg.from, ...leg.stops, leg.to])
-                    _dot(stop.position, legColor(leg)),
+                    _dot(stop.position),
                 if (_planner.from case final from?)
                   _pin(from, const Icon(Icons.trip_origin, color: walkColor)),
                 if (_planner.to case final to?)
@@ -370,16 +355,7 @@ class _HereDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: S.of(context).myLocation,
-    child: Container(
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        color: hereColor,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
-      ),
-    ),
+    child: const AppPin(color: hereColor, child: SizedBox.shrink()),
   );
 }
 
@@ -389,48 +365,38 @@ class _Credits extends StatelessWidget {
 
   final SiteData? site;
 
-  // one-look: the small print on the map, a link and not a button
-  Widget _link(BuildContext context, String text, String url) => InkWell(
+  Widget _link(BuildContext context, String text, String url) => AppTap(
     onTap: () => unawaited(openPage(context, Uri.parse(url))),
-    child: Text(
-      text,
-      style: Theme.of(context).textTheme.labelSmall
-          ?.copyWith(color: Colors.black87),
-    ),
+    child: Text(text, style: Theme.of(context).textTheme.labelSmall),
   );
 
   @override
-  Widget build(BuildContext context) => Material(
-    // one-look: the map is light in both modes, so its small print is too
-    color: Colors.white70,
-    borderRadius: BorderRadius.circular(4),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      child: Wrap(
-        spacing: 8,
-        children: [
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    child: Wrap(
+      spacing: 8,
+      children: [
+        _link(
+          context,
+          '© OpenStreetMap',
+          'https://www.openstreetmap.org/copyright',
+        ),
+        if (site case final site?)
+          ValueListenableBuilder(
+            valueListenable: site.date,
+            builder: (context, date, _) => _link(
+              context,
+              S.of(context).siteSources(date),
+              'https://mkuran.pl/gtfs/',
+            ),
+          )
+        else
           _link(
             context,
-            '© OpenStreetMap',
-            'https://www.openstreetmap.org/copyright',
+            '${S.of(context).timetables}: Transitous',
+            'https://transitous.org/sources/',
           ),
-          if (site case final site?)
-            ValueListenableBuilder(
-              valueListenable: site.date,
-              builder: (context, date, _) => _link(
-                context,
-                S.of(context).siteSources(date),
-                'https://mkuran.pl/gtfs/',
-              ),
-            )
-          else
-            _link(
-              context,
-              '${S.of(context).timetables}: Transitous',
-              'https://transitous.org/sources/',
-            ),
-        ],
-      ),
+      ],
     ),
   );
 }
