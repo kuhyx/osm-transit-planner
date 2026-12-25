@@ -4,6 +4,8 @@ import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 
+part 'stage_strings.dart';
+
 /// Every text of the app, in Polish and English.
 class S {
   const new(this.language);
@@ -88,6 +90,20 @@ class S {
       : _t('Places imported: $count', 'Zaimportowane miejsca: $count');
   String placeCount(int count) => _t('Places: $count', 'Miejsca: $count');
   String get emojiHint => _t('Emoji on the map', 'Emoji na mapie');
+  String get findEmoji => _t('Find an emoji', 'Szukaj emoji');
+
+  /// The categories of `assets/emoji.tsv`, as keyboards name them.
+  List<String> get emojiGroups => [
+    _t('Smileys & Emotion', 'Buźki i emocje'),
+    _t('People & Body', 'Ludzie i ciało'),
+    _t('Animals & Nature', 'Zwierzęta i przyroda'),
+    _t('Food & Drink', 'Jedzenie i napoje'),
+    _t('Travel & Places', 'Podróże i miejsca'),
+    _t('Activities', 'Aktywności'),
+    _t('Objects', 'Przedmioty'),
+    _t('Symbols', 'Symbole'),
+    _t('Flags', 'Flagi'),
+  ];
   String get delete => _t('Delete', 'Usuń');
   String get save => _t('Save', 'Zapisz');
   String savePlace(String place) => _t('Save: $place', 'Zapisz: $place');

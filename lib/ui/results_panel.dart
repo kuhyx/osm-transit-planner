@@ -5,11 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
-import 'package:osm_transit_planner/core/zones.dart';
-import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/calendar_tile.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/option_sheets.dart';
+import 'package:osm_transit_planner/ui/panel_parts.dart';
 
 /// Travel mode tabs, the time and vehicle chips, and the trips found.
 class ResultsPanel extends StatelessWidget {
@@ -30,9 +29,16 @@ class ResultsPanel extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-          child: Text(
-            s.mode(planner.mode),
-            style: Theme.of(context).textTheme.titleLarge,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  s.mode(planner.mode),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              AddStageButton(planner),
+            ],
           ),
         ),
         _ModeTabs(planner),
@@ -49,16 +55,7 @@ class ResultsPanel extends StatelessWidget {
   List<Widget> _transit(BuildContext context, S s) {
     final options = planner.options;
     return [
-      if (planner.offline && planner.canPage)
-        AppBanner(
-          siteApp ? s.siteTrips : s.offlineTrips,
-          icon: Icons.cloud_off,
-          action: IconButton(
-            tooltip: s.retry,
-            icon: const Icon(Icons.refresh),
-            onPressed: () => unawaited(planner.search()),
-          ),
-        ),
+      if (planner.offline && planner.canPage) OfflineBanner(planner),
       if (planner.canPage && !planner.loading)
         TextButton.icon(
           onPressed: () => unawaited(planner.loadEarlier()),
@@ -72,16 +69,9 @@ class ResultsPanel extends StatelessWidget {
           child: Center(child: CircularProgressIndicator()),
         )
       else if (planner.failed)
-        _Message(
-          icon: Icons.cloud_off,
-          text: s.failed,
-          action: TextButton(
-            onPressed: () => unawaited(planner.search()),
-            child: Text(s.retry),
-          ),
-        )
+        PanelMessage.failed(s, planner)
       else if (options.isEmpty)
-        _Message(icon: Icons.search_off, text: s.noTrips)
+        PanelMessage(icon: Icons.search_off, text: s.noTrips)
       else
         TextButton.icon(
           onPressed: () => unawaited(planner.loadLater()),
@@ -90,27 +80,6 @@ class ResultsPanel extends StatelessWidget {
         ),
     ];
   }
-}
-
-class _Message extends StatelessWidget {
-  const new({required this.icon, required this.text, this.action});
-
-  final IconData icon;
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      spacing: 12,
-      children: [
-        Icon(icon, size: 40),
-        Text(text, textAlign: TextAlign.center),
-        ?action,
-      ],
-    ),
-  );
 }
 
 class _ModeTabs extends StatelessWidget {
@@ -129,11 +98,7 @@ class _ModeTabs extends StatelessWidget {
         selected: {planner.mode},
         onSelectionChanged: (modes) => planner.setMode(modes.single),
         segments: [
-          // The page has no streets to drive or ride along.
-          for (final mode
-              in siteApp
-                  ? const [TravelMode.transit, TravelMode.walk]
-                  : TravelMode.values)
+          for (final mode in travelModes)
             ButtonSegment(
               value: mode,
               label: Column(
@@ -171,22 +136,14 @@ class _TimeChip extends StatelessWidget {
   }
 
   Future<void> _pickTime(BuildContext context) async {
-    final zone = planner.startZone;
-    final choice = await showModalBottomSheet<TimeChoice>(
-      context: context,
-      builder: (_) => TimeSheet(
-        initial: TimeChoice(
-          time: planner.time == null ? null : wallClock(planner.time!, zone),
-          arriveBy: planner.arriveBy,
-        ),
-        now: wallClock(planner.now(), zone),
-      ),
+    final choice = await askTime(
+      context,
+      initial: TimeChoice(time: planner.time, arriveBy: planner.arriveBy),
+      now: planner.now(),
+      zone: planner.startZone,
     );
     if (choice == null) return;
-    await planner.setTime(
-      choice.time == null ? null : instantOf(choice.time!, zone),
-      arrive: choice.arriveBy,
-    );
+    await planner.setTime(choice.time, arrive: choice.arriveBy);
   }
 
   @override
@@ -201,28 +158,6 @@ class _Chips extends StatelessWidget {
   const new(this.planner);
 
   final Planner planner;
-
-  String _vehicleText(S s) {
-    final on = planner.vehicles;
-    if (on.length == Vehicle.values.length) return s.allVehicles;
-    final first = s.vehicle(Vehicle.values.firstWhere(on.contains));
-    return on.length == 1 ? first : '$first +${on.length - 1}';
-  }
-
-  Future<void> _pickVehicles(BuildContext context) async {
-    final choice = await showModalBottomSheet<VehicleChoice>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => VehicleSheet(
-        initial: VehicleChoice(
-          vehicles: planner.vehicles,
-          wheelchair: planner.wheelchair,
-        ),
-      ),
-    );
-    if (choice == null) return;
-    await planner.setFilters(choice.vehicles, accessible: choice.wheelchair);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -239,13 +174,7 @@ class _Chips extends StatelessWidget {
             onPressed: () => unawaited(planner.search()),
           ),
           _TimeChip(planner),
-          ActionChip(
-            avatar: Icon(
-              planner.wheelchair ? Icons.accessible : Icons.directions_transit,
-            ),
-            label: Text(_vehicleText(s)),
-            onPressed: () => unawaited(_pickVehicles(context)),
-          ),
+          VehicleChip(planner),
           MenuAnchor(
             menuChildren: [
               for (final order in TripOrder.values)
@@ -333,7 +262,7 @@ class _DirectCard extends StatelessWidget {
     final s = S.of(context);
     final trip = planner.directTrip;
     if (trip == null) {
-      return _Message(icon: Icons.wrong_location, text: s.noRoute);
+      return PanelMessage(icon: Icons.wrong_location, text: s.noRoute);
     }
     final meters = trip.legs.fold<double>(0, (m, l) => m + (l.distance ?? 0));
     final now = planner.now();

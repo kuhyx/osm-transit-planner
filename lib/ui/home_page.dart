@@ -22,6 +22,7 @@ import 'package:osm_transit_planner/ui/save_sheet.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 import 'package:osm_transit_planner/ui/saved_page.dart';
 import 'package:osm_transit_planner/ui/search_page.dart';
+import 'package:osm_transit_planner/ui/stages_panel.dart';
 import 'package:osm_transit_planner/ui/trip_details.dart';
 
 /// The map with the search card and the results: side by side on a wide
@@ -239,9 +240,11 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Widget _panel(ScrollController? controller) => _planner.details == null
-      ? ResultsPanel(planner: _planner, controller: controller)
-      : TripDetails(planner: _planner, controller: controller);
+  Widget _panel(ScrollController? controller) => _planner.details != null
+      ? TripDetails(planner: _planner, controller: controller)
+      : _planner.journey != null
+      ? StagesPanel(planner: _planner, controller: controller)
+      : ResultsPanel(planner: _planner, controller: controller);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

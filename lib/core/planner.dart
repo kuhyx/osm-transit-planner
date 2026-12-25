@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/companies.dart';
 import 'package:osm_transit_planner/core/geo.dart';
+import 'package:osm_transit_planner/core/journey.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
@@ -22,11 +23,6 @@ class Planner extends ChangeNotifier {
     this.track,
     this.now = DateTime.now,
   });
-
-  // Longer trips are not worth asking the free routing server for.
-  static const _maxWalkKm = 40;
-  static const _maxBikeKm = 150;
-  static const _maxCarKm = 1500;
 
   final TripSource api;
   final Companies companies;
@@ -60,9 +56,18 @@ class Planner extends ChangeNotifier {
   bool offline = false;
   Map<TravelMode, Itinerary> direct = {};
 
+  /// The stages of a trip that goes on in several ways, with its own times;
+  /// null for a trip from [from] to [to] in one go.
+  Journey? journey;
+  JourneyPlan? plan;
+  late final _journeys = JourneyPlanner(api);
+
   /// The option drawn on the map, and whether its details are open.
   TripOption? selected;
   Itinerary? details;
+
+  /// The stage of the [journey] that [details] belong to.
+  Stage? openStage;
 
   /// What the map should show; [focusRevision] grows when it should move.
   List<LatLng> focus = const [];
@@ -75,12 +80,22 @@ class Planner extends ChangeNotifier {
   bool _disposed = false;
 
   bool get ready => from != null && to != null;
+
+  /// The places between the stages.
+  List<Place> get stops => [
+    for (final stage in journey?.stages.skip(1) ?? const <Stage>[]) stage.from,
+  ];
   bool get canPage => _trips.isNotEmpty;
   List<TripOption> get options => order.sort(TripOption.group(_trips));
 
+  /// The ends of the trip that is shown: of all of it, or of the stage open.
+  Place? get start => openStage?.from ?? from;
+  Place? get end => openStage?.to ?? to;
+
   /// The clocks to show times by. Pins and saved places do not know theirs.
-  String? get startZone => from?.tz ?? _trips.firstOrNull?.startZone ?? to?.tz;
-  String? get endZone => to?.tz ?? _trips.firstOrNull?.endZone ?? from?.tz;
+  String? get startZone => start?.tz ?? _known?.startZone ?? end?.tz;
+  String? get endZone => end?.tz ?? _known?.endZone ?? start?.tz;
+  Itinerary? get _known => details ?? plan?.whole ?? _trips.firstOrNull;
 
   /// The time shown on a mode's tab.
   Duration? durationOf(TravelMode m) => m == TravelMode.transit
@@ -89,9 +104,12 @@ class Planner extends ChangeNotifier {
             .fold(null, (best, d) => best == null || d < best ? d : best)
       : direct[m]?.duration;
 
-  /// The trip to draw for the current tab.
-  Itinerary? get shown =>
-      mode == TravelMode.transit ? details ?? selected?.best : direct[mode];
+  /// The trip to draw: that of the journey, or else of the current tab.
+  Itinerary? get shown => journey != null
+      ? details ?? plan?.whole
+      : mode == TravelMode.transit
+      ? details ?? selected?.best
+      : direct[mode];
 
   /// The way by car, bike or on foot for the current tab, at the time chosen.
   Itinerary? get directTrip {
@@ -115,7 +133,35 @@ class Planner extends ChangeNotifier {
     final start = from;
     from = to;
     to = start;
+    journey = journey?.reversed;
     return _placesChanged();
+  }
+
+  /// Goes on from the end of the trip to [place].
+  Future<void> addStage(Place place) {
+    final soFar =
+        journey ??
+        Journey(
+          [Stage(from: from!, to: to!, mode: mode)],
+          leave: arriveBy ? null : time,
+          arrive: arriveBy ? time : null,
+        );
+    return changeJourney(soFar.add(place));
+  }
+
+  /// Plans [next] instead. One stage is a plain trip again.
+  Future<void> changeJourney(Journey next) {
+    final moved = next.stages.length != journey?.stages.length;
+    from = next.stages.first.from;
+    to = next.stages.last.to;
+    journey = next;
+    if (next.stages.length == 1) {
+      journey = null;
+      mode = next.stages.single.mode;
+      time = next.arrive ?? next.leave;
+      arriveBy = next.arrive != null;
+    }
+    return moved ? _placesChanged() : search();
   }
 
   Future<void> setTime(DateTime? value, {required bool arrive}) {
@@ -160,8 +206,16 @@ class Planner extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Opens the details of [trip], which is how [stage] goes.
+  void openStageDetails(Stage stage, Itinerary trip) {
+    openStage = stage;
+    openDetails(TripOption([trip]));
+  }
+
   void closeDetails() {
     details = null;
+    openStage = null;
+    if (journey != null) selected = null;
     _focusOnShown();
     notifyListeners();
   }
@@ -205,10 +259,20 @@ class Planner extends ChangeNotifier {
 
   Future<void> _placesChanged() {
     direct = {};
-    final places = [?from, ?to].map((p) => p.position).toList();
-    focus = places;
+    if (journey != null) journey = journey!.withEnds(from!, to!);
+    focus = [
+      ?from?.position,
+      for (final stop in stops) stop.position,
+      ?to?.position,
+    ];
     focusRevision++;
     return search(withDirect: true);
+  }
+
+  /// Asks for everything anew, also for what was known.
+  Future<void> refresh() {
+    _journeys.forget();
+    return search();
   }
 
   /// Plans the trip again; with [withDirect] also by car, bike and on foot.
@@ -217,10 +281,13 @@ class Planner extends ChangeNotifier {
     _trips = [];
     selected = null;
     details = null;
+    openStage = null;
+    plan = null;
     failed = false;
     loading = ready;
     notifyListeners();
     if (!ready) return;
+    if (journey case final journey?) return await _loadJourney(id, journey);
     await Future.wait([
       _loadTransit(id),
       if (withDirect || direct.isEmpty) _loadDirect(id),
@@ -256,12 +323,35 @@ class Planner extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _loadJourney(int id, Journey journey) async {
+    try {
+      final found = await _journeys.plan(
+        journey,
+        now: now(),
+        vehicles: vehicles,
+        wheelchair: wheelchair,
+      );
+      if (_stale(id)) return;
+      plan = found;
+      offline = found.offline;
+      _focusOnShown();
+    } on ApiException {
+      if (_stale(id)) return;
+      failed = true;
+    }
+    loading = false;
+    notifyListeners();
+  }
+
   Future<void> _loadDirect(int id) async {
     final km = distanceKm(from!.position, to!.position);
     final modes = [
-      if (km <= _maxCarKm) TravelMode.car,
-      if (km <= _maxWalkKm) TravelMode.walk,
-      if (km <= _maxBikeKm) TravelMode.bike,
+      for (final mode in const [
+        TravelMode.car,
+        TravelMode.walk,
+        TravelMode.bike,
+      ])
+        if (km <= mode.maxKm) mode,
     ];
     if (modes.isEmpty) return;
     try {

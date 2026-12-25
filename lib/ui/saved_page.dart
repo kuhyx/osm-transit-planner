@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/ui/emoji_sheet.dart';
 import 'package:osm_transit_planner/ui/links.dart';
 import 'package:osm_transit_planner/ui/save_sheet.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
@@ -41,24 +42,7 @@ class _SavedPageState extends State<SavedPage> {
   }
 
   Future<void> _chooseEmoji(SavedList list) async {
-    final s = S.of(context);
-    final emoji = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(s.savedList(list)),
-        content: TextField(
-          autofocus: true,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 32),
-          decoration: InputDecoration(helperText: s.emojiHint),
-          onChanged: (text) {
-            if (text.trim().isNotEmpty) {
-              Navigator.pop(context, text.trim().characters.first);
-            }
-          },
-        ),
-      ),
-    );
+    final emoji = await pickEmoji(context);
     if (emoji != null) await widget.saved.change(list, emoji: emoji);
   }
 

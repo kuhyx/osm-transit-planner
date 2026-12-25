@@ -9,6 +9,7 @@ import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/share.dart';
 import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/ui/emoji_sheet.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 
 /// What can be done with a point of the map.
@@ -285,7 +286,12 @@ class _NewList extends StatefulWidget {
 
 class _NewListState extends State<_NewList> {
   String _name = '';
-  String _emoji = '';
+  String? _emoji;
+
+  Future<void> _choose() async {
+    final emoji = await pickEmoji(context);
+    if (emoji != null && mounted) setState(() => _emoji = emoji);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -302,13 +308,13 @@ class _NewListState extends State<_NewList> {
             decoration: InputDecoration(labelText: s.listName),
             onChanged: (text) => setState(() => _name = text.trim()),
           ),
-          TextField(
-            maxLength: 1,
-            decoration: InputDecoration(
-              labelText: s.emojiHint,
-              counterText: '',
-            ),
-            onChanged: (text) => _emoji = text.trim(),
+          OutlinedButton.icon(
+            icon: switch (_emoji) {
+              null => const Icon(Icons.add_reaction_outlined),
+              final emoji => Text(emoji),
+            },
+            label: Text(s.emojiHint),
+            onPressed: () => unawaited(_choose()),
           ),
         ],
       ),
@@ -322,11 +328,7 @@ class _NewListState extends State<_NewList> {
               ? null
               : () => Navigator.pop(
                   context,
-                  SavedList(
-                    name: _name,
-                    emoji: _emoji.isEmpty ? null : _emoji,
-                    places: const [],
-                  ),
+                  SavedList(name: _name, emoji: _emoji, places: const []),
                 ),
           child: Text(s.create),
         ),

@@ -28,7 +28,7 @@ class TripDetails extends StatelessWidget {
     }
 
     return [
-      '${planner.from!.name} → ${planner.to!.name}',
+      '${planner.start!.name} → ${planner.end!.name}',
       '$start – $end (${s.duration(trip.duration)})',
       for (final leg in trip.rides) ride(leg, leg.line!),
     ].join('\n');
@@ -90,7 +90,7 @@ class TripDetails extends StatelessWidget {
         const Divider(),
         _EndRow(
           icon: Icons.trip_origin,
-          name: planner.from!.name,
+          name: planner.start!.name,
           clock: s.clock(trip.start, planner.startZone, now: planner.now()),
         ),
         for (final (i, leg) in trip.legs.indexed)
@@ -108,7 +108,7 @@ class TripDetails extends StatelessWidget {
             ),
         _EndRow(
           icon: Icons.place,
-          name: planner.to!.name,
+          name: planner.end!.name,
           clock: s.clock(trip.end, planner.endZone, now: planner.now()),
         ),
         const Divider(),

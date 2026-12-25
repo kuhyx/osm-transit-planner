@@ -13,29 +13,42 @@ class TimeChoice {
   final bool arriveBy;
 }
 
-enum _When { now, depart, arrive }
+/// What a time stands for; [free] is none at all.
+enum TimeKind { free, depart, arrive }
 
 class TimeSheet extends StatefulWidget {
-  const new({required this.initial, required this.now, super.key});
+  const new({
+    required this.initial,
+    required this.now,
+    this.kinds = TimeKind.values,
+    this.free,
+    super.key,
+  });
 
   final TimeChoice initial;
   final DateTime now;
+
+  /// What can be chosen: [TimeKind.free] and one or two others.
+  final List<TimeKind> kinds;
+
+  /// What no time means, if not to leave now.
+  final String? free;
 
   @override
   State<TimeSheet> createState() => _TimeSheetState();
 }
 
 class _TimeSheetState extends State<TimeSheet> {
-  late _When _when = widget.initial.time == null
-      ? _When.now
+  late TimeKind _kind = widget.initial.time == null
+      ? TimeKind.free
       : widget.initial.arriveBy
-      ? _When.arrive
-      : _When.depart;
+      ? TimeKind.arrive
+      : TimeKind.depart;
   late DateTime _time = widget.initial.time ?? widget.now;
 
   void _set(DateTime day, TimeOfDay clock) => setState(() {
     _time = DateTime(day.year, day.month, day.day, clock.hour, clock.minute);
-    if (_when == _When.now) _when = _When.depart;
+    if (_kind == TimeKind.free) _kind = widget.kinds[1];
   });
 
   Future<void> _pickDate() async {
@@ -72,15 +85,21 @@ class _TimeSheetState extends State<TimeSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            SegmentedButton<_When>(
+            SegmentedButton<TimeKind>(
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: _When.now, label: Text(s.departNow)),
-                ButtonSegment(value: _When.depart, label: Text(s.departAt)),
-                ButtonSegment(value: _When.arrive, label: Text(s.arriveBy)),
+                for (final kind in widget.kinds)
+                  ButtonSegment(
+                    value: kind,
+                    label: Text(switch (kind) {
+                      TimeKind.free => widget.free ?? s.departNow,
+                      TimeKind.depart => s.departAt,
+                      TimeKind.arrive => s.arriveBy,
+                    }),
+                  ),
               ],
-              selected: {_when},
-              onSelectionChanged: (v) => setState(() => _when = v.single),
+              selected: {_kind},
+              onSelectionChanged: (v) => setState(() => _kind = v.single),
             ),
             Row(
               spacing: 12,
@@ -105,8 +124,8 @@ class _TimeSheetState extends State<TimeSheet> {
               onPressed: () => Navigator.pop(
                 context,
                 TimeChoice(
-                  time: _when == _When.now ? null : _time,
-                  arriveBy: _when == _When.arrive,
+                  time: _kind == TimeKind.free ? null : _time,
+                  arriveBy: _kind == TimeKind.arrive,
                 ),
               ),
               child: Text(s.done),

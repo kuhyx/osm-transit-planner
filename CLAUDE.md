@@ -38,9 +38,18 @@ Created by todoImplementer from todo note `f4ce0990`.
   goes through `changeSaved`, which offers to undo it.
 - Android code: `MainActivity.kt` says whether the network is metered, opens the
   share sheet and the calendar's own form, so the app needs no calendar permission.
-  Browsers get the clipboard and the Google Calendar page. Android calls a VPN metered even on Wi-Fi unless it
+  Trips go to kuhy's calendar app (`com.kuhy.google_calendar_client`) first and to
+  any other only without it; its own intent `ADD_EVENTS` takes several events as JSON
+  (its README has the format). Browsers get the clipboard and the Google Calendar
+  page. Android calls a VPN metered even on Wi-Fi unless it
   says otherwise, so there the Wi-Fi below it is asked. `DownloadService.kt` only
   shows the notification that keeps the app running; Dart downloads.
+- A trip in stages is a `Journey` (`lib/core/journey.dart`, screen `stages_panel.dart`);
+  a trip in one go has none (`Planner.journey` is null). With only an arrival time
+  the stages are planned from the last to the first, otherwise from the first on. Street
+  ways are asked for once and kept, which saves plans.
+- `assets/emoji.tsv` (all emoji by category, English and Polish names) is made by
+  `scripts/make_emoji.py`.
 - Shared places (`lib/core/share.dart`) are short on purpose:
   `https://maps.google.com/?q=52.22970,21.01220`, and `&cid=` with
   `SavedPlace.id` as a decimal number only when the position is rough: that opens

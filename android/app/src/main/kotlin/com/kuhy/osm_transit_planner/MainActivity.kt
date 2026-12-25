@@ -21,7 +21,11 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/calendar")
             .setMethodCallHandler { call, result ->
-                if (call.method == "add") result.success(addEvent(call)) else result.notImplemented()
+                when (call.method) {
+                    "add" -> result.success(addEvent(call))
+                    "addAll" -> result.success(addEvents(call.arguments as String))
+                    else -> result.notImplemented()
+                }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/share")
             .setMethodCallHandler { call, result ->
@@ -101,7 +105,10 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    /** Opens the calendar's own form, so the app needs no calendar permission. */
+    /**
+     * Opens the calendar's own form, so the app needs no calendar permission: that of kuhy's
+     * calendar app, or of any other where that one is missing.
+     */
     private fun addEvent(call: MethodCall): Boolean {
         val intent = Intent(Intent.ACTION_INSERT, Events.CONTENT_URI)
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, call.argument<Number>("start")!!.toLong())
@@ -109,12 +116,18 @@ class MainActivity : FlutterActivity() {
             .putExtra(Events.TITLE, call.argument<String>("title"))
             .putExtra(Events.EVENT_LOCATION, call.argument<String>("location"))
             .putExtra(Events.DESCRIPTION, call.argument<String>("description"))
-        return try {
-            startActivity(intent)
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        }
+        return open(Intent(intent).setPackage(CALENDAR)) || open(intent)
+    }
+
+    /** Android knows no way to add several events at once; kuhy's calendar app has its own. */
+    private fun addEvents(events: String): Boolean =
+        open(Intent("$CALENDAR.ADD_EVENTS").setPackage(CALENDAR).putExtra("events", events))
+
+    private fun open(intent: Intent): Boolean = try {
+        startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
 
     /** Opens Android's list of apps that can send a text. */
@@ -124,5 +137,9 @@ class MainActivity : FlutterActivity() {
             .putExtra(Intent.EXTRA_TITLE, call.argument<String>("title"))
             .putExtra(Intent.EXTRA_TEXT, call.argument<String>("text"))
         startActivity(Intent.createChooser(send, null))
+    }
+
+    private companion object {
+        const val CALENDAR = "com.kuhy.google_calendar_client"
     }
 }

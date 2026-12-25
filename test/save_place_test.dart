@@ -75,11 +75,15 @@ void main() {
 
     await tap(tester, find.text('New list'));
     await tester.enterText(find.widgetWithText(TextField, 'Name'), ' Kebab ');
-    await tester.enterText(
-      find.widgetWithText(TextField, 'Emoji on the map'),
-      '🥙',
+    await tap(tester, find.text('Emoji on the map'));
+    await tap(tester, find.byTooltip('Food & Drink'));
+    await tester.scrollUntilVisible(
+      find.text('🥙'),
+      200,
+      scrollable: find.byType(Scrollable).last,
     );
-    await tester.pump();
+    await tap(tester, find.text('🥙'));
+    expect(find.widgetWithText(OutlinedButton, '🥙'), findsOneWidget);
     await tap(tester, create);
     expect(find.text('Saved: Kebab'), findsOneWidget);
     expect(find.text('🥙'), findsOneWidget);

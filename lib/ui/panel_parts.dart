@@ -1,0 +1,163 @@
+import 'dart:async';
+
+import 'package:design_system/design_system.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/place.dart';
+import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/core/zones.dart';
+import 'package:osm_transit_planner/site/site_data.dart';
+import 'package:osm_transit_planner/ui/option_sheets.dart';
+import 'package:osm_transit_planner/ui/search_page.dart';
+
+/// The page has no streets to drive or ride along.
+List<TravelMode> get travelModes =>
+    siteApp ? const [TravelMode.transit, TravelMode.walk] : TravelMode.values;
+
+/// Asks for a time, shown on the clocks of [zone].
+Future<TimeChoice?> askTime(
+  BuildContext context, {
+  required TimeChoice initial,
+  required DateTime now,
+  required String? zone,
+  List<TimeKind> kinds = TimeKind.values,
+  String? free,
+}) async {
+  final time = initial.time;
+  final choice = await showModalBottomSheet<TimeChoice>(
+    context: context,
+    builder: (_) => TimeSheet(
+      initial: TimeChoice(
+        time: time == null ? null : wallClock(time, zone),
+        arriveBy: initial.arriveBy,
+      ),
+      now: wallClock(now, zone),
+      kinds: kinds,
+      free: free,
+    ),
+  );
+  if (choice == null) return null;
+  final chosen = choice.time;
+  return TimeChoice(
+    time: chosen == null ? null : instantOf(chosen, zone),
+    arriveBy: choice.arriveBy,
+  );
+}
+
+/// Finds a place to go through or on to.
+Future<Place?> askPlace(BuildContext context, Planner planner, String title) =>
+    Navigator.of(context).push<Place>(
+      MaterialPageRoute(
+        builder: (_) => SearchPage(planner: planner, title: title),
+      ),
+    );
+
+/// Goes on from the end of the trip to one more place.
+class AddStageButton extends StatelessWidget {
+  const new(this.planner, {super.key});
+
+  final Planner planner;
+
+  Future<void> _add(BuildContext context) async {
+    final place = await askPlace(context, planner, S.of(context).nextStop);
+    if (place != null) await planner.addStage(place);
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: () => unawaited(_add(context)),
+    icon: const Icon(Icons.add),
+    label: Text(S.of(context).addStage),
+  );
+}
+
+/// What to ride, and whether a wheelchair has to fit.
+class VehicleChip extends StatelessWidget {
+  const new(this.planner, {super.key});
+
+  final Planner planner;
+
+  String _text(S s) {
+    final on = planner.vehicles;
+    if (on.length == Vehicle.values.length) return s.allVehicles;
+    final first = s.vehicle(Vehicle.values.firstWhere(on.contains));
+    return on.length == 1 ? first : '$first +${on.length - 1}';
+  }
+
+  Future<void> _pick(BuildContext context) async {
+    final choice = await showModalBottomSheet<VehicleChoice>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => VehicleSheet(
+        initial: VehicleChoice(
+          vehicles: planner.vehicles,
+          wheelchair: planner.wheelchair,
+        ),
+      ),
+    );
+    if (choice == null) return;
+    await planner.setFilters(choice.vehicles, accessible: choice.wheelchair);
+  }
+
+  @override
+  Widget build(BuildContext context) => ActionChip(
+    avatar: Icon(
+      planner.wheelchair ? Icons.accessible : Icons.directions_transit,
+    ),
+    label: Text(_text(S.of(context))),
+    onPressed: () => unawaited(_pick(context)),
+  );
+}
+
+/// The trips come from downloaded timetables.
+class OfflineBanner extends StatelessWidget {
+  const new(this.planner, {super.key});
+
+  final Planner planner;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return AppBanner(
+      siteApp ? s.siteTrips : s.offlineTrips,
+      icon: Icons.cloud_off,
+      action: IconButton(
+        tooltip: s.retry,
+        icon: const Icon(Icons.refresh),
+        onPressed: () => unawaited(planner.search()),
+      ),
+    );
+  }
+}
+
+/// Nothing to show, and why.
+class PanelMessage extends StatelessWidget {
+  const new({required this.icon, required this.text, this.action, super.key});
+
+  /// The trip could not be asked for.
+  new failed(S s, Planner planner, {super.key})
+    : icon = Icons.cloud_off,
+      text = s.failed,
+      action = TextButton(
+        onPressed: () => unawaited(planner.search()),
+        child: Text(s.retry),
+      );
+
+  final IconData icon;
+  final String text;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      spacing: 12,
+      children: [
+        Icon(icon, size: 40),
+        Text(text, textAlign: TextAlign.center),
+        ?action,
+      ],
+    ),
+  );
+}

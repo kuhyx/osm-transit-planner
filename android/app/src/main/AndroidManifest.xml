@@ -50,6 +50,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- kuhy's calendar app, which trips go to first. -->
+        <package android:name="com.kuhy.google_calendar_client"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

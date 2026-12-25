@@ -13,10 +13,14 @@ Flutter app for Android and the web, in English and Polish.
   and the departure board of a stop.
 - Car, walking and cycling times next to public transport.
 - Your position on the map, with its accuracy and the way you are heading.
-- Add a trip to your calendar, with every step in the notes.
+- Trips in stages: walk to a friend, stay for an hour, drive on to the cinema. Each
+  stage has its own way to travel; set when to leave, when to arrive, or both.
+- Add a trip to your calendar, with every step in the notes. The stages become
+  separate events, one by one or all at once. All at once needs
+  [Calendar](https://github.com/kuhyx/google-calendar-client) on Android.
 - Save places: hold a point on the map or tap the bookmark next to a place, then
-  pick a list or make one with its own emoji. Tap a saved place to move it to
-  another list or delete it.
+  pick a list or make one with its own emoji, chosen by category or by name. Tap a
+  saved place to move it to another list or delete it.
 - Share a place: tap a saved place or an end of the trip, or hold a point on the
   map. Others get its name and a link that opens in Google Maps.
 - Your saved places from Google Maps on the map: lists with their emoji,

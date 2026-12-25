@@ -31,14 +31,17 @@ enum Vehicle {
 
 /// How to get around: the tabs over the results.
 enum TravelMode {
-  car('CAR'),
-  transit('TRANSIT'),
-  walk('WALK'),
-  bike('BIKE');
+  car('CAR', maxKm: 1500),
+  transit('TRANSIT', maxKm: double.infinity),
+  walk('WALK', maxKm: 40),
+  bike('BIKE', maxKm: 150);
 
-  new(this.apiMode);
+  new(this.apiMode, {required this.maxKm});
 
   final String apiMode;
+
+  /// Longer trips are not worth asking the free routing server for.
+  final double maxKm;
 }
 
 DateTime? _time(Object? value) =>

@@ -291,6 +291,8 @@ class _MapViewState extends State<MapView> {
                     _dot(stop.position),
                 if (_planner.from case final from?)
                   _pin(from, const Icon(Icons.trip_origin, color: walkColor)),
+                for (final stop in _planner.stops)
+                  _pin(stop, const Icon(Icons.adjust, color: walkColor)),
                 if (_planner.to case final to?)
                   _pin(
                     to,
