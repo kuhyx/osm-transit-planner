@@ -10,7 +10,6 @@ import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/ui/calendar_tile.dart';
 import 'package:osm_transit_planner/ui/departure_board.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
-import 'package:osm_transit_planner/ui/results_panel.dart';
 
 /// One trip step by step, from door to door.
 class TripDetails extends StatelessWidget {
@@ -51,7 +50,6 @@ class TripDetails extends StatelessWidget {
         bottom: 24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        if (controller != null) const SheetHandle(),
         Row(
           children: [
             IconButton(

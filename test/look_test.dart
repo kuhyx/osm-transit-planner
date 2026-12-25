@@ -19,8 +19,7 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.widgetWithText(AppPill, 'Scheduled'), findsWidgets);
     expect(planner.options, isNotEmpty);
-    // The sheet is dragged by the scroll view around it: it never closes.
-    tester.widget<BottomSheet>(find.byType(BottomSheet)).onClosing();
+    expect(find.byType(AppSheet), findsOneWidget);
   });
 
   testWidgets('a delay is a pill of its tone', (tester) async {

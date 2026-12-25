@@ -28,7 +28,6 @@ class ResultsPanel extends StatelessWidget {
         bottom: 24 + MediaQuery.paddingOf(context).bottom,
       ),
       children: [
-        if (controller != null) const SheetHandle(),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
           child: Text(
@@ -91,24 +90,6 @@ class ResultsPanel extends StatelessWidget {
         ),
     ];
   }
-}
-
-/// Inside the list, so that dragging it moves the sheet.
-class SheetHandle extends StatelessWidget {
-  const new({super.key});
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Container(
-      width: 32,
-      height: 4,
-      margin: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).bottomSheetTheme.dragHandleColor,
-        borderRadius: BorderRadius.circular(2),
-      ),
-    ),
-  );
 }
 
 class _Message extends StatelessWidget {

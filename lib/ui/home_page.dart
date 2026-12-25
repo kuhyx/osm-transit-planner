@@ -49,6 +49,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   static const _wide = 840.0;
   static const _panelWidth = 420.0;
+
+  /// The share of the page that [AppSheet] covers at rest.
   static const _sheetSize = 0.5;
 
   final GlobalKey<State<StatefulWidget>> _mapKey = GlobalKey();
@@ -296,19 +298,7 @@ class _HomePageState extends State<HomePage> {
                 map,
                 SafeArea(bottom: false, child: card),
                 if (sheet)
-                  DraggableScrollableSheet(
-                    minChildSize: 0.15,
-                    maxChildSize: 0.92,
-                    snap: true,
-                    snapSizes: const [_sheetSize],
-                    builder: (context, controller) => BottomSheet(
-                      // The draggable sheet around it moves it.
-                      enableDrag: false,
-                      onClosing: () {},
-                      constraints: const BoxConstraints(),
-                      builder: (_) => _panel(controller),
-                    ),
-                  ),
+                  AppSheet(builder: (_, controller) => _panel(controller)),
               ],
             );
           },

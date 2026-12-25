@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,10 +32,10 @@ void main() {
       expect(find.text('20:26 – 21:14'), findsOneWidget);
       expect(find.text('Odjazd: 20:28 z: Elekcyjna 03'), findsOneWidget);
       expect(find.text('Według rozkładu'), findsWidgets);
-      expect(find.byType(SheetHandle), findsOneWidget);
+      expect(find.byType(AppSheet), findsOneWidget);
       planner.openDetails(planner.options.first);
       await tester.pumpAndSettle();
-      expect(find.byType(SheetHandle), findsOneWidget);
+      expect(find.byType(AppSheet), findsOneWidget);
     });
 
     testWidgets('wide: hint first, then the panel beside the map', (
