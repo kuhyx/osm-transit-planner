@@ -13,6 +13,7 @@ import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/timezone.dart' show TZDateTime, getLocation;
 
 import 'fake.dart';
 
@@ -285,6 +286,18 @@ void main() {
       expect(instantOf(DateTime(2026, 7, 1, 12), 'Europe/Warsaw').toUtc(), utc);
       expect(wallClock(utc, 'Not/AZone'), utc.toLocal());
       expect(instantOf(DateTime(2026, 7, 1, 12), null).hour, 12);
+    });
+
+    test('a time that was picked shows on the clock of the device too', () {
+      final picked = instantOf(DateTime(2026, 12, 26, 13, 45), 'Europe/Warsaw');
+      final same = DateTime.utc(2026, 12, 26, 12, 45);
+      // One of the time zone package takes UTC for the zone of the device.
+      expect(picked, isNot(isA<TZDateTime>()));
+      expect(wallClock(picked, null), same.toLocal());
+      expect(
+        wallClock(TZDateTime.from(same, getLocation('Asia/Tokyo')), null).hour,
+        same.toLocal().hour,
+      );
     });
   });
 

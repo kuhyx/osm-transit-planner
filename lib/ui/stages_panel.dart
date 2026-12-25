@@ -34,8 +34,7 @@ class StagesPanel extends StatelessWidget {
     final s = S.of(context);
     final stages = planner.journey!.stages;
     final plan = planner.plan;
-    final whole = plan?.missing == null ? plan?.whole : null;
-    final late = plan?.late ?? Duration.zero;
+    final whole = plan != null && plan.missing.isEmpty ? plan.whole : null;
     return ListView(
       controller: controller,
       padding: EdgeInsets.only(
@@ -47,16 +46,33 @@ class StagesPanel extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  s.stages,
-                  style: Theme.of(context).textTheme.titleLarge,
+                // On one line, however narrow the phone is.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    s.stages,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
+              ),
+              IconButton(
+                tooltip: s.refresh,
+                icon: const Icon(Icons.refresh),
+                onPressed: () => unawaited(planner.refresh()),
               ),
               AddStageButton(planner),
             ],
           ),
         ),
-        _Chips(planner),
+        if (stages.any((stage) => stage.mode == TravelMode.transit))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: VehicleChip(planner),
+            ),
+          ),
         // Always there, so that nothing jumps when it starts or ends.
         SizedBox(
           height: 4,
@@ -64,12 +80,6 @@ class StagesPanel extends StatelessWidget {
         ),
         if (planner.failed) PanelMessage.failed(s, planner),
         if (plan?.offline ?? false) OfflineBanner(planner),
-        if (late > Duration.zero)
-          AppBanner(
-            s.tooLate(late),
-            tone: AppPillTone.danger,
-            icon: Icons.running_with_errors,
-          ),
         for (final i in Iterable<int>.generate(stages.length)) ...[
           if (i > 0) _Stay(planner, i - 1),
           _StageCard(planner, i),
@@ -104,9 +114,8 @@ CalendarEvent _event(S s, Stage stage, Itinerary trip) =>
 /// `12:00 – 12:35 · 35 min`
 String _span(S s, Planner planner, Itinerary trip, [Stage? stage]) {
   final now = planner.now();
-  final (from, to) = stage == null
-      ? (planner.startZone, planner.endZone)
-      : (stage.startZone(trip), stage.endZone(trip));
+  final from = stage?.startZone(trip) ?? planner.startZone;
+  final to = stage?.endZone(trip) ?? planner.endZone;
   return '${s.clock(trip.start, from, now: now)} – '
       '${s.clock(trip.end, to, now: now)} · ${s.duration(trip.duration)}';
 }
@@ -129,84 +138,72 @@ class _Menu extends StatelessWidget {
 Widget? _tick({required bool chosen}) =>
     chosen ? const Icon(Icons.check) : null;
 
-class _Chips extends StatelessWidget {
-  const new(this.planner);
+/// When to leave the start of stage [index] and when to be at its end.
+class _Times extends StatelessWidget {
+  const new(this.planner, this.index);
 
   final Planner planner;
+  final int index;
 
   Journey get _journey => planner.journey!;
+  Stage get _stage => _journey.stages[index];
+  Itinerary? get _trip => planner.plan?.trips[index];
 
-  String _start(S s) => switch (_journey.leave) {
-    final time? =>
-      '${s.departAt} ${s.clock(time, planner.startZone, now: planner.now())}',
-    _ => _journey.arrive == null ? s.departNow : s.departLatest,
-  };
+  String? get _startZone => _stage.startZone(_trip) ?? planner.startZone;
+  String? get _endZone => _stage.endZone(_trip) ?? planner.endZone;
 
-  String _end(S s) => switch (_journey.arrive) {
-    final time? =>
-      '${s.arriveBy} ${s.clock(time, planner.endZone, now: planner.now())}',
-    _ => s.arriveAnyTime,
-  };
-
-  Future<void> _pickStart(BuildContext context, S s) async {
-    final arrive = _journey.arrive;
+  Future<void> _pickLeave(BuildContext context, S s) async {
     final choice = await askTime(
       context,
-      initial: TimeChoice(time: _journey.leave),
+      initial: TimeChoice(time: _stage.leave),
       now: planner.now(),
-      zone: planner.startZone,
+      zone: _startZone,
       kinds: const [TimeKind.free, TimeKind.depart],
-      free: arrive == null ? s.departNow : s.departLatest,
+      free: s.anyTime,
+      likely: _trip?.start,
     );
     if (choice == null) return;
     await planner.changeJourney(
-      _journey.withTimes(leave: choice.time, arrive: arrive),
+      _journey.withTimes(index, leave: choice.time, arrive: _stage.arrive),
     );
   }
 
-  Future<void> _pickEnd(BuildContext context, S s) async {
+  Future<void> _pickArrive(BuildContext context, S s) async {
     final choice = await askTime(
       context,
-      initial: TimeChoice(time: _journey.arrive, arriveBy: true),
+      initial: TimeChoice(time: _stage.arrive, arriveBy: true),
       now: planner.now(),
-      zone: planner.endZone,
+      zone: _endZone,
       kinds: const [TimeKind.free, TimeKind.arrive],
-      free: s.arriveAnyTime,
+      free: s.anyTime,
+      likely: _trip?.end,
     );
     if (choice == null) return;
     await planner.changeJourney(
-      _journey.withTimes(leave: _journey.leave, arrive: choice.time),
+      _journey.withTimes(index, leave: _stage.leave, arrive: choice.time),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
-        spacing: 8,
-        children: [
-          IconButton(
-            tooltip: s.refresh,
-            icon: const Icon(Icons.refresh),
-            onPressed: () => unawaited(planner.refresh()),
-          ),
-          ActionChip(
-            avatar: const Icon(Icons.schedule),
-            label: Text(_start(s)),
-            onPressed: () => unawaited(_pickStart(context, s)),
-          ),
-          ActionChip(
-            avatar: const Icon(Icons.flag),
-            label: Text(_end(s)),
-            onPressed: () => unawaited(_pickEnd(context, s)),
-          ),
-          if (_journey.stages.any((s) => s.mode == TravelMode.transit))
-            VehicleChip(planner),
-        ],
-      ),
+    String text(String label, DateTime? time, String? zone) => time == null
+        ? '$label…'
+        : '$label ${s.clock(time, zone, now: planner.now())}';
+    return Wrap(
+      spacing: 8,
+      children: [
+        ActionChip(
+          avatar: const Icon(Icons.schedule),
+          label: Text(text(s.departAt, _stage.leave, _startZone)),
+          onPressed: () => unawaited(_pickLeave(context, s)),
+        ),
+        ActionChip(
+          avatar: const Icon(Icons.flag),
+          label: Text(text(s.arriveBy, _stage.arrive, _endZone)),
+          onPressed: () => unawaited(_pickArrive(context, s)),
+        ),
+      ],
     );
   }
 }
@@ -239,8 +236,11 @@ class _StageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final trip = planner.plan?.trips[index];
+    final plan = planner.plan;
+    final trip = plan?.trips[index];
     final ride = trip?.rides.firstOrNull;
+    final heldUp = plan?.heldUp(index) ?? Duration.zero;
+    final late = plan?.late(index) ?? Duration.zero;
     return AppCard(
       onTap: trip == null
           ? null
@@ -314,11 +314,14 @@ class _StageCard extends StatelessWidget {
             ),
             StatusText.leg(ride),
           ],
-          if (planner.plan?.missing == index)
-            Text(
-              _transit ? s.noTrips : s.noRoute,
-              style: TextStyle(color: scheme.error),
-            ),
+          for (final problem in [
+            if (heldUp.inMinutes > 0) s.heldUp(heldUp),
+            if (late.inMinutes > 0) s.tooLate(late),
+            if (plan?.missing.contains(index) ?? false)
+              if (_transit) s.noTrips else s.noRoute,
+          ])
+            Text(problem, style: TextStyle(color: scheme.error)),
+          _Times(planner, index),
         ],
       ),
     );

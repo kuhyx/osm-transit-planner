@@ -22,11 +22,15 @@ class TimeSheet extends StatefulWidget {
     required this.now,
     this.kinds = TimeKind.values,
     this.free,
+    this.likely,
     super.key,
   });
 
   final TimeChoice initial;
   final DateTime now;
+
+  /// Where to start from when there is no time yet, if not from [now].
+  final DateTime? likely;
 
   /// What can be chosen: [TimeKind.free] and one or two others.
   final List<TimeKind> kinds;
@@ -44,7 +48,7 @@ class _TimeSheetState extends State<TimeSheet> {
       : widget.initial.arriveBy
       ? TimeKind.arrive
       : TimeKind.depart;
-  late DateTime _time = widget.initial.time ?? widget.now;
+  late DateTime _time = widget.initial.time ?? widget.likely ?? widget.now;
 
   void _set(DateTime day, TimeOfDay clock) => setState(() {
     _time = DateTime(day.year, day.month, day.day, clock.hour, clock.minute);

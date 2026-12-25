@@ -15,7 +15,8 @@ import 'package:osm_transit_planner/ui/search_page.dart';
 List<TravelMode> get travelModes =>
     siteApp ? const [TravelMode.transit, TravelMode.walk] : TravelMode.values;
 
-/// Asks for a time, shown on the clocks of [zone].
+/// Asks for a time, shown on the clocks of [zone]. Without one so far it starts
+/// from [likely], or else from [now].
 Future<TimeChoice?> askTime(
   BuildContext context, {
   required TimeChoice initial,
@@ -23,6 +24,7 @@ Future<TimeChoice?> askTime(
   required String? zone,
   List<TimeKind> kinds = TimeKind.values,
   String? free,
+  DateTime? likely,
 }) async {
   final time = initial.time;
   final choice = await showModalBottomSheet<TimeChoice>(
@@ -35,6 +37,7 @@ Future<TimeChoice?> askTime(
       now: wallClock(now, zone),
       kinds: kinds,
       free: free,
+      likely: likely == null ? null : wallClock(likely, zone),
     ),
   );
   if (choice == null) return null;

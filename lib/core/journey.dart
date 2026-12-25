@@ -13,6 +13,8 @@ class Stage {
     required this.to,
     required this.mode,
     this.stay = Duration.zero,
+    this.leave,
+    this.arrive,
   });
 
   final Place from;
@@ -21,6 +23,13 @@ class Stage {
 
   /// How long to stay at [to] before the next stage, at least.
   final Duration stay;
+
+  /// When to leave [from], at the earliest. Null leaves it to the other times
+  /// of the journey.
+  final DateTime? leave;
+
+  /// When to be at [to], at the latest.
+  final DateTime? arrive;
 
   /// The clocks to show the times of its [trip] by.
   String? startZone(Itinerary? trip) => from.tz ?? trip?.startZone ?? to.tz;
@@ -32,50 +41,77 @@ class Stage {
         to: to ?? this.to,
         mode: mode ?? this.mode,
         stay: stay ?? this.stay,
+        leave: leave,
+        arrive: arrive,
       );
+
+  /// The same with these times only.
+  Stage withTimes({DateTime? leave, DateTime? arrive}) => Stage(
+    from: from,
+    to: to,
+    mode: mode,
+    stay: stay,
+    leave: leave,
+    arrive: arrive,
+  );
 }
 
 /// Stages one after the other: each starts where the last one ended.
 @immutable
 class Journey {
-  const new(this.stages, {this.leave, this.arrive});
+  const new(this.stages);
 
   final List<Stage> stages;
 
-  /// When to set off. Null means as late as [arrive] allows, or now without it.
-  final DateTime? leave;
-
-  /// When to be at the end of the last stage, at the latest.
-  final DateTime? arrive;
-
-  Journey _with(List<Stage> stages) =>
-      Journey(stages, leave: leave, arrive: arrive);
-
   Journey _change(int i, Stage stage) =>
-      _with([...stages.take(i), stage, ...stages.skip(i + 1)]);
+      Journey([...stages.take(i), stage, ...stages.skip(i + 1)]);
 
   /// Goes on to [place] in the way of the last stage.
-  Journey add(Place place) => _with([
+  Journey add(Place place) => Journey([
     ...stages,
     Stage(from: stages.last.to, to: place, mode: stages.last.mode),
   ]);
 
   /// Stage [i] goes by way of [place].
-  Journey split(int i, Place place) => _with([
-    ...stages.take(i),
-    stages[i].copyWith(to: place, stay: Duration.zero),
-    stages[i].copyWith(from: place),
-    ...stages.skip(i + 1),
-  ]);
+  Journey split(int i, Place place) {
+    final stage = stages[i];
+    return Journey([
+      ...stages.take(i),
+      Stage(from: stage.from, to: place, mode: stage.mode, leave: stage.leave),
+      stage.copyWith(from: place).withTimes(arrive: stage.arrive),
+      ...stages.skip(i + 1),
+    ]);
+  }
 
   /// Without stage [i]; the one after it starts where [i] did, unless [i] was
-  /// the first.
-  Journey remove(int i) => _with([
-    ...stages.take(i),
-    for (final next in stages.skip(i + 1).take(1))
-      if (i == 0) next else next.copyWith(from: stages[i].from),
-    ...stages.skip(i + 2),
-  ]);
+  /// the first. A time at an end of the journey moves to its new end, if that
+  /// has none.
+  Journey remove(int i) {
+    final gone = stages[i];
+    final rest = Journey([...stages.take(i), ...stages.skip(i + 1)]);
+    if (i == stages.length - 1) {
+      final last = rest.stages.last;
+      return rest.withTimes(
+        i - 1,
+        leave: last.leave,
+        arrive: last.arrive ?? gone.arrive,
+      );
+    }
+    final next = stages[i + 1];
+    if (i == 0) {
+      return rest.withTimes(
+        0,
+        leave: next.leave ?? gone.leave,
+        arrive: next.arrive,
+      );
+    }
+    return rest._change(
+      i,
+      next
+          .copyWith(from: gone.from)
+          .withTimes(leave: gone.leave, arrive: next.arrive),
+    );
+  }
 
   Journey withMode(int i, TravelMode mode) =>
       _change(i, stages[i].copyWith(mode: mode));
@@ -83,23 +119,27 @@ class Journey {
   Journey withStay(int i, Duration stay) =>
       _change(i, stages[i].copyWith(stay: stay));
 
+  /// Stage [i] has these times only.
+  Journey withTimes(int i, {DateTime? leave, DateTime? arrive}) =>
+      _change(i, stages[i].withTimes(leave: leave, arrive: arrive));
+
   Journey withEnds(Place from, Place to) {
     final last = stages.length - 1;
     final start = _change(0, stages.first.copyWith(from: from));
     return start._change(last, start.stages[last].copyWith(to: to));
   }
 
-  Journey withTimes({DateTime? leave, DateTime? arrive}) =>
-      Journey(stages, leave: leave, arrive: arrive);
-
-  /// The way back, with the same stays at the same places.
-  Journey get reversed => _with([
+  /// The way back, with the same stays at the same places. Only the times at
+  /// its two ends still make sense.
+  Journey get reversed => Journey([
     for (var i = stages.length - 1; i >= 0; i--)
       Stage(
         from: stages[i].to,
         to: stages[i].from,
         mode: stages[i].mode,
         stay: i == 0 ? Duration.zero : stages[i - 1].stay,
+        leave: i == stages.length - 1 ? stages.first.leave : null,
+        arrive: i == 0 ? stages.last.arrive : null,
       ),
   ]);
 }
@@ -108,23 +148,39 @@ class Journey {
 @immutable
 class JourneyPlan {
   const new(
+    this.journey,
     this.trips, {
-    this.missing,
-    this.late = Duration.zero,
+    this.missing = const {},
     this.offline = false,
   });
 
-  /// One for each stage; null for the [missing] one and those that hang on it.
+  final Journey journey;
+
+  /// One for each stage; null for the [missing] ones and those that hang on
+  /// them.
   final List<Itinerary?> trips;
 
-  /// The stage that has no way to go.
-  final int? missing;
-
-  /// How long after the wanted time the journey ends.
-  final Duration late;
+  /// The stages that have no way to go.
+  final Set<int> missing;
 
   /// Some of it comes from downloaded timetables.
   final bool offline;
+
+  /// How long after its time to arrive stage [i] ends.
+  Duration late(int i) => _over(trips[i]?.end, journey.stages[i].arrive);
+
+  /// How long after its time to leave the stage before [i] lets go.
+  Duration heldUp(int i) => i == 0
+      ? Duration.zero
+      : _over(
+          trips[i - 1]?.end.add(journey.stages[i - 1].stay),
+          journey.stages[i].leave,
+        );
+
+  static Duration _over(DateTime? time, DateTime? limit) =>
+      time == null || limit == null || time.isBefore(limit)
+      ? Duration.zero
+      : time.difference(limit);
 
   /// All stages as one trip, to draw it; null if none has a way.
   Itinerary? get whole {
@@ -182,72 +238,83 @@ class _Planning {
   final TripSource api;
   final Map<(LatLng, LatLng, TravelMode), Itinerary?> streets;
   bool _offline = false;
+  final _missing = <int>{};
 
   List<Stage> get _stages => journey.stages;
 
-  Future<JourneyPlan> plan() async {
-    final arrive = journey.arrive;
-    return (journey.leave == null && arrive != null
-            ? await _backward(arrive)
-            : null) ??
-        await _forward(journey.leave ?? now);
-  }
-
-  /// Each stage as early as the one before it allows.
-  Future<JourneyPlan> _forward(DateTime start) async {
-    final trips = <Itinerary?>[];
-    var ready = start;
+  /// The stages that wait for nothing: those with a time to leave, and what
+  /// follows them until there is a time to arrive.
+  Set<int> _atOnce() {
+    final found = <int>{};
     for (final (i, stage) in _stages.indexed) {
-      final trip =
-          (i == _stages.length - 1 ? await _justInTime(stage, ready) : null) ??
-          await _after(stage, ready);
-      if (trip == null) return _stopped(i, trips);
-      trips.add(trip);
-      ready = trip.end.add(stage.stay);
+      final goesOn =
+          found.contains(i - 1) &&
+          _stages[i - 1].arrive == null &&
+          stage.arrive == null;
+      if (stage.leave != null || goesOn) found.add(i);
     }
-    final late = trips.last!.end.difference(journey.arrive ?? trips.last!.end);
-    return JourneyPlan(
-      trips,
-      late: late.isNegative ? Duration.zero : late,
-      offline: _offline,
-    );
+    return found;
   }
 
-  /// With both times set, the last stage ends when it should.
-  Future<Itinerary?> _justInTime(Stage stage, DateTime ready) async {
-    final arrive = journey.arrive;
-    if (journey.leave == null || arrive == null) return null;
-    final trip = await _before(stage, arrive);
-    return trip == null || trip.start.isBefore(ready) ? null : trip;
-  }
-
-  /// Each stage as late as the one after it allows; null if that would have to
-  /// start in the past.
-  Future<JourneyPlan?> _backward(DateTime arrive) async {
+  /// First from the last stage back, how late each can be; then from the first
+  /// on, when each is.
+  Future<JourneyPlan> plan() async {
+    final (latest, waiting) = await _backward();
     final trips = <Itinerary?>[];
-    var due = arrive;
-    for (var i = _stages.length - 1; i >= 0; i--) {
-      if (i < _stages.length - 1) due = due.subtract(_stages[i].stay);
-      if (due.isBefore(now)) return null;
-      final trip = await _before(_stages[i], due);
-      if (trip == null) {
-        return JourneyPlan(
-          [...List.filled(i + 1, null), ...trips],
-          missing: i,
-          offline: _offline,
-        );
-      }
-      trips.insert(0, trip);
-      due = trip.start;
+    DateTime? ready = _stages.first.leave ?? now;
+    for (final (i, stage) in _stages.indexed) {
+      if (i > 0) ready = _pick(ready, stage.leave, later: true);
+      final trip = waiting.contains(i)
+          ? null
+          : await _forward(i, latest[i], ready);
+      trips.add(trip);
+      ready = trip?.end.add(stage.stay);
     }
-    return due.isBefore(now) ? null : JourneyPlan(trips, offline: _offline);
+    return JourneyPlan(journey, trips, missing: _missing, offline: _offline);
   }
 
-  JourneyPlan _stopped(int i, List<Itinerary?> trips) => JourneyPlan(
-    [...trips, ...List.filled(_stages.length - i, null)],
-    missing: i,
-    offline: _offline,
-  );
+  /// The [latest] trip of stage [i] if there is time to catch it, or else the
+  /// first one once [ready].
+  Future<Itinerary?> _forward(int i, Itinerary? latest, DateTime? ready) async {
+    if (ready == null) return latest;
+    if (latest != null && !latest.start.isBefore(ready)) return latest;
+    final trip = await _after(_stages[i], ready);
+    if (trip == null) _missing.add(i);
+    return trip;
+  }
+
+  /// The latest trip of each stage that lets the ones after it be in time, and
+  /// the stages that cannot know theirs, as one after them has no way.
+  Future<(Map<int, Itinerary>, Set<int>)> _backward() async {
+    final latest = <int, Itinerary>{};
+    final waiting = <int>{};
+    final atOnce = _atOnce();
+    for (var i = _stages.length - 1; i >= 0; i--) {
+      if (atOnce.contains(i)) continue;
+      final stage = _stages[i];
+      final next = i + 1 < _stages.length ? _stages[i + 1] : null;
+      final gone = (next?.leave ?? latest[i + 1]?.start)?.subtract(stage.stay);
+      final due = _pick(stage.arrive, gone, later: false);
+      if (due == null) {
+        if (waiting.contains(i + 1)) waiting.add(i);
+        continue;
+      }
+      // Too late already: as soon as it can be.
+      if (due.isBefore(now)) continue;
+      final trip = await _before(stage, due);
+      if (trip == null) {
+        _missing.add(i);
+        waiting.add(i);
+      } else {
+        latest[i] = trip;
+      }
+    }
+    return (latest, waiting);
+  }
+
+  /// The [later] or the earlier one of two times that may be missing.
+  static DateTime? _pick(DateTime? a, DateTime? b, {required bool later}) =>
+      a == null || b == null ? a ?? b : (a.isAfter(b) == later ? a : b);
 
   /// The trip that gets there first, setting off at [time] or later.
   Future<Itinerary?> _after(Stage stage, DateTime time) async {

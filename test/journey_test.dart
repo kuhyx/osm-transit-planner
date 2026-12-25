@@ -146,18 +146,38 @@ void main() {
       );
     });
 
-    test('times survive a change of the stages', () {
-      final timed = walkThenCar.withTimes(leave: _at(1), arrive: _at(2));
-      for (final j in [
-        timed.add(katowice),
-        timed.split(0, katowice),
-        timed.remove(0),
-        timed.reversed,
-        timed.withMode(0, TravelMode.bike),
-      ]) {
-        expect((j.leave, j.arrive), (_at(1), _at(2)));
-      }
-      expect(timed.withTimes().leave, isNull);
+    test('times stay with the place they are about', () {
+      final timed = walkThenCar
+          .withTimes(0, leave: _at(1), arrive: _at(2))
+          .withTimes(1, leave: _at(3), arrive: _at(4));
+      List<(int?, int?)> times(Journey j) => [
+        for (final s in j.stages)
+          (
+            s.leave?.difference(_noon).inMinutes,
+            s.arrive?.difference(_noon).inMinutes,
+          ),
+      ];
+      expect(times(timed), [(1, 2), (3, 4)]);
+      expect(times(timed.withMode(0, TravelMode.bike)), times(timed));
+      expect(times(timed.withEnds(katowice, home)), times(timed));
+      expect(times(timed.add(katowice)), [(1, 2), (3, 4), (null, null)]);
+      expect(times(timed.split(0, katowice)), [(1, null), (null, 2), (3, 4)]);
+      expect(times(timed.reversed), [(1, null), (null, 4)]);
+      expect(times(timed.withTimes(0)), [(null, null), (3, 4)]);
+      expect(times(timed.add(katowice).remove(1)), [(1, 2), (3, null)]);
+    });
+
+    test('a time at an end of the journey moves to its new end', () {
+      final ends = walkThenCar
+          .withTimes(0, leave: _at(1))
+          .withTimes(1, arrive: _at(4));
+      expect(ends.remove(0).stages.single.leave, _at(1));
+      expect(ends.remove(1).stages.single.arrive, _at(4));
+      final own = ends
+          .withTimes(0, leave: _at(1), arrive: _at(2))
+          .withTimes(1, leave: _at(3), arrive: _at(4));
+      expect(own.remove(0).stages.single.leave, _at(3));
+      expect(own.remove(1).stages.single.arrive, _at(2));
     });
   });
 
@@ -185,10 +205,21 @@ void main() {
           ),
     ];
 
+    /// The minutes by which each stage arrives and leaves too late.
+    List<(int, int)> lateness(JourneyPlan p) => [
+      for (final i in Iterable<int>.generate(p.trips.length))
+        (p.late(i).inMinutes, p.heldUp(i).inMinutes),
+    ];
+
+    /// Leaves [leave] and gets to the end by [arrive].
+    Journey timed({int? leave, int? arrive}) => walkThenCar
+        .withTimes(0, leave: leave == null ? null : _at(leave))
+        .withTimes(1, arrive: arrive == null ? null : _at(arrive));
+
     test('starts now, one stage after the other', () async {
       final p = await plan(walkThenCar.withStay(0, const Duration(minutes: 5)));
       expect(minutes(p), [(0, 15), (20, 35)]);
-      expect(p.late, Duration.zero);
+      expect(lateness(p), [(0, 0), (0, 0)]);
       expect(p.whole!.start, _at(0));
       expect(p.whole!.end, _at(35));
       expect(p.whole!.legs, hasLength(2));
@@ -196,13 +227,12 @@ void main() {
     });
 
     test('starts at the time chosen', () async {
-      final p = await plan(walkThenCar.withTimes(leave: _at(60)));
-      expect(minutes(p), [(60, 75), (75, 90)]);
+      expect(minutes(await plan(timed(leave: 60))), [(60, 75), (75, 90)]);
     });
 
     test('asks for each street way once', () async {
       await plan(walkThenCar);
-      await plan(walkThenCar.withTimes(leave: _at(60)));
+      await plan(timed(leave: 60));
       expect(world.asked, ['walk', 'car']);
       planner.forget();
       await plan(walkThenCar);
@@ -211,30 +241,85 @@ void main() {
 
     test('ends at the time chosen and starts as late as possible', () async {
       final p = await plan(
-        walkThenCar
-            .withStay(0, const Duration(minutes: 10))
-            .withTimes(arrive: _at(60)),
+        timed(arrive: 60).withStay(0, const Duration(minutes: 10)),
       );
       expect(minutes(p), [(20, 35), (45, 60)]);
-      expect(p.late, Duration.zero);
+      expect(lateness(p), [(0, 0), (0, 0)]);
     });
 
     test('says how late it is when there is too little time', () async {
-      final p = await plan(walkThenCar.withTimes(arrive: _at(20)));
+      final p = await plan(timed(arrive: 20));
       expect(minutes(p), [(0, 15), (15, 30)]);
-      expect(p.late, const Duration(minutes: 10));
-      expect(
-        (await plan(walkThenCar.withTimes(arrive: _at(-9)))).late.inMinutes,
-        39,
-      );
+      expect(lateness(p), [(0, 0), (10, 0)]);
+      expect(lateness(await plan(timed(arrive: -9))), [(0, 0), (39, 0)]);
     });
 
     test('with both times the wait is before the last stage', () async {
-      final both = walkThenCar.withTimes(leave: _at(30), arrive: _at(90));
-      expect(minutes(await plan(both)), [(30, 45), (75, 90)]);
-      final tight = await plan(both.withTimes(leave: _at(30), arrive: _at(50)));
+      final both = await plan(timed(leave: 30, arrive: 90));
+      expect(minutes(both), [(30, 45), (75, 90)]);
+      final tight = await plan(timed(leave: 30, arrive: 50));
       expect(minutes(tight), [(30, 45), (45, 60)]);
-      expect(tight.late, const Duration(minutes: 10));
+      expect(lateness(tight), [(0, 0), (10, 0)]);
+    });
+
+    test('each stage gets there by its own time', () async {
+      // The cinema by 13:45, another one by 17:00.
+      final films = walkThenCar
+          .add(pub)
+          .withTimes(1, arrive: _at(105))
+          .withTimes(2, arrive: _at(300));
+      expect(minutes(await plan(films)), [(75, 90), (90, 105), (285, 300)]);
+      expect(minutes(await plan(films.withTimes(0, arrive: _at(50)))), [
+        (35, 50),
+        (90, 105),
+        (285, 300),
+      ]);
+      // Without a time of its own a stage follows the one before.
+      expect(minutes(await plan(films.withTimes(2))), [
+        (75, 90),
+        (90, 105),
+        (105, 120),
+      ]);
+      // One too early for the stage before it does not make the others late.
+      final p = await plan(films.withTimes(0, arrive: _at(10)));
+      expect(minutes(p), [(0, 15), (90, 105), (285, 300)]);
+      expect(lateness(p), [(5, 0), (0, 0), (0, 0)]);
+    });
+
+    test('each stage leaves at its own time', () async {
+      final three = walkThenCar.add(pub);
+      final later = three.withTimes(1, leave: _at(60));
+      // There just in time to go on, and then on without a wait.
+      expect(minutes(await plan(later)), [(45, 60), (60, 75), (75, 90)]);
+      expect(
+        minutes(await plan(later.withStay(0, const Duration(minutes: 20)))),
+        [(25, 40), (60, 75), (75, 90)],
+      );
+      expect(minutes(await plan(later.withTimes(0, leave: _at(10)))), [
+        (10, 25),
+        (60, 75),
+        (75, 90),
+      ]);
+      expect(minutes(await plan(later.withTimes(2, arrive: _at(200)))), [
+        (45, 60),
+        (60, 75),
+        (185, 200),
+      ]);
+      // There is no wait after a time to leave until one to arrive.
+      expect(
+        minutes(
+          await plan(
+            three
+                .add(home)
+                .withTimes(0, leave: _at(10))
+                .withTimes(3, arrive: _at(200)),
+          ),
+        ),
+        [(10, 25), (25, 40), (40, 55), (185, 200)],
+      );
+      final held = await plan(three.withTimes(1, leave: _at(5)));
+      expect(minutes(held), [(0, 15), (15, 30), (30, 45)]);
+      expect(lateness(held), [(0, 0), (0, 10), (0, 0)]);
     });
 
     test('catches a vehicle after a stage and before another', () async {
@@ -247,24 +332,21 @@ void main() {
       expect(minutes(forward), [(0, 15), (20, 40), (40, 55)]);
       expect(forward.offline, isTrue);
       expect(forward.whole!.transfers, 1);
-      expect(minutes(await plan(ride.withTimes(arrive: _at(99)))), [
+      expect(minutes(await plan(ride.withTimes(2, arrive: _at(99)))), [
         (45, 60),
         (60, 80),
         (84, 99),
       ]);
+      // Waiting for the tram is not being late.
+      final waits = await plan(ride.withTimes(1, leave: _at(35)));
+      expect(minutes(waits), [(20, 35), (40, 60), (60, 75)]);
+      expect(lateness(waits), [(0, 0), (0, 0), (0, 0)]);
       world.cancelled = 20;
       expect(minutes(await plan(ride))[1], (30, 50));
     });
 
     test('rides at the end leave so as to be there in time', () async {
-      final ride = Journey(
-        [
-          stage(home, pub, TravelMode.walk),
-          stage(pub, work, TravelMode.transit),
-        ],
-        leave: _at(0),
-        arrive: _at(99),
-      );
+      final ride = timed(leave: 0, arrive: 99).withMode(1, TravelMode.transit);
       expect(minutes(await plan(ride)), [(0, 15), (70, 90)]);
     });
 
@@ -293,26 +375,43 @@ void main() {
       final noBike = walkThenCar.add(katowice).withMode(1, TravelMode.bike);
       final forward = await plan(noBike);
       expect(minutes(forward), [(0, 15), null, null]);
-      expect(forward.missing, 1);
-      final backward = await plan(noBike.withTimes(arrive: _at(99)));
+      expect(forward.missing, {1});
+      final timed = noBike.withTimes(2, arrive: _at(99));
+      final backward = await plan(timed);
       expect(minutes(backward), [null, null, (84, 99)]);
-      expect(backward.missing, 1);
+      expect(backward.missing, {1});
+      expect(backward.late(2), Duration.zero);
+      // Stages with a time of their own do not hang on it.
+      final around = await plan(
+        noBike
+            .withTimes(0, arrive: _at(30))
+            .withTimes(1, arrive: _at(60))
+            .withTimes(2, leave: _at(80)),
+      );
+      expect(minutes(around), [(15, 30), null, (80, 95)]);
+      expect(around.missing, {1});
+      expect(
+        (around.heldUp(1), around.heldUp(2)),
+        (Duration.zero, Duration.zero),
+      );
       world.trams = [];
       final noTram = await plan(walkThenCar.withMode(1, TravelMode.transit));
-      expect(noTram.missing, 1);
+      expect(noTram.missing, {1});
       final last = await plan(
         walkThenCar
             .withMode(1, TravelMode.bike)
-            .withTimes(leave: _at(0), arrive: _at(99)),
+            .withTimes(0, leave: _at(0))
+            .withTimes(1, arrive: _at(99)),
       );
-      expect(last.missing, 1);
+      expect(minutes(last), [(0, 15), null]);
+      expect(last.missing, {1});
     });
 
     test('does not ask for a walk across the country', () async {
       final p = await plan(
         walkThenCar.withEnds(home, katowice).withMode(1, TravelMode.walk),
       );
-      expect(p.missing, 1);
+      expect(p.missing, {1});
       expect(world.asked, ['walk']);
       expect(
         (await plan(walkThenCar.withMode(0, TravelMode.bike))).whole,

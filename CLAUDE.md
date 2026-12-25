@@ -45,9 +45,13 @@ Created by todoImplementer from todo note `f4ce0990`.
   says otherwise, so there the Wi-Fi below it is asked. `DownloadService.kt` only
   shows the notification that keeps the app running; Dart downloads.
 - A trip in stages is a `Journey` (`lib/core/journey.dart`, screen `stages_panel.dart`);
-  a trip in one go has none (`Planner.journey` is null). With only an arrival time
-  the stages are planned from the last to the first, otherwise from the first on. Street
+  a trip in one go has none (`Planner.journey` is null). The times to leave and to
+  arrive are those of each `Stage`. Planning goes from the last stage back (as late as
+  the times allow), then from the first on (what is not possible comes later). After a
+  time to leave, stages go on at once until there is a time to arrive. Street
   ways are asked for once and kept, which saves plans.
+- Clock times go through `lib/core/zones.dart`: a `TZDateTime` never leaves it as an
+  instant, as its `toLocal()` is UTC, not the zone of the device.
 - `assets/emoji.tsv` (all emoji by category, English and Polish names) is made by
   `scripts/make_emoji.py`.
 - Shared places (`lib/core/share.dart`) are short on purpose:

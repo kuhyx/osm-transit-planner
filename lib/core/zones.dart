@@ -13,23 +13,22 @@ tz.Location? _zone(String? name) {
   }
 }
 
+/// The same instant without a zone of the time zone package, which takes UTC
+/// for the zone of the device.
+DateTime _plain(DateTime time) =>
+    DateTime.fromMicrosecondsSinceEpoch(time.microsecondsSinceEpoch);
+
 /// [time] on the wall clock of [zone], or of the device when it is unknown.
 DateTime wallClock(DateTime time, String? zone) {
   final location = _zone(zone);
-  return location == null ? time.toLocal() : tz.TZDateTime.from(time, location);
+  return location == null ? _plain(time) : tz.TZDateTime.from(time, location);
 }
 
 /// The instant at which the wall clock of [zone] shows the fields of [wall].
 DateTime instantOf(DateTime wall, String? zone) {
   final location = _zone(zone);
+  final (y, m, d) = (wall.year, wall.month, wall.day);
   return location == null
-      ? DateTime(wall.year, wall.month, wall.day, wall.hour, wall.minute)
-      : tz.TZDateTime(
-          location,
-          wall.year,
-          wall.month,
-          wall.day,
-          wall.hour,
-          wall.minute,
-        );
+      ? DateTime(y, m, d, wall.hour, wall.minute)
+      : _plain(tz.TZDateTime(location, y, m, d, wall.hour, wall.minute));
 }

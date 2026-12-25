@@ -56,7 +56,7 @@ class Planner extends ChangeNotifier {
   bool offline = false;
   Map<TravelMode, Itinerary> direct = {};
 
-  /// The stages of a trip that goes on in several ways, with its own times;
+  /// The stages of a trip that goes on in several ways, with their own times;
   /// null for a trip from [from] to [to] in one go.
   Journey? journey;
   JourneyPlan? plan;
@@ -141,11 +141,15 @@ class Planner extends ChangeNotifier {
   Future<void> addStage(Place place) {
     final soFar =
         journey ??
-        Journey(
-          [Stage(from: from!, to: to!, mode: mode)],
-          leave: arriveBy ? null : time,
-          arrive: arriveBy ? time : null,
-        );
+        Journey([
+          Stage(
+            from: from!,
+            to: to!,
+            mode: mode,
+            leave: arriveBy ? null : time,
+            arrive: arriveBy ? time : null,
+          ),
+        ]);
     return changeJourney(soFar.add(place));
   }
 
@@ -156,10 +160,11 @@ class Planner extends ChangeNotifier {
     to = next.stages.last.to;
     journey = next;
     if (next.stages.length == 1) {
+      final only = next.stages.single;
       journey = null;
-      mode = next.stages.single.mode;
-      time = next.arrive ?? next.leave;
-      arriveBy = next.arrive != null;
+      mode = only.mode;
+      time = only.arrive ?? only.leave;
+      arriveBy = only.arrive != null;
     }
     return moved ? _placesChanged() : search();
   }

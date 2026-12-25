@@ -11,10 +11,7 @@ extension StageStrings on S {
   String get stopOnTheWay => _t('Stop on the way', 'Przystanek po drodze');
   String get removeStage => _t('Remove stage', 'Usuń etap');
   String get more => _t('More', 'Więcej');
-  String get departLatest =>
-      _t('Leave as late as possible', 'Wyrusz jak najpóźniej');
-  String get arriveAnyTime =>
-      _t('Arrive at any time', 'Dotrzyj o dowolnej porze');
+  String get anyTime => _t('Any time', 'O dowolnej porze');
   String get noStay => _t('No stay', 'Bez postoju');
   String stay(Duration d) =>
       _t('Stay: ${duration(d)}', 'Postój: ${duration(d)}');
@@ -23,6 +20,10 @@ extension StageStrings on S {
   String tooLate(Duration d) => _t(
     'Too little time: you arrive ${duration(d)} late',
     'Za mało czasu: dotrzesz ${duration(d)} za późno',
+  );
+  String heldUp(Duration d) => _t(
+    'Too little time: you leave ${duration(d)} late',
+    'Za mało czasu: wyruszysz ${duration(d)} za późno',
   );
   String get addAllToCalendar =>
       _t('Add all stages to calendar', 'Dodaj wszystkie etapy do kalendarza');
