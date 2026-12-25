@@ -166,6 +166,7 @@ void main() {
         companies: known.companies,
         store: known.store,
         saved: known.saved,
+        trips: known.trips,
         locate: () => position.future,
       );
       await pumpApp(tester, planner);

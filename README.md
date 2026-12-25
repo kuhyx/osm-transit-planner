@@ -15,6 +15,7 @@ Flutter app for Android and the web, in English and Polish.
 - Your position on the map, with its accuracy and the way you are heading.
 - Trips in stages: walk to a friend, stay for an hour, drive on to the cinema. Each
   stage has its own way to travel and its own times: leave at, arrive by, or both.
+  Save such a trip and open it again from the bookmark button on the map.
 - Add a trip to your calendar, with every step in the notes. The stages become
   separate events, one by one or all at once. All at once needs
   [Calendar](https://github.com/kuhyx/google-calendar-client) on Android.

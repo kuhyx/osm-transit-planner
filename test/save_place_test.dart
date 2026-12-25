@@ -205,7 +205,7 @@ void main() {
   testWidgets('a deleted list can be brought back', (tester) async {
     await fill();
     await pumpApp(tester, planner);
-    await tap(tester, find.byTooltip('Saved places'));
+    await tap(tester, find.byTooltip('Saved'));
     await tap(tester, find.byTooltip('Delete').first);
     expect(await _stored(), ['Kino: Muranów']);
     await tap(tester, find.text('Undo'));

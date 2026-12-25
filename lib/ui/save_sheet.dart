@@ -76,6 +76,17 @@ Future<void> sharePlace(
   if (copied && context.mounted) showToast(context, s.linkCopied);
 }
 
+/// Says what was done, with a button to [undo] it.
+void offerUndo(
+  BuildContext context,
+  String message,
+  Future<void> Function() undo,
+) => showToast(
+  context,
+  message,
+  action: (label: S.of(context).undo, onPressed: () => unawaited(undo())),
+);
+
 /// Makes a [change] to the saved places and offers to undo it: nothing else
 /// has a copy of them.
 Future<void> changeSaved(
@@ -85,14 +96,7 @@ Future<void> changeSaved(
   String message,
 ) async {
   final before = saved.lists;
-  showToast(
-    context,
-    message,
-    action: (
-      label: S.of(context).undo,
-      onPressed: () => unawaited(saved.restore(before)),
-    ),
-  );
+  offerUndo(context, message, () => saved.restore(before));
   await change();
 }
 

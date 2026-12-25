@@ -12,6 +12,7 @@ import 'package:osm_transit_planner/core/offline/offline_source.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
+import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
@@ -64,6 +65,7 @@ Future<void> _runFull(http.Client client) async {
         companies: Companies(client, online, sendUserAgent: !kIsWeb),
         store: PlaceStore(prefs),
         saved: saved,
+        trips: SavedTrips(prefs),
         locate: locateDevice,
         track: trackDevice,
       ),

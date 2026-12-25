@@ -4,6 +4,7 @@ import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/trip_source.dart';
+import 'package:osm_transit_planner/core/zones.dart';
 
 /// One part of a journey, travelled in one way.
 @immutable
@@ -16,6 +17,21 @@ class Stage {
     this.leave,
     this.arrive,
   });
+
+  factory fromJson(Map<String, dynamic> json) {
+    DateTime? time(String key) => switch (json[key]) {
+      final String text => DateTime.parse(text).toLocal(),
+      _ => null,
+    };
+    return Stage(
+      from: Place.fromJson(json['from'] as Map<String, dynamic>),
+      to: Place.fromJson(json['to'] as Map<String, dynamic>),
+      mode: TravelMode.values.byName(json['mode'] as String),
+      stay: Duration(minutes: json['stay'] as int),
+      leave: time('leave'),
+      arrive: time('arrive'),
+    );
+  }
 
   final Place from;
   final Place to;
@@ -45,6 +61,15 @@ class Stage {
         arrive: arrive,
       );
 
+  Map<String, dynamic> toJson() => {
+    'from': from.toJson(),
+    'to': to.toJson(),
+    'mode': mode.name,
+    'stay': stay.inMinutes,
+    'leave': leave?.toUtc().toIso8601String(),
+    'arrive': arrive?.toUtc().toIso8601String(),
+  };
+
   /// The same with these times only.
   Stage withTimes({DateTime? leave, DateTime? arrive}) => Stage(
     from: from,
@@ -62,6 +87,37 @@ class Journey {
   const new(this.stages);
 
   final List<Stage> stages;
+
+  /// The times that are set, each with the zone to show it in.
+  Iterable<(DateTime, String?)> get times sync* {
+    for (final stage in stages) {
+      if (stage.leave case final time?) yield (time, stage.startZone(null));
+      if (stage.arrive case final time?) yield (time, stage.endZone(null));
+    }
+  }
+
+  /// This journey, or once all its [times] are over the same one on the first
+  /// day that has them ahead of [now].
+  Journey upcoming(DateTime now) {
+    if (times.isEmpty || times.any((t) => !t.$1.isBefore(now))) return this;
+    var days = 1;
+    while (_later(days).times.any((t) => t.$1.isBefore(now))) {
+      days++;
+    }
+    return _later(days);
+  }
+
+  Journey _later(int days) => Journey([
+    for (final s in stages)
+      s.withTimes(
+        leave: s.leave == null
+            ? null
+            : addDays(s.leave!, days, s.startZone(null)),
+        arrive: s.arrive == null
+            ? null
+            : addDays(s.arrive!, days, s.endZone(null)),
+      ),
+  ]);
 
   Journey _change(int i, Stage stage) =>
       Journey([...stages.take(i), stage, ...stages.skip(i + 1)]);
@@ -122,6 +178,11 @@ class Journey {
   /// Stage [i] has these times only.
   Journey withTimes(int i, {DateTime? leave, DateTime? arrive}) =>
       _change(i, stages[i].withTimes(leave: leave, arrive: arrive));
+
+  /// With [change] made to all its places.
+  Journey withPlaces(Place Function(Place place) change) => Journey([
+    for (final s in stages) s.copyWith(from: change(s.from), to: change(s.to)),
+  ]);
 
   Journey withEnds(Place from, Place to) {
     final last = stages.length - 1;

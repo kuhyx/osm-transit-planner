@@ -59,7 +59,7 @@ class S {
     );
   }
 
-  String get savedPlaces => _t('Saved places', 'Zapisane miejsca');
+  String get saved => _t('Saved', 'Zapisane');
   String savedList(SavedList list) => list.name.isNotEmpty
       ? list.name
       : list.style == SavedStyle.starred

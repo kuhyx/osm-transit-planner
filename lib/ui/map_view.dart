@@ -28,6 +28,7 @@ class MapView extends StatefulWidget {
   const new({
     required this.planner,
     required this.padding,
+    required this.covered,
     required this.onHold,
     required this.onShowMe,
     required this.onPin,
@@ -45,8 +46,12 @@ class MapView extends StatefulWidget {
   /// Null where nothing can be downloaded: in a browser.
   final Downloads? downloads;
 
-  /// The part of the map hidden behind the search card and the sheet.
+  /// The part of the map hidden behind the search card and the system bars.
   final EdgeInsets padding;
+
+  /// The share of its height that the sheet hides, which changes as it is
+  /// dragged.
+  final ValueListenable<double> covered;
   final Future<void> Function(LatLng position) onHold;
   final VoidCallback onShowMe;
 
@@ -86,6 +91,10 @@ class _MapViewState extends State<MapView> {
 
   Planner get _planner => widget.planner;
 
+  /// What is hidden at the bottom of the map, which is [height] high.
+  double _hidden(double height) =>
+      math.max(widget.padding.bottom, widget.covered.value * height);
+
   @override
   void initState() {
     super.initState();
@@ -108,7 +117,9 @@ class _MapViewState extends State<MapView> {
       _controller.fitCamera(
         CameraFit.coordinates(
           coordinates: points,
-          padding: widget.padding + const EdgeInsets.all(48),
+          padding:
+              widget.padding.copyWith(bottom: _hidden(context.size!.height)) +
+              const EdgeInsets.all(48),
           maxZoom: _maxZoom,
         ),
       );
@@ -308,10 +319,9 @@ class _MapViewState extends State<MapView> {
             ),
           ],
         ),
-        Positioned(
-          left: 4,
-          right: 8,
-          bottom: widget.padding.bottom + 8,
+        _AboveSheet(
+          covered: widget.covered,
+          hidden: _hidden,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -330,7 +340,7 @@ class _MapViewState extends State<MapView> {
                     ),
                   IconButton(
                     style: AppButton.filled(AppButtonTone.onImage),
-                    tooltip: S.of(context).savedPlaces,
+                    tooltip: S.of(context).saved,
                     onPressed: widget.onShowSaved,
                     icon: const Icon(Icons.bookmark_outline),
                   ),
@@ -348,6 +358,27 @@ class _MapViewState extends State<MapView> {
       ],
     );
   }
+}
+
+/// Keeps [child] right above what is [hidden] at the bottom of the map.
+class _AboveSheet extends StatelessWidget {
+  const new({required this.covered, required this.hidden, required this.child});
+
+  final ValueListenable<double> covered;
+  final double Function(double height) hidden;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => ValueListenableBuilder(
+      valueListenable: covered,
+      builder: (context, _, child) => Padding(
+        padding: EdgeInsets.fromLTRB(4, 0, 8, hidden(box.maxHeight) + 8),
+        child: Align(alignment: Alignment.bottomCenter, child: child),
+      ),
+      child: child,
+    ),
+  );
 }
 
 /// The blue dot every map app uses for "you are here".

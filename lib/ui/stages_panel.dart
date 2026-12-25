@@ -12,6 +12,7 @@ import 'package:osm_transit_planner/ui/calendar_tile.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/option_sheets.dart';
 import 'package:osm_transit_planner/ui/panel_parts.dart';
+import 'package:osm_transit_planner/ui/save_trip.dart';
 
 /// The stages of a trip that goes on in several ways, and when each happens.
 class StagesPanel extends StatelessWidget {
@@ -56,23 +57,27 @@ class StagesPanel extends StatelessWidget {
                   ),
                 ),
               ),
+              AddStageButton(planner),
+            ],
+          ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+          child: Row(
+            spacing: 8,
+            children: [
               IconButton(
                 tooltip: s.refresh,
                 icon: const Icon(Icons.refresh),
                 onPressed: () => unawaited(planner.refresh()),
               ),
-              AddStageButton(planner),
+              SaveTripChip(planner),
+              if (stages.any((stage) => stage.mode == TravelMode.transit))
+                VehicleChip(planner),
             ],
           ),
         ),
-        if (stages.any((stage) => stage.mode == TravelMode.transit))
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: VehicleChip(planner),
-            ),
-          ),
         // Always there, so that nothing jumps when it starts or ends.
         SizedBox(
           height: 4,

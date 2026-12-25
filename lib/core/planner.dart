@@ -9,6 +9,7 @@ import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
+import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/trip_source.dart';
 
@@ -19,6 +20,7 @@ class Planner extends ChangeNotifier {
     required this.companies,
     required this.store,
     required this.saved,
+    required this.trips,
     required this._locate,
     this.track,
     this.now = DateTime.now,
@@ -28,6 +30,7 @@ class Planner extends ChangeNotifier {
   final Companies companies;
   final PlaceStore store;
   final SavedPlaces saved;
+  final SavedTrips trips;
   final Locator _locate;
 
   /// Follows the device while the app is on screen.
@@ -60,6 +63,10 @@ class Planner extends ChangeNotifier {
   /// null for a trip from [from] to [to] in one go.
   Journey? journey;
   JourneyPlan? plan;
+
+  /// The id of the saved trip that [journey] was or became.
+  int? _savedTrip;
+  Future<void>? _saving;
   late final _journeys = JourneyPlanner(api);
 
   /// The option drawn on the map, and whether its details are open.
@@ -134,6 +141,8 @@ class Planner extends ChangeNotifier {
     from = to;
     to = start;
     journey = journey?.reversed;
+    // The way back is another trip.
+    _savedTrip = null;
     return _placesChanged();
   }
 
@@ -162,11 +171,69 @@ class Planner extends ChangeNotifier {
     if (next.stages.length == 1) {
       final only = next.stages.single;
       journey = null;
+      _savedTrip = null;
       mode = only.mode;
       time = only.arrive ?? only.leave;
       arriveBy = only.arrive != null;
     }
     return moved ? _placesChanged() : search();
+  }
+
+  /// The saved trip that is open, perhaps with changes.
+  SavedTrip? get savedTrip => trips.find(_savedTrip);
+
+  /// Opens [trip], on another day if it is over.
+  Future<void> openTrip(SavedTrip trip) {
+    journey = null;
+    _savedTrip = trip.id;
+    return changeJourney(trip.journey.upcoming(now()));
+  }
+
+  /// Keeps the [journey] in place of the [savedTrip], if it is one. Where the
+  /// device is becomes an address, or [pin]: next time it is somewhere else.
+  Future<void> saveTrip({required String language, required String pin}) =>
+      _saving ??= _saveTrip(language, pin).whenComplete(() => _saving = null);
+
+  Future<void> _saveTrip(String language, String pin) async {
+    final places = <Place, Place>{};
+    for (final stage in journey!.stages) {
+      for (final place in [stage.from, stage.to]) {
+        if (place.kind == PlaceKind.myLocation) {
+          places[place] ??= await placeAt(
+            place.position,
+            language: language,
+            pin: pin,
+          );
+        }
+      }
+    }
+    final settled = journey?.withPlaces((place) => places[place] ?? place);
+    if (settled == null) return;
+    journey = settled;
+    from = settled.stages.first.from;
+    to = settled.stages.last.to;
+    _savedTrip = await trips.put(settled, id: _savedTrip);
+    notifyListeners();
+  }
+
+  /// What is at [position]; named [pin] when that is not known.
+  Future<Place> placeAt(
+    LatLng position, {
+    required String language,
+    required String pin,
+  }) async {
+    Place? near;
+    try {
+      near = await api.reverse(position, language: language);
+    } on ApiException {
+      near = null;
+    }
+    return Place(
+      name: near?.name ?? pin,
+      area: near?.area ?? '',
+      position: position,
+      tz: near?.tz,
+    );
   }
 
   Future<void> setTime(DateTime? value, {required bool arrive}) {

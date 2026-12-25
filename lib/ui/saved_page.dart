@@ -5,17 +5,21 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
+import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/ui/emoji_sheet.dart';
 import 'package:osm_transit_planner/ui/links.dart';
 import 'package:osm_transit_planner/ui/save_sheet.dart';
+import 'package:osm_transit_planner/ui/save_trip.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 
-/// The lists of saved places: import, show or hide, choose an emoji.
+/// The saved trips, which close the page with the one to open, and the lists
+/// of saved places: import, show or hide, choose an emoji.
 class SavedPage extends StatefulWidget {
-  const new({required this.saved, super.key});
+  const new({required this.saved, required this.trips, super.key});
 
   final SavedPlaces saved;
+  final SavedTrips trips;
 
   @override
   State<SavedPage> createState() => _SavedPageState();
@@ -86,12 +90,18 @@ class _SavedPageState extends State<SavedPage> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.savedPlaces)),
+      appBar: AppBar(title: Text(s.saved)),
       body: ListenableBuilder(
-        listenable: widget.saved,
+        listenable: Listenable.merge([widget.saved, widget.trips]),
         builder: (context, _) => ListView(
           children: [
             if (_busy) const LinearProgressIndicator(),
+            if (widget.trips.all.isNotEmpty) ...[
+              SectionHeader(s.trips, padding: SectionHeader.defaultPadding),
+              for (final trip in widget.trips.all)
+                SavedTripTile(widget.trips, trip),
+              SectionHeader(s.places, padding: SectionHeader.defaultPadding),
+            ],
             ...widget.saved.lists.map(_tile),
             Padding(
               padding: const EdgeInsets.all(16),

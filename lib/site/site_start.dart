@@ -8,6 +8,7 @@ import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
+import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/app.dart';
@@ -43,6 +44,7 @@ Future<TransitApp> siteTransitApp(http.Client client, Uri base) async {
       companies: NoCompanies(client),
       store: PlaceStore(prefs),
       saved: SavedPlaces(prefs),
+      trips: SavedTrips(prefs),
       locate: () async {
         final here = await locateDevice();
         return here != null && inSiteBox(here) ? here : null;

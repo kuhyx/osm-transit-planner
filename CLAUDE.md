@@ -50,6 +50,12 @@ Created by todoImplementer from todo note `f4ce0990`.
   the times allow), then from the first on (what is not possible comes later). After a
   time to leave, stages go on at once until there is a time to arrive. Street
   ways are asked for once and kept, which saves plans.
+- Saved trips (`saved_trips.dart`, `save_trip.dart`) are journeys in the preferences,
+  the only copy too: `offerUndo` after a deletion or a replacement. "My location" is
+  saved as its address. One whose times are all over opens on the first day that has
+  them all ahead (`Journey.upcoming`); the saved one keeps its day until saved again.
+- The map's buttons and credits stay right above the sheet (`MapView.covered`), up to
+  half the page; higher up the sheet covers them.
 - Clock times go through `lib/core/zones.dart`: a `TZDateTime` never leaves it as an
   instant, as its `toLocal()` is UTC, not the zone of the device.
 - `assets/emoji.tsv` (all emoji by category, English and Polish names) is made by

@@ -32,3 +32,13 @@ DateTime instantOf(DateTime wall, String? zone) {
       ? DateTime(y, m, d, wall.hour, wall.minute)
       : _plain(tz.TZDateTime(location, y, m, d, wall.hour, wall.minute));
 }
+
+/// The same clock time in [zone], [days] later.
+DateTime addDays(DateTime time, int days, String? zone) {
+  final wall = wallClock(time, zone);
+  final day = DateTime.utc(wall.year, wall.month, wall.day + days);
+  return instantOf(
+    day.add(Duration(hours: wall.hour, minutes: wall.minute)),
+    zone,
+  );
+}

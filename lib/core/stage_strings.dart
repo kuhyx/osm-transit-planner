@@ -25,6 +25,22 @@ extension StageStrings on S {
     'Too little time: you leave ${duration(d)} late',
     'Za mało czasu: wyruszysz ${duration(d)} za późno',
   );
+  String get saveTrip => _t('Save trip', 'Zapisz podróż');
+  String get saveChanges => _t('Save changes', 'Zapisz zmiany');
+  String get kept => _t('Saved', 'Zapisano');
+  String get tripSaved => _t(
+    'Trip saved. The bookmark button on the map has it.',
+    'Zapisano podróż. Znajdziesz ją na mapie, pod przyciskiem z zakładką.',
+  );
+  String get changesSaved => _t('Changes saved', 'Zapisano zmiany');
+  String get trips => _t('Trips', 'Podróże');
+  String get places => _t('Places', 'Miejsca');
+  String via(List<String> stops) =>
+      _t('via ${stops.join(', ')}', 'przez: ${stops.join(', ')}');
+  String tripMoved(String day) => _t(
+    'That day is over: planned for $day',
+    'Ten dzień już minął: plan na $day',
+  );
   String get addAllToCalendar =>
       _t('Add all stages to calendar', 'Dodaj wszystkie etapy do kalendarza');
   String get noCalendarForAll => _t(

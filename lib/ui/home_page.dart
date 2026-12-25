@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,8 +13,9 @@ import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
+import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/strings.dart';
-import 'package:osm_transit_planner/core/transitous.dart';
+import 'package:osm_transit_planner/core/zones.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/map_view.dart';
@@ -50,9 +53,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   static const _wide = 840.0;
   static const _panelWidth = 420.0;
-
-  /// The share of the page that [AppSheet] covers at rest.
-  static const _sheetSize = 0.5;
 
   final GlobalKey<State<StatefulWidget>> _mapKey = GlobalKey();
 
@@ -191,9 +191,22 @@ class _HomePageState extends State<HomePage> {
         : sharePlace(context, place.name, place.position));
   }
 
-  Future<void> _showSaved() => Navigator.of(context).push<void>(
-    MaterialPageRoute(builder: (_) => SavedPage(saved: _planner.saved)),
-  );
+  Future<void> _showSaved() async {
+    final trip = await Navigator.of(context).push<SavedTrip>(
+      MaterialPageRoute(
+        builder: (_) => SavedPage(saved: _planner.saved, trips: _planner.trips),
+      ),
+    );
+    if (trip == null || !mounted) return;
+    final opened = _planner.openTrip(trip);
+    final journey = _planner.journey!;
+    if (!trip.isLike(journey)) {
+      final s = S.of(context);
+      final (time, zone) = journey.times.first;
+      showToast(context, s.tripMoved(s.day(wallClock(time, zone))));
+    }
+    await opened;
+  }
 
   Future<void> _showOffline() => Navigator.of(context).push<void>(
     MaterialPageRoute(
@@ -210,19 +223,12 @@ class _HomePageState extends State<HomePage> {
       PlaceAction.save,
     ]);
     if (action == null) return;
-    Place? near;
-    try {
-      near = await _planner.api.reverse(position, language: s.language);
-    } on ApiException {
-      near = null;
-    }
-    if (!mounted) return;
-    final place = Place(
-      name: near?.name ?? s.pin,
-      area: near?.area ?? '',
-      position: position,
-      tz: near?.tz,
+    final place = await _planner.placeAt(
+      position,
+      language: s.language,
+      pin: s.pin,
     );
+    if (!mounted) return;
     await switch (action) {
       PlaceAction.save => savePlace(context, _planner.saved, place),
       PlaceAction.share => sharePlace(context, place.name, position),
@@ -258,16 +264,16 @@ class _HomePageState extends State<HomePage> {
         body: LayoutBuilder(
           builder: (context, box) {
             final wide = box.maxWidth >= _wide;
-            final sheet = _planner.ready && !wide;
             final bars = MediaQuery.paddingOf(context);
-            final map = MapView(
+            Widget map(ValueListenable<double> covered) => MapView(
               key: _mapKey,
               planner: _planner,
               tileClient: widget.tileClient,
               padding: EdgeInsets.only(
                 top: bars.top + (wide ? 0 : 136),
-                bottom: sheet ? box.maxHeight * _sheetSize : bars.bottom,
+                bottom: bars.bottom,
               ),
+              covered: covered,
               onHold: _holdMap,
               onShowMe: _showMe,
               onPin: _openPin,
@@ -292,22 +298,67 @@ class _HomePageState extends State<HomePage> {
                       ],
                     ),
                   ),
-                  Expanded(child: map),
+                  Expanded(child: map(const AlwaysStoppedAnimation(0))),
                 ],
               );
             }
-            return Stack(
-              children: [
-                map,
-                SafeArea(bottom: false, child: card),
-                if (sheet)
-                  AppSheet(builder: (_, controller) => _panel(controller)),
-              ],
+            return _SheetOverMap(
+              map: map,
+              card: SafeArea(bottom: false, child: card),
+              panel: _planner.ready ? _panel : null,
             );
           },
         ),
       ),
     ),
+  );
+}
+
+/// The map of a phone, which knows how much of it the sheet covers. A sheet
+/// that comes back, as after turning the phone, starts anew, and so does this.
+class _SheetOverMap extends StatefulWidget {
+  const new({required this.map, required this.card, required this.panel});
+
+  final Widget Function(ValueListenable<double> covered) map;
+  final Widget card;
+
+  /// What is in the sheet; null while there is none.
+  final Widget Function(ScrollController controller)? panel;
+
+  @override
+  State<_SheetOverMap> createState() => _SheetOverMapState();
+}
+
+class _SheetOverMapState extends State<_SheetOverMap> {
+  /// The share of the page that [AppSheet] covers at rest.
+  static const _rest = 0.5;
+
+  final _covered = ValueNotifier<double>(_rest);
+  static const _nothing = AlwaysStoppedAnimation<double>(0);
+
+  @override
+  void dispose() {
+    _covered.dispose();
+    super.dispose();
+  }
+
+  /// Above [_rest] the sheet slides over the buttons: they have no room there.
+  bool _moved(DraggableScrollableNotification sheet) {
+    _covered.value = math.min(sheet.extent, _rest);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      widget.map(widget.panel == null ? _nothing : _covered),
+      widget.card,
+      if (widget.panel case final panel?)
+        NotificationListener<DraggableScrollableNotification>(
+          onNotification: _moved,
+          child: AppSheet(builder: (_, controller) => panel(controller)),
+        ),
+    ],
   );
 }
 

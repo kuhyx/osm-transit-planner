@@ -129,7 +129,7 @@ void main() {
 
   Future<void> import(WidgetTester tester) async {
     picker.files = [_File('takeout.zip', zip)];
-    await tap(tester, find.byTooltip('Saved places'));
+    await tap(tester, find.byTooltip('Saved'));
     await tap(tester, find.text('Choose file'));
   }
 
@@ -139,7 +139,7 @@ void main() {
     final launcher = FakeLauncher();
     UrlLauncherPlatform.instance = launcher;
     await pumpApp(tester, planner);
-    await tap(tester, find.byTooltip('Saved places'));
+    await tap(tester, find.byTooltip('Saved'));
     await tap(tester, find.text('Open Takeout'));
     expect(launcher.opened.single, startsWith('https://takeout.google.com'));
     expect(find.byType(SnackBar), findsNothing);
