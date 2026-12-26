@@ -9,6 +9,7 @@ Created by todoImplementer from todo note `f4ce0990`.
 - test: `scripts/check_coverage.sh` (all tests + 100 % line coverage)
 - lint: `fvm flutter analyze`
 - deploy: `git -C ~/src/osm-transit-planner pull --ff-only && ~/src/osm-transit-planner/scripts/deploy.sh` (release build onto kuhy's app store, no phone attached; health = the store serves it)
+- published apk without kuhy's phone: `EMULATOR_AVD=pixel6a_phone_apks EMULATOR_MEM_MB=3072 ~/.claude/scripts/emulator_run.sh boot` (runs arm64 code too), then `adb -s SERIAL install --abi arm64-v8a X.apk` (without `--abi` it crashes at start) and `am start -a android.intent.action.VIEW -d 'osmtransit://trip?...'`. For the calendar beside it: `tool/demo_apk.sh` and `tool/demo.dart` of `~/src/google-calendar-client`, `adb -s SERIAL reverse tcp:8099 tcp:8099`
 - test-changed: `scripts/test_changed.sh`
 - coverage: n/a: dropped (kuhy, 2026-11-27)
 - coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
