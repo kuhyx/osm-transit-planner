@@ -287,9 +287,7 @@ void main() {
       final other = planner.options[1];
       final label = find.descendant(
         of: find.byType(MapView),
-        matching: find.byWidgetPredicate(
-          (w) => w is ChoiceChip && !w.selected,
-        ),
+        matching: find.byWidgetPredicate((w) => w is ChoiceChip && !w.selected),
       );
       await tester.tap(label.last, warnIfMissed: false);
       await tester.pumpAndSettle();

@@ -35,7 +35,7 @@ class S {
   String get copied => _t('Trip copied', 'Skopiowano trasę');
   String get addToCalendar => _t('Add to calendar', 'Dodaj do kalendarza');
   String get noCalendar =>
-      _t('No calendar app found', 'Nie znaleziono aplikacji kalendarza');
+      _t('Update or install Calendar', 'Zainstaluj lub zaktualizuj Calendar');
   String tripTo(String place) => _t('Trip to $place', 'Podróż do: $place');
   String arrival(String place, String clock) =>
       _t('Arrive at $place at $clock', 'Przyjazd: $place o $clock');

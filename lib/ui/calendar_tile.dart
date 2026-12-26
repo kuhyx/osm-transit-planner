@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:calendar_handoff/calendar_handoff.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/calendar.dart';
@@ -7,9 +8,12 @@ import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 
-/// Opens the calendar with [event] filled in, or says that there is none.
-Future<void> addToCalendar(BuildContext context, CalendarEvent event) async {
-  if (await event.add() || !context.mounted) return;
+/// Opens the calendar with [events] filled in, or says that there is none.
+Future<void> openCalendar(
+  BuildContext context,
+  List<CalendarEvent> events,
+) async {
+  if (await addToCalendar(events) || !context.mounted) return;
   showError(context, S.of(context).noCalendar);
 }
 
@@ -27,10 +31,9 @@ class CalendarTile extends StatelessWidget {
       leading: const Icon(Icons.event),
       title: Text(s.addToCalendar),
       onTap: () => unawaited(
-        addToCalendar(
-          context,
-          CalendarEvent.trip(s, trip, planner.start!, planner.end!),
-        ),
+        openCalendar(context, [
+          tripEvent(s, trip, planner.start!, planner.end!),
+        ]),
       ),
     );
   }

@@ -36,14 +36,13 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Places saved or moved in the app (`save_sheet.dart`, `SavedPlace.own`) outlive an
   import too. kuhy left Google Maps, so the app holds the only copy: every deletion
   goes through `changeSaved`, which offers to undo it.
-- Android code: `MainActivity.kt` says whether the network is metered, opens the
-  share sheet and the calendar's own form, so the app needs no calendar permission.
-  Trips go to kuhy's calendar app (`com.kuhy.google_calendar_client`) first and to
-  any other only without it; its own intent `ADD_EVENTS` takes several events as JSON
-  (its README has the format). Browsers get the clipboard and the Google Calendar
-  page. Android calls a VPN metered even on Wi-Fi unless it
+- Android code: `MainActivity.kt` says whether the network is metered and opens the
+  share sheet. Android calls a VPN metered even on Wi-Fi unless it
   says otherwise, so there the Wi-Fi below it is asked. `DownloadService.kt` only
   shows the notification that keeps the app running; Dart downloads.
+- Trips go to kuhy's own calendar app through `calendar_handoff` (`~/src/utils`) and
+  to no other (kuhy, 2026-12-26: "ALL my existing AND future apps should use MY own
+  calendar app"), so a browser shows no button for it.
 - A trip in stages is a `Journey` (`lib/core/journey.dart`, screen `stages_panel.dart`);
   a trip in one go has none (`Planner.journey` is null). The times to leave and to
   arrive are those of each `Stage`. Planning goes from the last stage back (as late as

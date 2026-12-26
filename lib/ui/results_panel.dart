@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/calendar.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
@@ -283,7 +284,7 @@ class _DirectCard extends StatelessWidget {
           ),
           onTap: () => planner.focusOn(trip.points),
         ),
-        CalendarTile(planner: planner, trip: trip),
+        if (hasCalendar) CalendarTile(planner: planner, trip: trip),
       ],
     );
   }

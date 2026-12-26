@@ -238,3 +238,10 @@ class FakeLauncher extends UrlLauncherPlatform {
     return true;
   }
 }
+
+/// The events that the calendar app was given in [call].
+List<Map<String, dynamic>> handed(MethodCall call) {
+  expect(call.method, 'add');
+  final events = (call.arguments as Map<Object?, Object?>)['events']! as String;
+  return (jsonDecode(events) as List<dynamic>).cast();
+}

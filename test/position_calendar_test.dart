@@ -1,14 +1,14 @@
 import 'dart:async';
 
+import 'package:calendar_handoff/calendar_handoff.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
-import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+import 'package:osm_transit_planner/ui/trip_details.dart';
 
 import 'fake.dart';
 
@@ -111,15 +111,15 @@ void main() {
     testWidgets('Android opens the calendar with the trip filled in', (
       tester,
     ) async {
-      const channel = MethodChannel('osm_transit_planner/calendar');
-      Map<Object?, Object?>? sent;
+      Map<String, dynamic>? sent;
       bool? opened = true;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-        call,
-      ) async {
-        sent = call.arguments as Map<Object?, Object?>;
-        return opened;
-      });
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        calendarHandoffChannel,
+        (call) async {
+          sent = handed(call).single;
+          return opened;
+        },
+      );
       await add(tester, locale: const Locale('pl'));
       expect(sent!['title'], 'Podróż do: Idzikowskiego 4');
       expect(sent!['start'], isA<int>());
@@ -133,20 +133,20 @@ void main() {
 
       opened = null;
       await tap(tester, find.byIcon(Icons.event));
-      expect(find.textContaining('Nie znaleziono'), findsOneWidget);
+      expect(find.textContaining('zaktualizuj Calendar'), findsOneWidget);
     });
 
     testWidgets('a walk is planned to start or to end at a time', (
       tester,
     ) async {
-      const channel = MethodChannel('osm_transit_planner/calendar');
-      Map<Object?, Object?>? sent;
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
-        call,
-      ) async {
-        sent = call.arguments as Map<Object?, Object?>;
-        return true;
-      });
+      Map<String, dynamic>? sent;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        calendarHandoffChannel,
+        (call) async {
+          sent = handed(call).single;
+          return true;
+        },
+      );
       final planner = await planned(tester, server);
       planner.setMode(TravelMode.walk);
       await tester.pumpAndSettle();
@@ -185,22 +185,16 @@ void main() {
       await expectEvent(fixedNow.add(const Duration(days: 1)));
     });
 
-    testWidgets('elsewhere it is the Google Calendar page', (tester) async {
-      final real = UrlLauncherPlatform.instance;
-      addTearDown(() => UrlLauncherPlatform.instance = real);
-      final launcher = FakeLauncher();
-      UrlLauncherPlatform.instance = launcher;
+    testWidgets('elsewhere there is no button for it', (tester) async {
+      // kuhy, 2026-12-26: "ALL my existing AND future apps should use MY own
+      // calendar app", which is on Android; so no page of Google Calendar.
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
-      await add(tester, locale: const Locale('en'));
+      final planner = await planned(tester, server);
+      planner.openDetails(planner.selected!);
+      await tester.pumpAndSettle();
+      expect(find.byType(TripDetails), findsOneWidget);
+      expect(find.byIcon(Icons.event, skipOffstage: false), findsNothing);
       debugDefaultTargetPlatformOverride = null;
-      final uri = Uri.parse(launcher.opened.single);
-      expect(uri.host, 'calendar.google.com');
-      expect(uri.queryParameters['text'], 'Trip to Idzikowskiego 4');
-      expect(
-        uri.queryParameters['dates'],
-        matches(RegExp(r'^\d{8}T\d{6}Z/\d{8}T\d{6}Z$')),
-      );
-      expect(uri.queryParameters['details'], contains('Get off at'));
     });
   });
 }

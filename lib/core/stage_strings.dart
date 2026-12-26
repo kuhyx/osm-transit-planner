@@ -43,9 +43,4 @@ extension StageStrings on S {
   );
   String get addAllToCalendar =>
       _t('Add all stages to calendar', 'Dodaj wszystkie etapy do kalendarza');
-  String get noCalendarForAll => _t(
-    'Update the Calendar app to add all at once, or add the stages one by one.',
-    'Zaktualizuj aplikację Calendar, aby dodać wszystko naraz, albo dodaj '
-        'etapy pojedynczo.',
-  );
 }

@@ -41,6 +41,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
+  calendar_handoff:
+    dependency: "direct main"
+    description:
+      path: calendar_handoff
+      ref: "calendar_handoff-v0.1.1"
+      resolved-ref: ef080f7ee0118d83ea97d0a8a905b0461d2224bf
+      url: "https://github.com/kuhyx/utils"
+    source: git
+    version: "0.1.1"
   characters:
     dependency: transitive
     description:

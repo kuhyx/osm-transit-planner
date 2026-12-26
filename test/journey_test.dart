@@ -1,3 +1,4 @@
+import 'package:calendar_handoff/calendar_handoff.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/calendar.dart';
@@ -352,13 +353,8 @@ void main() {
 
     test('an event from where the user is tells the position', () async {
       final trip = (await plan(walkThenCar)).trips.first!;
-      CalendarEvent from(Place place) => CalendarEvent.trip(
-        const S('en'),
-        trip,
-        place,
-        pub,
-        mode: TravelMode.walk,
-      );
+      CalendarEvent from(Place place) =>
+          tripEvent(const S('en'), trip, place, pub, mode: TravelMode.walk);
       expect(from(home).location, home.name);
       const here = Place(
         name: 'My location',

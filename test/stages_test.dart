@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
 
+import 'package:calendar_handoff/calendar_handoff.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +10,6 @@ import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/ui/results_panel.dart';
 import 'package:osm_transit_planner/ui/stages_panel.dart';
 import 'package:osm_transit_planner/ui/trip_details.dart';
-import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'fake.dart';
 import 'stages_fake.dart';
@@ -77,7 +76,7 @@ void main() {
     bool? opened = true;
     final sent = <MethodCall>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('osm_transit_planner/calendar'),
+      calendarHandoffChannel,
       (call) async {
         sent.add(call);
         return opened;
@@ -93,9 +92,7 @@ void main() {
     }
 
     await addAll();
-    expect(sent.single.method, 'addAll');
-    final events = (jsonDecode(sent.single.arguments as String) as List)
-        .cast<Map<String, dynamic>>();
+    final events = handed(sent.single);
     expect(events.map((e) => e['title']), [
       'Pieszo do: Idzikowskiego 4',
       'Samochód do: Szramka',
@@ -103,10 +100,10 @@ void main() {
     expect(events[1]['start'], events[0]['end']);
 
     await tap(tester, find.byTooltip('Dodaj do kalendarza').last);
-    expect(sent.last.method, 'add');
+    expect(handed(sent.last), hasLength(1));
     opened = null;
     await addAll();
-    expect(find.textContaining('Zaktualizuj'), findsOneWidget);
+    expect(find.textContaining('zaktualizuj Calendar'), findsOneWidget);
   });
 
   testWidgets('one more place turns a trip into stages', (tester) async {
@@ -245,19 +242,11 @@ void main() {
     expect(find.text('Idzikowskiego 4 → Szramka'), findsOneWidget);
   });
 
-  testWidgets('elsewhere than on Android stages are added one by one', (
-    tester,
-  ) async {
-    final real = UrlLauncherPlatform.instance;
-    addTearDown(() => UrlLauncherPlatform.instance = real);
-    final launcher = FakeLauncher();
-    UrlLauncherPlatform.instance = launcher;
+  testWidgets('elsewhere than on Android there is no calendar', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     await staged(tester, server);
     expect(find.text(_addAll), findsNothing);
-    await tap(tester, find.byTooltip('Add to calendar').last);
+    expect(find.byTooltip('Add to calendar'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
-    final uri = Uri.parse(launcher.opened.single);
-    expect(uri.queryParameters['text'], 'Car to Szramka');
   });
 }

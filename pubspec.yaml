@@ -1,13 +1,19 @@
 name: osm_transit_planner
 description: "Public transport trip planner on OpenStreetMap data."
 publish_to: 'none'
-version: 0.1.7+8
+version: 0.1.8+9
 
 environment:
   sdk: ^3.14.3
 
 dependencies:
   archive: ^4.7.1
+  # Trips go to kuhy's own calendar app and to no other.
+  calendar_handoff:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: calendar_handoff-v0.1.1
+      path: calendar_handoff
   design_system:
     git:
       url: https://github.com/kuhyx/utils

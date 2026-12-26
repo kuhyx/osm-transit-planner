@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/calendar.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
@@ -112,7 +113,7 @@ class TripDetails extends StatelessWidget {
           clock: s.clock(trip.end, planner.endZone, now: planner.now()),
         ),
         const Divider(),
-        CalendarTile(planner: planner, trip: trip),
+        if (hasCalendar) CalendarTile(planner: planner, trip: trip),
       ],
     );
   }

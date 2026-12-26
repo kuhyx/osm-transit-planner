@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:calendar_handoff/calendar_handoff.dart';
 import 'package:design_system/design_system.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/calendar.dart';
 import 'package:osm_transit_planner/core/journey.dart';
@@ -22,12 +22,10 @@ class StagesPanel extends StatelessWidget {
   final ScrollController? controller;
 
   Future<void> _addAll(BuildContext context, S s) async {
-    final events = [
+    await openCalendar(context, [
       for (final (i, stage) in planner.journey!.stages.indexed)
         _event(s, stage, planner.plan!.trips[i]!),
-    ];
-    if (await CalendarEvent.addAll(events) || !context.mounted) return;
-    showError(context, s.noCalendarForAll);
+    ]);
   }
 
   @override
@@ -97,9 +95,7 @@ class StagesPanel extends StatelessWidget {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
-        if (whole != null &&
-            !kIsWeb &&
-            defaultTargetPlatform == TargetPlatform.android)
+        if (whole != null && hasCalendar)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
             child: FilledButton.icon(
@@ -114,7 +110,7 @@ class StagesPanel extends StatelessWidget {
 }
 
 CalendarEvent _event(S s, Stage stage, Itinerary trip) =>
-    CalendarEvent.trip(s, trip, stage.from, stage.to, mode: stage.mode);
+    tripEvent(s, trip, stage.from, stage.to, mode: stage.mode);
 
 /// `12:00 – 12:35 · 35 min`
 String _span(S s, Planner planner, Itinerary trip, [Stage? stage]) {
@@ -277,12 +273,12 @@ class _StageCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              if (trip != null)
+              if (trip != null && hasCalendar)
                 IconButton(
                   tooltip: s.addToCalendar,
                   icon: const Icon(Icons.event),
                   onPressed: () => unawaited(
-                    addToCalendar(context, _event(s, _stage, trip)),
+                    openCalendar(context, [_event(s, _stage, trip)]),
                   ),
                 ),
               _Menu(
