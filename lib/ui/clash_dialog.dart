@@ -1,0 +1,138 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/journey.dart';
+import 'package:osm_transit_planner/core/journey_plan.dart';
+import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/strings.dart';
+
+/// Says which two times of the journey cannot both be kept, and moves the one
+/// the user picks.
+Future<void> askClash(
+  BuildContext context,
+  Planner planner,
+  Clash clash,
+) async {
+  final s = S.of(context);
+  final plan = planner.plan!;
+  final (:first, :second, :latest, :earliest) = clash;
+
+  String words(
+    String Function(String place, String clock, {required bool arrive}) text,
+    Target target, [
+    DateTime? time,
+  ]) {
+    final stage = plan.journey.stages[target.stage];
+    final trip = plan.trips[target.stage];
+    final (place, zone) = target.arrive
+        ? (stage.to, stage.endZone(trip) ?? planner.endZone)
+        : (stage.from, stage.startZone(trip) ?? planner.startZone);
+    return text(
+      place.name,
+      s.clock(time ?? target.time, zone, now: planner.now()),
+      arrive: target.arrive,
+    );
+  }
+
+  final moved = await showDialog<Journey>(
+    context: context,
+    builder: (context) {
+      Widget choice(String text, Target target, DateTime time) =>
+          OutlinedButton(
+            onPressed: () =>
+                Navigator.of(context)
+                    .pop(plan.journey.withTarget(target, time)),
+            child: Text(text, textAlign: TextAlign.center),
+          );
+      return AlertDialog(
+        icon: const Icon(Icons.warning_amber),
+        title: Text(s.clash),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text(
+              [
+                for (final target in [first, second])
+                  '• ${words(s.target, target)}',
+              ].join('\n'),
+            ),
+            Text(latest == null ? s.clashOneWay : s.clashChoice),
+            if (latest != null)
+              choice(words(s.noLater, first, latest), first, latest),
+            choice(words(s.noEarlier, second, earliest), second, earliest),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(s.leaveClash),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+  if (moved != null) await planner.changeJourney(moved);
+}
+
+/// Opens [askClash] by itself, once for each two times that clash.
+class ClashWatch extends StatefulWidget {
+  const new({required this.planner, required this.child, super.key});
+
+  final Planner planner;
+  final Widget child;
+
+  @override
+  State<ClashWatch> createState() => _ClashWatchState();
+}
+
+class _ClashWatchState extends State<ClashWatch> {
+  Clash? _told;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.planner.addListener(_look);
+  }
+
+  @override
+  void dispose() {
+    widget.planner.removeListener(_look);
+    super.dispose();
+  }
+
+  void _look() {
+    final clash = widget.planner.plan?.clash;
+    // Under another page it would come out of nowhere; the panel has it too.
+    if (clash == null ||
+        clash == _told ||
+        !(ModalRoute.of(context)?.isCurrent ?? false)) {
+      return;
+    }
+    _told = clash;
+    unawaited(askClash(context, widget.planner, clash));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Stays in the panel as long as two times clash; a tap says what can be done.
+class ClashTile extends StatelessWidget {
+  const new(this.planner, this.clash, {super.key});
+
+  final Planner planner;
+  final Clash clash;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final color = Theme.of(context).colorScheme.error;
+    return ListTile(
+      leading: Icon(Icons.warning_amber, color: color),
+      title: Text(s.clash, style: TextStyle(color: color)),
+      subtitle: Text(s.clashHint),
+      onTap: () => unawaited(askClash(context, planner, clash)),
+    );
+  }
+}

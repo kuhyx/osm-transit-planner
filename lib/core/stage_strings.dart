@@ -25,6 +25,42 @@ extension StageStrings on S {
     'Too little time: you leave ${duration(d)} late',
     'Za mało czasu: wyruszysz ${duration(d)} za późno',
   );
+  String get clash => _t('These times clash', 'Te godziny się wykluczają');
+  String get clashHint => _t(
+    'Tap to see what can be done',
+    'Dotknij, aby zobaczyć, co można zrobić',
+  );
+  String get clashChoice => _t(
+    'There is too little time to keep both. What should change?',
+    'Jest za mało czasu, aby dotrzymać obu. Co zmienić?',
+  );
+  String get clashOneWay => _t(
+    'There is too little time to keep both, and it is too late to go sooner.',
+    'Jest za mało czasu, aby dotrzymać obu, a na wcześniejszą porę jest '
+        'już za późno.',
+  );
+  String get leaveClash => _t('Leave both as they are', 'Zostaw obie');
+  String target(String place, String clock, {required bool arrive}) => arrive
+      ? _t('Be at $place by $clock', 'Dotrzyj do: $place do $clock')
+      : _t('Leave $place at $clock', 'Wyrusz z: $place o $clock');
+  String noLater(String place, String clock, {required bool arrive}) => arrive
+      ? _t(
+          'Be at $place no later than $clock',
+          'Dotrzyj do: $place nie później niż o $clock',
+        )
+      : _t(
+          'Leave $place no later than $clock',
+          'Wyrusz z: $place nie później niż o $clock',
+        );
+  String noEarlier(String place, String clock, {required bool arrive}) => arrive
+      ? _t(
+          'Be at $place no earlier than $clock',
+          'Dotrzyj do: $place nie wcześniej niż o $clock',
+        )
+      : _t(
+          'Leave $place no earlier than $clock',
+          'Wyrusz z: $place nie wcześniej niż o $clock',
+        );
   String get saveTrip => _t('Save trip', 'Zapisz podróż');
   String get saveChanges => _t('Save changes', 'Zapisz zmiany');
   String get kept => _t('Saved', 'Zapisano');

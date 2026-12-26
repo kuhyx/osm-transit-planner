@@ -43,12 +43,17 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Trips go to kuhy's own calendar app through `calendar_handoff` (`~/src/utils`) and
   to no other (kuhy, 2026-12-26: "ALL my existing AND future apps should use MY own
   calendar app"), so a browser shows no button for it.
-- A trip in stages is a `Journey` (`lib/core/journey.dart`, screen `stages_panel.dart`);
+- A trip in stages is a `Journey` (`lib/core/journey.dart`, its
+  times `journey_plan.dart`, screen `stages_panel.dart`);
   a trip in one go has none (`Planner.journey` is null). The times to leave and to
   arrive are those of each `Stage`. Planning goes from the last stage back (as late as
   the times allow), then from the first on (what is not possible comes later). After a
   time to leave, stages go on at once until there is a time to arrive. Street
   ways are asked for once and kept, which saves plans.
+- Two times set in a row that cannot both be kept are a `Clash` (`JourneyPlan.clash`):
+  the app never gives way in silence (kuhy, 2026-12-26). `clash_dialog.dart` opens by
+  itself once and offers to move one (no later than) or the other (no earlier than);
+  left as they are, a warning stays in the panel.
 - Saved trips (`saved_trips.dart`, `save_trip.dart`) are journeys in the preferences,
   the only copy too: `offerUndo` after a deletion or a replacement. "My location" is
   saved as its address. One whose times are all over opens on the first day that has

@@ -9,6 +9,7 @@ import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/ui/calendar_tile.dart';
+import 'package:osm_transit_planner/ui/clash_dialog.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/option_sheets.dart';
 import 'package:osm_transit_planner/ui/panel_parts.dart';
@@ -83,6 +84,7 @@ class StagesPanel extends StatelessWidget {
         ),
         if (planner.failed) PanelMessage.failed(s, planner),
         if (plan?.offline ?? false) OfflineBanner(planner),
+        if (plan?.clash case final clash?) ClashTile(planner, clash),
         for (final i in Iterable<int>.generate(stages.length)) ...[
           if (i > 0) _Stay(planner, i - 1),
           _StageCard(planner, i),

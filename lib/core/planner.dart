@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/companies.dart';
 import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/journey.dart';
+import 'package:osm_transit_planner/core/journey_plan.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';

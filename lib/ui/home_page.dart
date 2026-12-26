@@ -17,6 +17,7 @@ import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
+import 'package:osm_transit_planner/ui/clash_dialog.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/map_view.dart';
 import 'package:osm_transit_planner/ui/offline_page.dart';
@@ -253,61 +254,66 @@ class _HomePageState extends State<HomePage> {
       : ResultsPanel(planner: _planner, controller: controller);
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _planner,
-    builder: (context, _) => PopScope(
-      canPop: _planner.details == null,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _planner.closeDetails();
-      },
-      child: Scaffold(
-        body: LayoutBuilder(
-          builder: (context, box) {
-            final wide = box.maxWidth >= _wide;
-            final bars = MediaQuery.paddingOf(context);
-            Widget map(ValueListenable<double> covered) => MapView(
-              key: _mapKey,
-              planner: _planner,
-              tileClient: widget.tileClient,
-              padding: EdgeInsets.only(
-                top: bars.top + (wide ? 0 : 136),
-                bottom: bars.bottom,
-              ),
-              covered: covered,
-              onHold: _holdMap,
-              onShowMe: _showMe,
-              onPin: _openPin,
-              onSaved: _openSaved,
-              onShowSaved: _showSaved,
-              downloads: widget.downloads,
-              site: widget.site,
-              onShowOffline: _showOffline,
-            );
-            final card = _SearchCard(planner: _planner, onPick: _pick);
-            if (wide) {
-              return Row(
-                children: [
-                  SizedBox(
-                    width: _panelWidth,
-                    child: Column(
-                      children: [
-                        SafeArea(bottom: false, right: false, child: card),
-                        Expanded(
-                          child: _planner.ready ? _panel(null) : const _Hint(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(child: map(const AlwaysStoppedAnimation(0))),
-                ],
+  Widget build(BuildContext context) => ClashWatch(
+    planner: _planner,
+    child: ListenableBuilder(
+      listenable: _planner,
+      builder: (context, _) => PopScope(
+        canPop: _planner.details == null,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _planner.closeDetails();
+        },
+        child: Scaffold(
+          body: LayoutBuilder(
+            builder: (context, box) {
+              final wide = box.maxWidth >= _wide;
+              final bars = MediaQuery.paddingOf(context);
+              Widget map(ValueListenable<double> covered) => MapView(
+                key: _mapKey,
+                planner: _planner,
+                tileClient: widget.tileClient,
+                padding: EdgeInsets.only(
+                  top: bars.top + (wide ? 0 : 136),
+                  bottom: bars.bottom,
+                ),
+                covered: covered,
+                onHold: _holdMap,
+                onShowMe: _showMe,
+                onPin: _openPin,
+                onSaved: _openSaved,
+                onShowSaved: _showSaved,
+                downloads: widget.downloads,
+                site: widget.site,
+                onShowOffline: _showOffline,
               );
-            }
-            return _SheetOverMap(
-              map: map,
-              card: SafeArea(bottom: false, child: card),
-              panel: _planner.ready ? _panel : null,
-            );
-          },
+              final card = _SearchCard(planner: _planner, onPick: _pick);
+              if (wide) {
+                return Row(
+                  children: [
+                    SizedBox(
+                      width: _panelWidth,
+                      child: Column(
+                        children: [
+                          SafeArea(bottom: false, right: false, child: card),
+                          Expanded(
+                            child: _planner.ready
+                                ? _panel(null)
+                                : const _Hint(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(child: map(const AlwaysStoppedAnimation(0))),
+                  ],
+                );
+              }
+              return _SheetOverMap(
+                map: map,
+                card: SafeArea(bottom: false, child: card),
+                panel: _planner.ready ? _panel : null,
+              );
+            },
+          ),
         ),
       ),
     ),

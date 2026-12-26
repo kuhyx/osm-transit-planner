@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/place.dart';
+import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/ui/clash_dialog.dart';
 import 'package:osm_transit_planner/ui/option_sheets.dart';
 
 import 'fake.dart';
@@ -135,5 +137,90 @@ void main() {
     expect(find.text('Stay: 1 h 30 min'), findsOneWidget);
     expect(find.textContaining('Spare time: 1 h 1'), findsOneWidget);
     expect(find.textContaining(' · 5 h'), findsOneWidget);
+  });
+
+  group('two times that clash', () {
+    /// At work by 14:00, but 75 minutes by car away by [minutes] past noon.
+    Future<Planner> clashing(
+      WidgetTester tester, {
+      int minutes = 300,
+      Locale locale = const Locale('en'),
+    }) async {
+      final planner = await staged(tester, server, locale: locale);
+      await planner.changeJourney(
+        planner.journey!
+            .withTimes(0, arrive: fixedNow.add(Duration(minutes: minutes + 5)))
+            .withTimes(1, arrive: fixedNow.add(Duration(minutes: minutes))),
+      );
+      await tester.pumpAndSettle();
+      return planner;
+    }
+
+    testWidgets('are told at once, and the first can move', (tester) async {
+      final planner = await clashing(tester);
+      final clash = planner.plan!.clash!;
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.textContaining('What should change?'), findsOneWidget);
+      await tester.tap(find.textContaining('no later than'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(planner.journey!.stages.first.arrive, clash.latest);
+      expect(planner.journey!.stages.last.arrive, clash.second.time);
+      expect(find.byType(ClashTile), findsNothing);
+    });
+
+    testWidgets('are solved when the second moves', (tester) async {
+      final planner = await clashing(tester);
+      final clash = planner.plan!.clash!;
+      await tester.tap(find.textContaining('no earlier than'));
+      await tester.pumpAndSettle();
+      expect(planner.journey!.stages.first.arrive, clash.first.time);
+      expect(planner.journey!.stages.last.arrive, clash.earliest);
+      expect(planner.plan!.clash, isNull);
+    });
+
+    testWidgets('can be left, and the panel still says so', (tester) async {
+      final planner = await clashing(tester);
+      final before = planner.journey;
+      await tester.tap(find.text('Leave both as they are'));
+      await tester.pumpAndSettle();
+      expect(planner.journey, before);
+      await planner.refresh();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.tap(find.byType(ClashTile));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+    });
+
+    testWidgets('offer no time that is over', (tester) async {
+      await clashing(tester, minutes: 1, locale: const Locale('pl'));
+      expect(find.textContaining('już za późno'), findsOneWidget);
+      expect(find.textContaining('nie później niż'), findsNothing);
+      expect(find.textContaining('nie wcześniej niż'), findsOneWidget);
+    });
+
+    testWidgets('may be times to leave', (tester) async {
+      final planner = await staged(tester, server);
+      await planner.changeJourney(
+        planner.journey!
+            .withTimes(0, leave: fixedNow.add(const Duration(hours: 5)))
+            .withTimes(
+              1,
+              leave: fixedNow.add(const Duration(hours: 5, minutes: 1)),
+            ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('• Leave '), findsOneWidget);
+      expect(find.textContaining('Leave Szramka no'), findsNothing);
+      expect(
+        find.textContaining(RegExp('Leave .* no later than')),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(RegExp('Leave .* no earlier than')),
+        findsOneWidget,
+      );
+    });
   });
 }
