@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.Bundle
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -14,8 +15,38 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var askedToNotify = false
 
+    /** The link of a trip that another app opened, until the screens take it. */
+    private var trip: String? = null
+    private var trips: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // An app that comes back, or is opened from the list of recent ones, gets its old
+        // intent again: that trip was already shown.
+        val again = savedInstanceState != null ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!again) trip = intent.getStringExtra(OpenTripActivity.TRIP)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        trip = intent.getStringExtra(OpenTripActivity.TRIP) ?: return
+        trips?.invokeMethod("arrived", null)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        trips = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/trip")
+            .apply {
+                setMethodCallHandler { call, result ->
+                    if (call.method == "take") {
+                        result.success(trip)
+                        trip = null
+                    } else {
+                        result.notImplemented()
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/share")
             .setMethodCallHandler { call, result ->
                 if (call.method == "send") {

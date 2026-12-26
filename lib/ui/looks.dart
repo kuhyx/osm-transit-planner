@@ -27,17 +27,7 @@ IconData modeIcon(TravelMode m) => switch (m) {
 IconData streetIcon(String apiMode) =>
     modeIcon(TravelMode.values.firstWhere((m) => m.apiMode == apiMode));
 
-Color lineColor(Line line) => Color(line.color ?? vehicleColor(line.vehicle));
-
-int vehicleColor(Vehicle v) => switch (v) {
-  Vehicle.train => 0xff1a4f9c,
-  Vehicle.subway => 0xff0b57d0,
-  Vehicle.tram => 0xff8b0000,
-  Vehicle.bus => 0xff7b1fa2,
-  Vehicle.coach => 0xff2e7d32,
-  Vehicle.ferry => 0xff00838f,
-  Vehicle.plane => 0xff455a64,
-};
+Color lineColor(Line line) => Color(line.paint);
 
 Color legColor(Leg leg) => switch (leg.line) {
   null => walkColor,

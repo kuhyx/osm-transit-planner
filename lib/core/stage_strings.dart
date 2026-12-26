@@ -77,6 +77,8 @@ extension StageStrings on S {
     'That day is over: planned for $day',
     'Ten dzień już minął: plan na $day',
   );
+  String get noTripInLink =>
+      _t('This link has no trip in it', 'Ten link nie zawiera podróży');
   String get addAllToCalendar =>
       _t('Add all stages to calendar', 'Dodaj wszystkie etapy do kalendarza');
 }

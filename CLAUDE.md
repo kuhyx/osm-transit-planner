@@ -43,6 +43,10 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Trips go to kuhy's own calendar app through `calendar_handoff` (`~/src/utils`) and
   to no other (kuhy, 2026-12-26: "ALL my existing AND future apps should use MY own
   calendar app"), so a browser shows no button for it.
+- Such an event holds the trip as a link (`TripRoute` of `trip_map` in `~/src/utils`,
+  which also draws the calendar's map). The calendar opens the link: `OpenTripActivity.kt`
+  -> `MainActivity.kt` -> `handed_trip.dart` -> `Planner.openRoute`, which plans it again
+  for that time. A change of the format has to read the links of old events.
 - A trip in stages is a `Journey` (`lib/core/journey.dart`, its
   times `journey_plan.dart`, screen `stages_panel.dart`);
   a trip in one go has none (`Planner.journey` is null). The times to leave and to

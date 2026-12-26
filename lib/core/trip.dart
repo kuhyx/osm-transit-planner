@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/geo.dart';
 
@@ -28,6 +29,17 @@ enum Vehicle {
   static Vehicle of(String apiMode) =>
       values.firstWhere((v) => v.apiModes.contains(apiMode), orElse: () => bus);
 }
+
+/// The colour of lines that have none of their own.
+int vehicleColor(Vehicle v) => switch (v) {
+  Vehicle.train => 0xff1a4f9c,
+  Vehicle.subway => 0xff0b57d0,
+  Vehicle.tram => 0xff8b0000,
+  Vehicle.bus => 0xff7b1fa2,
+  Vehicle.coach => 0xff2e7d32,
+  Vehicle.ferry => 0xff00838f,
+  Vehicle.plane => 0xff455a64,
+};
 
 /// How to get around: the tabs over the results.
 enum TravelMode {
@@ -130,6 +142,9 @@ class Line {
   final int? color;
   final int? textColor;
   final String? agency;
+
+  /// The colour to draw it with.
+  int get paint => color ?? vehicleColor(vehicle);
 }
 
 /// One ride, or one stretch on foot, by bike or by car.
@@ -280,6 +295,25 @@ class TripOption {
           .putIfAbsent(trip.start, () => trip);
     }
     return [for (final g in groups.values) TripOption(g.values.toList())];
+  }
+
+  /// The trip among [options] by [lines] that leaves closest to [time], or null
+  /// when none leaves around it: vehicles are late, but not by a quarter.
+  static (TripOption, Itinerary)? find(
+    List<TripOption> options, {
+    required List<String> lines,
+    required DateTime time,
+  }) {
+    Duration off((TripOption, Itinerary) found) =>
+        found.$2.start.difference(time).abs();
+    final found = [
+      for (final option in options)
+        if (listEquals([
+          for (final l in option.best.rides) l.line!.label,
+        ], lines))
+          for (final trip in option.trips) (option, trip),
+    ]..sort((a, b) => off(a).compareTo(off(b)));
+    return found.where((f) => off(f) < const Duration(minutes: 15)).firstOrNull;
   }
 }
 

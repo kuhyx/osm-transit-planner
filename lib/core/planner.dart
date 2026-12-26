@@ -13,6 +13,7 @@ import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/trip_source.dart';
+import 'package:trip_map/trip_map.dart';
 
 /// The state of the trip being planned.
 class Planner extends ChangeNotifier {
@@ -188,6 +189,44 @@ class Planner extends ChangeNotifier {
     journey = null;
     _savedTrip = trip.id;
     return changeJourney(trip.journey.upcoming(now()));
+  }
+
+  /// Plans the trip of [route], which another app kept, and opens it if it goes
+  /// at that time.
+  Future<void> openRoute(
+    TripRoute route, {
+    required String language,
+    required String pin,
+  }) async {
+    Future<Place> place(TripEnd end) async => end.name.isEmpty
+        ? await placeAt(end.position, language: language, pin: pin)
+        : Place(name: end.name, position: end.position, tz: end.zone);
+    final asked = ++_search;
+    final (start, end) = await (place(route.from), place(route.to)).wait;
+    if (_stale(asked)) return;
+    journey = null;
+    final searched = changeJourney(
+      Journey([
+        Stage(
+          from: start,
+          to: end,
+          mode: TravelMode.values.byName(route.mode.name),
+          leave: route.start,
+        ),
+      ]),
+    );
+    final id = _search;
+    await searched;
+    if (_stale(id) || mode != TravelMode.transit) return;
+    final found = TripOption.find(
+      options,
+      lines: [
+        for (final leg in route.legs)
+          if (!leg.onFoot) leg.label,
+      ],
+      time: route.start,
+    );
+    if (found case (final option, final trip)) openDetails(option, trip);
   }
 
   /// Keeps the [journey] in place of the [savedTrip], if it is one. Where the

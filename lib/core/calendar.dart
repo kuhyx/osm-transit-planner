@@ -4,6 +4,7 @@ import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/share.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
+import 'package:trip_map/trip_map.dart';
 
 /// Whether kuhy's calendar app can be on this device: it is the only calendar
 /// that trips go to, so elsewhere there is no button for it.
@@ -59,5 +60,40 @@ CalendarEvent tripEvent(
       for (final (i, leg) in trip.legs.indexed) step(i, leg),
       s.arrival(to.name, s.clock(trip.end, to.tz ?? trip.endZone)),
     ].join('\n\n'),
+    trip: '${_route(trip, from, to).link}',
+  );
+}
+
+/// [trip] as other apps keep it, to show it on a map and to open it here again.
+TripRoute _route(Itinerary trip, Place from, Place to) {
+  TripEnd end(Place place, String? zone) => TripEnd(
+    position: place.position,
+    // Later on "my location" is somewhere else.
+    name: place.kind == PlaceKind.myLocation ? '' : place.name,
+    zone: place.tz ?? zone,
+  );
+  final street = trip.legs.firstWhere(
+    (leg) => leg.mode != TravelMode.walk.apiMode,
+    orElse: () => trip.legs.first,
+  );
+  return TripRoute(
+    from: end(from, trip.startZone),
+    to: end(to, trip.endZone),
+    mode: trip.rides.isNotEmpty
+        ? TripMode.transit
+        : TripMode.values.byName(
+            TravelMode.values.firstWhere((m) => m.apiMode == street.mode).name,
+          ),
+    start: trip.start,
+    end: trip.end,
+    legs: [
+      for (final leg in trip.legs)
+        TripLeg(
+          points: leg.points,
+          color: leg.line?.paint,
+          label: leg.line?.label ?? '',
+          onFoot: leg.mode == TravelMode.walk.apiMode,
+        ),
+    ],
   );
 }

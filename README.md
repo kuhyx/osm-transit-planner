@@ -16,8 +16,9 @@ Flutter app for Android and the web, in English and Polish.
 - Trips in stages: walk to a friend, stay for an hour, drive on to the cinema. Each
   stage has its own way to travel and its own times: leave at, arrive by, or both.
   Save such a trip and open it again from the bookmark button on the map.
-- Add a trip to your calendar, with every step in the notes. The stages become
-  separate events, one by one or all at once. This needs
+- Add a trip to your calendar, with every step in the notes and a map. A tap on that
+  map opens the trip here again. The stages become separate events, one by one or
+  all at once. This needs
   [Calendar](https://github.com/kuhyx/google-calendar-client) on Android.
 - Save places: hold a point on the map or tap the bookmark next to a place, then
   pick a list or make one with its own emoji, chosen by category or by name. Tap a

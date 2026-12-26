@@ -6,6 +6,7 @@ import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
+import 'package:osm_transit_planner/ui/handed_trip.dart';
 import 'package:osm_transit_planner/ui/home_page.dart';
 
 class TransitApp extends StatelessWidget {
@@ -38,12 +39,15 @@ class TransitApp extends StatelessWidget {
     darkTheme: buildDarkTheme(),
     supportedLocales: S.locales,
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: HomePage(
+    home: HandedTrip(
       planner: planner,
-      downloads: downloads,
-      inbox: inbox,
-      tileClient: tileClient,
-      site: site,
+      child: HomePage(
+        planner: planner,
+        downloads: downloads,
+        inbox: inbox,
+        tileClient: tileClient,
+        site: site,
+      ),
     ),
   );
 }

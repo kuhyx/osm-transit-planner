@@ -45,11 +45,11 @@ packages:
     dependency: "direct main"
     description:
       path: calendar_handoff
-      ref: "calendar_handoff-v0.1.1"
-      resolved-ref: ef080f7ee0118d83ea97d0a8a905b0461d2224bf
+      ref: "calendar_handoff-v0.1.2"
+      resolved-ref: "76cd59055ae95c24d057328cd5410b7c9a67e311"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.1.1"
+    version: "0.1.2"
   characters:
     dependency: transitive
     description:
@@ -837,6 +837,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.11.2"
+  trip_map:
+    dependency: "direct main"
+    description:
+      path: trip_map
+      ref: "trip_map-v0.1.0"
+      resolved-ref: "76cd59055ae95c24d057328cd5410b7c9a67e311"
+      url: "https://github.com/kuhyx/utils"
+    source: git
+    version: "0.1.0"
   typed_data:
     dependency: transitive
     description:
