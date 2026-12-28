@@ -9,7 +9,7 @@ Created by todoImplementer from todo note `f4ce0990`.
 - test: `scripts/check_coverage.sh` (all tests + 100 % line coverage)
 - lint: `fvm flutter analyze`
 - deploy: `git -C ~/src/osm-transit-planner pull --ff-only && ~/src/osm-transit-planner/scripts/deploy.sh` (release build onto kuhy's app store, no phone attached; health = the store serves it)
-- published apk without kuhy's phone: `EMULATOR_AVD=pixel6a_phone_apks EMULATOR_MEM_MB=3072 ~/.claude/scripts/emulator_run.sh boot` (runs arm64 code too), then `adb -s SERIAL install --abi arm64-v8a X.apk` (without `--abi` it crashes at start) and `am start -a android.intent.action.VIEW -d 'osmtransit://trip?...'`. For the calendar beside it: `tool/demo_apk.sh` and `tool/demo.dart` of `~/src/google-calendar-client`, `adb -s SERIAL reverse tcp:8099 tcp:8099`
+- published apk without kuhy's phone: `EMULATOR_AVD=pixel6a_phone_apks EMULATOR_MEM_MB=3072 ~/.claude/scripts/emulator_run.sh boot` (its image runs no arm64 code since 2026-12-28, so build the same commit with `fvm flutter build apk --release --target-platform=android-x64`; it stops when `emulator_run.sh` was not called for 5 min), then `adb -s SERIAL install X.apk` and `am start -a android.intent.action.VIEW -d 'osmtransit://trip?...'`. For the calendar beside it: `tool/demo_apk.sh` and `tool/demo.dart` of `~/src/google-calendar-client`, `adb -s SERIAL reverse tcp:8099 tcp:8099`
 - test-changed: `scripts/test_changed.sh`
 - coverage: n/a: dropped (kuhy, 2026-11-27)
 - coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
@@ -81,6 +81,8 @@ Created by todoImplementer from todo note `f4ce0990`.
   changes under another page (`hereName` is null), before the time of the trip, or
   while he was never on it. A toast tells of it (`onNewWay`), and of a time to arrive
   that cannot be kept any more. Its tests walk through `test/town.dart`.
+- To a place nearby Transitous has no rides, as one is there on foot sooner: then the
+  walk opens (`walkInstead`), until the next place or a tap on a mode.
 - Clock times go through `lib/core/zones.dart`: a `TZDateTime` never leaves it as an
   instant, as its `toLocal()` is UTC, not the zone of the device.
 - `assets/emoji.tsv` (all emoji by category, English and Polish names) is made by

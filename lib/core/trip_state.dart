@@ -23,6 +23,10 @@ abstract class TripState extends ChangeNotifier {
   TripOrder order = TripOrder.departure;
   TravelMode mode = TravelMode.transit;
 
+  /// The [mode] is a walk only as there was no better ride: the next trip looks
+  /// for rides again.
+  bool walkInstead = false;
+
   bool loading = false;
   bool failed = false;
 
@@ -100,6 +104,17 @@ abstract class TripState extends ChangeNotifier {
       : mode == TravelMode.transit
       ? details ?? selected?.best
       : direct[mode];
+
+  /// A longer walk is not what one wants instead of a ride.
+  static const _farthest = Duration(hours: 1);
+
+  /// The way on foot out of [ways], if it can stand in for a ride.
+  Itinerary? shortWalk(Map<TravelMode, Itinerary>? ways) {
+    final walk = ways?[TravelMode.walk];
+    return walk != null && isShort(walk) ? walk : null;
+  }
+
+  bool isShort(Itinerary walk) => walk.duration <= _farthest;
 
   /// The way by car, bike or on foot for the current tab, at the time chosen.
   Itinerary? get directTrip {

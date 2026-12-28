@@ -31,6 +31,9 @@ class Town extends Fake implements TripSource {
   ];
   Duration onFoot = const Duration(minutes: 10);
   bool broken = false;
+
+  /// Only the streets are known.
+  bool noTimetable = false;
   final asked = <PlanQuery>[];
   final streets = <(LatLng, LatLng)>[];
 
@@ -43,7 +46,7 @@ class Town extends Fake implements TripSource {
   @override
   Future<PlanPage> plan(PlanQuery query, {String? cursor}) async {
     asked.add(query);
-    if (broken) throw const ApiException('broken');
+    if (broken || noTimetable) throw const ApiException('broken');
     DateTime t(int minutes) => query.time.add(
       Duration(minutes: query.arriveBy ? minutes - 60 : minutes),
     );

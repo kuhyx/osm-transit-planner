@@ -40,9 +40,6 @@ mixin Underway on TripState, Tracking {
   /// So many metres from a place is there.
   static const _close = 50;
 
-  /// A longer walk is not what he wants instead of a ride.
-  static const _farthest = Duration(hours: 1);
-
   /// He has been on the way: a trip that starts elsewhere may be for later, or
   /// for somebody else.
   bool _joined = false;
@@ -203,7 +200,7 @@ mixin Underway on TripState, Tracking {
     }
     // He had a ride for it.
     final stage = whole.stages[done];
-    if (first.mode != stage.mode && way.duration > _farthest) return null;
+    if (first.mode != stage.mode && !isShort(way)) return null;
     return () {
       final open = _open(done);
       details = open < 0 ? null : plan.trips[open];
@@ -248,9 +245,8 @@ mixin Underway on TripState, Tracking {
     /// any. Close to the goal the timetables have none for that reason.
     Itinerary? street() {
       if (!transit) return ways?[next.mode];
-      final walk = ways?[TravelMode.walk];
+      final walk = shortWalk(ways);
       return walk != null &&
-              walk.duration <= _farthest &&
               (page?.trips.every((t) => !t.end.isBefore(end(walk))) ?? false)
           ? walk
           : null;
@@ -271,7 +267,8 @@ mixin Underway on TripState, Tracking {
       journey = null;
       plan = null;
       openStage = null;
-      mode = transit && way != null ? TravelMode.walk : next.mode;
+      walkInstead = walkInstead || transit && way != null;
+      mode = walkInstead ? TravelMode.walk : next.mode;
       time = due;
       arriveBy = due != null;
       direct = ways ?? const {};

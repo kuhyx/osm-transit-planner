@@ -90,6 +90,7 @@ class Planner extends TripState with Tracking, Underway {
       journey = null;
       savedId = null;
       mode = only.mode;
+      walkInstead = false;
       time = only.arrive ?? only.leave;
       arriveBy = only.arrive != null;
     }
@@ -217,6 +218,7 @@ class Planner extends TripState with Tracking, Underway {
 
   void setMode(TravelMode value) {
     mode = value;
+    walkInstead = false;
     details = null;
     _focusOnShown();
     notifyListeners();
@@ -283,6 +285,8 @@ class Planner extends TripState with Tracking, Underway {
 
   Future<void> _placesChanged() {
     direct = {};
+    if (walkInstead) mode = TravelMode.transit;
+    walkInstead = false;
     if (journey != null) journey = journey!.withEnds(from!, to!);
     _show([
       ?from?.position,
@@ -316,6 +320,14 @@ class Planner extends TripState with Tracking, Underway {
       _loadTransit(id),
       if (withDirect || direct.isEmpty) _loadDirect(id),
     ]);
+    if (withDirect && !stale(id) && !failed && found.isEmpty) _walk();
+  }
+
+  /// To a place nearby there is no ride, as one is there on foot sooner.
+  void _walk() {
+    if (mode != TravelMode.transit || shortWalk(direct) == null) return;
+    setMode(TravelMode.walk);
+    walkInstead = true;
   }
 
   PlanQuery get _query =>
