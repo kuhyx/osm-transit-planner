@@ -12,7 +12,10 @@ Flutter app for Android and the web, in English and Polish.
 - Open a trip for every step: platforms, stops on the way, the next vehicles
   and the departure board of a stop.
 - Car, walking and cycling times next to public transport.
-- Your position on the map, with its accuracy and the way you are heading.
+- Your position on the map, with its accuracy and the way your phone points; the map
+  goes along with you after a tap on "My location".
+- Leave the way of your trip and a new one is found from where you are.
+- Tap the map to see which address is there, and go to it.
 - Trips in stages: walk to a friend, stay for an hour, drive on to the cinema. Each
   stage has its own way to travel and its own times: leave at, arrive by, or both.
   Save such a trip and open it again from the bookmark button on the map.
