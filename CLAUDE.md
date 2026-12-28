@@ -34,6 +34,8 @@ Created by todoImplementer from todo note `f4ce0990`.
   An `emoji.json` added to the ZIP gives the lists the emoji Google leaves out.
   The second half (`SavedPlace.id`) tells places apart: exact positions once known
   outlive a new export, which has rough ones or none (`0x0`).
+  For a house number that rough one is good to some 20 m, so `settle` believes no
+  other place than that, and looks an older exact one up again (number 15 stood at 11).
 - Places saved or moved in the app (`save_sheet.dart`, `SavedPlace.own`) outlive an
   import too. kuhy left Google Maps, so the app holds the only copy: every deletion
   goes through `changeSaved`, which offers to undo it.

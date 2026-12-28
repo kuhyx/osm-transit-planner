@@ -125,6 +125,11 @@ class _HomePageState extends State<HomePage> {
   Future<void> _openSaved(SavedList list, SavedPlace place) async {
     final s = S.of(context);
     final name = place.name.isEmpty ? s.pin : place.name;
+    // At once: the map shows where it really is while the sheet is open.
+    var now = place;
+    final settling = _planner.saved
+        .settle(list, place, _planner.api, language: s.language)
+        .then((settled) => now = settled);
     final action = await askAction(
       context,
       const [
@@ -146,19 +151,14 @@ class _HomePageState extends State<HomePage> {
     );
     if (action == null || !mounted) return;
     if (action == PlaceAction.move) {
-      await movePlace(context, _planner.saved, list, place);
+      await movePlace(context, _planner.saved, list, now);
       return;
     }
     if (action == PlaceAction.delete) {
-      await deletePlace(context, _planner.saved, list, place);
+      await deletePlace(context, _planner.saved, list, now);
       return;
     }
-    final settled = await _planner.saved.settle(
-      list,
-      place,
-      _planner.api,
-      language: s.language,
-    );
+    final settled = await settling;
     if (!mounted) return;
     await (action == PlaceAction.share
         ? sharePlace(

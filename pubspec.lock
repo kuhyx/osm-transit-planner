@@ -564,11 +564,11 @@ packages:
     dependency: "direct main"
     description:
       path: platform_location
-      ref: "platform_location-v0.2.0"
-      resolved-ref: f0892f5bf16b198bab2eed06142d7f99a0a9b1dd
+      ref: "platform_location-v0.3.0"
+      resolved-ref: "71c15a5bb352efa0789a1c6c49df2bf8d779ea2f"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.2.0"
+    version: "0.3.0"
   plugin_platform_interface:
     dependency: transitive
     description:

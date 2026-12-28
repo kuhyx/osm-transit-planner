@@ -4,7 +4,10 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:osm_transit_planner/core/geo.dart';
+import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
+import 'package:osm_transit_planner/core/saved_places.dart';
 
 /// Reads the places saved in Google Maps from a Google Takeout export: the
 /// whole ZIP, or its CSV and JSON files.
@@ -55,13 +58,15 @@ SavedList _csvList(String name, String text, Map<String, LatLng> known) {
   final places = <SavedPlace>[];
   for (final row in _rows(text)) {
     final link = row.indexWhere((cell) => cell.startsWith('http'));
-    final position = link < 0 ? null : _position(row[link], known);
+    if (link < 0) continue;
+    final title = link == 0 ? '' : row.first;
+    final name = title.isEmpty ? _linkName(row[link]) : title;
+    final position = _position(name, row[link], known);
     if (position == null) continue;
     final (at, exact) = position;
-    final title = link == 0 ? '' : row.first;
     places.add(
       SavedPlace(
-        name: title.isEmpty ? _linkName(row[link]) : title,
+        name: name,
         note: [
           for (final (i, cell) in row.indexed)
             if (i > 0 && i != link && cell.isNotEmpty) cell,
@@ -121,9 +126,6 @@ SavedList? _jsonList(String text, Map<String, LatLng> known) {
       ),
       _ => null,
     };
-    final fromLink = link is String ? _position(link, known) : null;
-    final position = at ?? fromLink?.$1;
-    if (position == null) continue;
     final address = location['address'] ?? location['Address'];
     final name =
         about['name'] ??
@@ -132,6 +134,9 @@ SavedList? _jsonList(String text, Map<String, LatLng> known) {
         location['Business Name'] ??
         address ??
         '';
+    final fromLink = link is String ? _position('$name', link, known) : null;
+    final position = at ?? fromLink?.$1;
+    if (position == null) continue;
     places.add(
       SavedPlace(
         name: '$name',
@@ -156,12 +161,17 @@ Map<String, dynamic> _map(Object? value) =>
     value is Map<String, dynamic> ? value : const {};
 
 /// The position behind a link and whether it is exact: its own, or else the one
-/// already [known].
-(LatLng, bool)? _position(String link, Map<String, LatLng> known) {
+/// already [known], unless Google has the house [name] elsewhere.
+(LatLng, bool)? _position(String name, String link, Map<String, LatLng> known) {
   final own = linkPosition(link);
   if (own != null && own.$2) return own;
   final before = known[placeId(link)];
-  return before == null ? own : (before, true);
+  if (before == null) return own;
+  final wrong =
+      own != null &&
+      name.hasHouseNumber &&
+      distanceKm(own.$1, before) > SavedPlaces.maxHouseErrorKm;
+  return wrong ? own : (before, true);
 }
 
 /// The number Google gives the place in a link, in hexadecimal.

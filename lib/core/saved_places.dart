@@ -24,6 +24,9 @@ class SavedPlaces extends ChangeNotifier {
   /// How far off an inexact position can be.
   static const _maxErrorKm = 3;
 
+  /// How far off that of a house can be.
+  static const maxHouseErrorKm = 0.1;
+
   static const Map<String, Favourite> _homeAndWork = {
     'home': Favourite.home,
     'dom': Favourite.home,
@@ -128,13 +131,18 @@ class SavedPlaces extends ChangeNotifier {
   /// Moves [place] to where OpenStreetMap has it, when its position is only
   /// roughly known. A name found twice around there (a chain of shops) says
   /// nothing.
+  ///
+  /// Google knows a house well, so another position than that is not believed.
+  /// Older versions did, and kept what they got as exact: for a house from
+  /// Google that is looked up again.
   Future<SavedPlace> settle(
     SavedList list,
     SavedPlace place,
     TripSource api, {
     required String language,
   }) async {
-    if (place.exact || place.name.isEmpty) return place;
+    final house = place.id != null && place.name.hasHouseNumber;
+    if ((place.exact && !house) || place.name.isEmpty) return place;
     final List<Place> found;
     try {
       found = await api.search(
@@ -151,8 +159,17 @@ class SavedPlaces extends ChangeNotifier {
           place.name.hasWords(p.name) &&
           distanceKm(p.position, place.position) < _maxErrorKm,
     );
-    if (matches.length != 1) return place;
-    final settled = place.movedTo(matches.single.position);
+    final Place match;
+    final houses = matches.where((p) => p.kind == PlaceKind.address);
+    if (house && houses.isNotEmpty) {
+      double off(Place p) => distanceKm(p.position, place.position);
+      match = houses.reduce((a, b) => off(b) < off(a) ? b : a);
+      if (place.exact == off(match) < maxHouseErrorKm) return place;
+    } else {
+      if (place.exact || matches.length != 1) return place;
+      match = matches.single;
+    }
+    final settled = place.movedTo(match.position);
     await _save(
       _changed(
         list,

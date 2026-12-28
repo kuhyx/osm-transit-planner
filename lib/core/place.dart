@@ -147,6 +147,12 @@ extension WordMatch on String {
   /// Whether every word of [text] is in this one.
   bool hasWords(String text) => words.haveAll(text.words);
 
+  /// Whether this ends like an address: "Szeroka 18A".
+  bool get hasHouseNumber => switch (words) {
+    [_, ..., final last] => last.startsWith(_digit),
+    _ => false,
+  };
+
   /// The words of this in lower case, without accents.
   List<String> get words {
     final plain = StringBuffer();

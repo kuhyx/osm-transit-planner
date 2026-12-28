@@ -251,13 +251,13 @@ void main() {
     saved = await fakeSaved();
     final places = await import(
       'Kebab',
-      'Amrit 2,${link('$cell:0xa1')}\n'
+      'Amrit Bar,${link('$cell:0xa1')}\n'
           'Efes,${link('0x0:0xe2')}\n'
           'Rough,${link('$cell:0xc3')}\n'
           'Unknown,${link('0x0:0xd4')}',
     );
-    expect(places.keys, ['Kebab/Amrit 2', 'Kebab/Efes', 'Kebab/Rough']);
-    expect(places['Kebab/Amrit 2']!.position, const LatLng(52.1, 21.1));
+    expect(places.keys, ['Kebab/Amrit Bar', 'Kebab/Efes', 'Kebab/Rough']);
+    expect(places['Kebab/Amrit Bar']!.position, const LatLng(52.1, 21.1));
     expect(places['Kebab/Efes']!.position, const LatLng(52.2, 21.2));
     expect(places['Kebab/Efes']!.exact, isTrue);
     expect(places['Kebab/Rough']!.exact, isFalse);
@@ -304,7 +304,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(planner.to, isNull);
 
-    await tap(tester, find.text('🐝'));
+    // It has moved, so another one beside it has room for its icon.
+    final bee = planner.saved.lists.first;
+    expect(bee.places.first.position, const LatLng(52.23, 21.02));
+    tester
+        .widget<SavedLayer>(find.byType(SavedLayer))
+        .onTap(bee, bee.places.first);
+    await tester.pumpAndSettle();
     await tap(tester, find.text('Directions to here'));
     expect(planner.to!.position, const LatLng(52.23, 21.02));
     expect(planner.saved.lists.first.places.first.exact, isTrue);
