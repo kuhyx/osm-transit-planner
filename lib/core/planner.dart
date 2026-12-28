@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/companies.dart';
 import 'package:osm_transit_planner/core/geo.dart';
@@ -14,10 +13,11 @@ import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/tracking.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/trip_source.dart';
+import 'package:osm_transit_planner/core/trip_state.dart';
 import 'package:trip_map/trip_map.dart';
 
-/// The state of the trip being planned.
-class Planner extends ChangeNotifier with Tracking {
+/// Plans the trip as the user changes it.
+class Planner extends TripState with Tracking {
   new({
     required this.api,
     required this.companies,
@@ -41,92 +41,15 @@ class Planner extends ChangeNotifier with Tracking {
   final Tracker? track;
   @override
   final Compass? compass;
+  @override
   final DateTime Function() now;
 
-  Place? from;
-  Place? to;
-
-  /// Null means now.
-  DateTime? time;
-  bool arriveBy = false;
-  Set<Vehicle> vehicles = {...Vehicle.values};
-  bool wheelchair = false;
-  TripOrder order = TripOrder.departure;
-  TravelMode mode = TravelMode.transit;
-
-  bool loading = false;
-  bool failed = false;
-
-  /// The trips come from downloaded timetables.
-  bool offline = false;
-  Map<TravelMode, Itinerary> direct = {};
-
-  /// The stages of a trip that goes on in several ways, with their own times;
-  /// null for a trip from [from] to [to] in one go.
-  Journey? journey;
-  JourneyPlan? plan;
-
-  /// The id of the saved trip that [journey] was or became.
-  int? _savedTrip;
   Future<void>? _saving;
   late final _journeys = JourneyPlanner(api);
-
-  /// The option drawn on the map, and whether its details are open.
-  TripOption? selected;
-  Itinerary? details;
-
-  /// The stage of the [journey] that [details] belong to.
-  Stage? openStage;
 
   /// What the map should show; [focusRevision] grows when it should move.
   List<LatLng> focus = const [];
   int focusRevision = 0;
-
-  List<Itinerary> _trips = [];
-  String? _earlier;
-  String? _later;
-  int _search = 0;
-  bool _disposed = false;
-
-  bool get ready => from != null && to != null;
-
-  /// The places between the stages.
-  List<Place> get stops => [
-    for (final stage in journey?.stages.skip(1) ?? const <Stage>[]) stage.from,
-  ];
-  bool get canPage => _trips.isNotEmpty;
-  List<TripOption> get options => order.sort(TripOption.group(_trips));
-
-  /// The ends of the trip that is shown: of all of it, or of the stage open.
-  Place? get start => openStage?.from ?? from;
-  Place? get end => openStage?.to ?? to;
-
-  /// The clocks to show times by. Pins and saved places do not know theirs.
-  String? get startZone => start?.tz ?? _known?.startZone ?? end?.tz;
-  String? get endZone => end?.tz ?? _known?.endZone ?? start?.tz;
-  Itinerary? get _known => details ?? plan?.whole ?? _trips.firstOrNull;
-
-  /// The time shown on a mode's tab.
-  Duration? durationOf(TravelMode m) => m == TravelMode.transit
-      ? _trips
-            .map((t) => t.duration)
-            .fold(null, (best, d) => best == null || d < best ? d : best)
-      : direct[m]?.duration;
-
-  /// The trip to draw: that of the journey, or else of the current tab.
-  Itinerary? get shown => journey != null
-      ? details ?? plan?.whole
-      : mode == TravelMode.transit
-      ? details ?? selected?.best
-      : direct[mode];
-
-  /// The way by car, bike or on foot for the current tab, at the time chosen.
-  Itinerary? get directTrip {
-    final trip = direct[mode];
-    if (trip == null) return null;
-    final at = time ?? now();
-    return trip.startingAt(arriveBy ? at.subtract(trip.duration) : at);
-  }
 
   Future<void> setFrom(Place place) {
     from = place;
@@ -144,7 +67,7 @@ class Planner extends ChangeNotifier with Tracking {
     to = start;
     journey = journey?.reversed;
     // The way back is another trip.
-    _savedTrip = null;
+    savedId = null;
     return _placesChanged();
   }
 
@@ -173,7 +96,7 @@ class Planner extends ChangeNotifier with Tracking {
     if (next.stages.length == 1) {
       final only = next.stages.single;
       journey = null;
-      _savedTrip = null;
+      savedId = null;
       mode = only.mode;
       time = only.arrive ?? only.leave;
       arriveBy = only.arrive != null;
@@ -182,12 +105,12 @@ class Planner extends ChangeNotifier with Tracking {
   }
 
   /// The saved trip that is open, perhaps with changes.
-  SavedTrip? get savedTrip => trips.find(_savedTrip);
+  SavedTrip? get savedTrip => trips.find(savedId);
 
   /// Opens [trip], on another day if it is over.
   Future<void> openTrip(SavedTrip trip) {
     journey = null;
-    _savedTrip = trip.id;
+    savedId = trip.id;
     return changeJourney(trip.journey.upcoming(now()));
   }
 
@@ -201,9 +124,9 @@ class Planner extends ChangeNotifier with Tracking {
     Future<Place> place(TripEnd end) async => end.name.isEmpty
         ? await placeAt(end.position, language: language, pin: pin)
         : Place(name: end.name, position: end.position, tz: end.zone);
-    final asked = ++_search;
+    final asked = ++searches;
     final (start, end) = await (place(route.from), place(route.to)).wait;
-    if (_stale(asked)) return;
+    if (stale(asked)) return;
     journey = null;
     final searched = changeJourney(
       Journey([
@@ -215,9 +138,9 @@ class Planner extends ChangeNotifier with Tracking {
         ),
       ]),
     );
-    final id = _search;
+    final id = searches;
     await searched;
-    if (_stale(id) || mode != TravelMode.transit) return;
+    if (stale(id) || mode != TravelMode.transit) return;
     final found = TripOption.find(
       options,
       lines: [
@@ -252,7 +175,7 @@ class Planner extends ChangeNotifier with Tracking {
     journey = settled;
     from = settled.stages.first.from;
     to = settled.stages.last.to;
-    _savedTrip = await trips.put(settled, id: _savedTrip);
+    savedId = await trips.put(settled, id: savedId);
     notifyListeners();
   }
 
@@ -382,8 +305,8 @@ class Planner extends ChangeNotifier with Tracking {
 
   /// Plans the trip again; with [withDirect] also by car, bike and on foot.
   Future<void> search({bool withDirect = false}) async {
-    final id = ++_search;
-    _trips = [];
+    final id = ++searches;
+    found = [];
     selected = null;
     details = null;
     openStage = null;
@@ -399,29 +322,18 @@ class Planner extends ChangeNotifier with Tracking {
     ]);
   }
 
-  PlanQuery get _query => PlanQuery(
-    from: from!.position,
-    to: to!.position,
-    time: time ?? now(),
-    arriveBy: arriveBy,
-    vehicles: vehicles,
-    wheelchair: wheelchair,
-  );
-
-  bool _stale(int id) => _disposed || id != _search;
+  PlanQuery get _query =>
+      query(from!.position, to!.position, time, arriveBy: arriveBy);
 
   Future<void> _loadTransit(int id) async {
     try {
       final page = await api.plan(_query);
-      if (_stale(id)) return;
-      _trips = page.trips;
-      offline = page.offline;
-      _earlier = page.earlier;
-      _later = page.later;
+      if (stale(id)) return;
+      take(page);
       selected = options.firstOrNull;
       if (mode == TravelMode.transit) _focusOnShown();
     } on ApiException {
-      if (_stale(id)) return;
+      if (stale(id)) return;
       failed = true;
     }
     loading = false;
@@ -436,12 +348,12 @@ class Planner extends ChangeNotifier with Tracking {
         vehicles: vehicles,
         wheelchair: wheelchair,
       );
-      if (_stale(id)) return;
+      if (stale(id)) return;
       plan = found;
       offline = found.offline;
       _focusOnShown();
     } on ApiException {
-      if (_stale(id)) return;
+      if (stale(id)) return;
       failed = true;
     }
     loading = false;
@@ -466,7 +378,7 @@ class Planner extends ChangeNotifier with Tracking {
         modes,
         time ?? now(),
       );
-      if (_stale(id)) return;
+      if (stale(id)) return;
       direct = found;
       if (mode != TravelMode.transit) _focusOnShown();
       notifyListeners();
@@ -475,27 +387,27 @@ class Planner extends ChangeNotifier with Tracking {
     }
   }
 
-  Future<void> loadEarlier() => _loadPage(_earlier, earlier: true);
+  Future<void> loadEarlier() => _loadPage(earlierPage, earlier: true);
 
-  Future<void> loadLater() => _loadPage(_later, earlier: false);
+  Future<void> loadLater() => _loadPage(laterPage, earlier: false);
 
   Future<void> _loadPage(String? cursor, {required bool earlier}) async {
     if (cursor == null || loading) return;
-    final id = _search;
+    final id = searches;
     loading = true;
     failed = false;
     notifyListeners();
     try {
       final page = await api.plan(_query, cursor: cursor);
-      if (_stale(id)) return;
-      _trips = [..._trips, ...page.trips];
+      if (stale(id)) return;
+      found = [...found, ...page.trips];
       if (earlier) {
-        _earlier = page.earlier;
+        earlierPage = page.earlier;
       } else {
-        _later = page.later;
+        laterPage = page.later;
       }
     } on ApiException {
-      if (_stale(id)) return;
+      if (stale(id)) return;
       failed = true;
     }
     loading = false;
@@ -505,11 +417,5 @@ class Planner extends ChangeNotifier with Tracking {
   void _focusOnShown() {
     final trip = shown;
     if (trip != null) _show(trip.points);
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
   }
 }
