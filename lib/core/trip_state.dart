@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/journey.dart';
 import 'package:osm_transit_planner/core/journey_plan.dart';
 import 'package:osm_transit_planner/core/place.dart';
@@ -8,6 +9,7 @@ import 'package:osm_transit_planner/core/trip_source.dart';
 
 /// What is asked for, and the trips found for it.
 abstract class TripState extends ChangeNotifier {
+  TripSource get api;
   DateTime Function() get now;
 
   Place? from;
@@ -32,6 +34,19 @@ abstract class TripState extends ChangeNotifier {
   /// null for a trip from [from] to [to] in one go.
   Journey? journey;
   JourneyPlan? plan;
+
+  /// The [journey], of which a trip in one go is a single stage.
+  Journey get whole =>
+      journey ??
+      Journey([
+        Stage(
+          from: from!,
+          to: to!,
+          mode: mode,
+          leave: arriveBy ? null : time,
+          arrive: arriveBy ? time : null,
+        ),
+      ]);
 
   /// The id of the saved trip that [journey] was or became.
   int? savedId;
@@ -108,6 +123,24 @@ abstract class TripState extends ChangeNotifier {
     vehicles: vehicles,
     wheelchair: wheelchair,
   );
+
+  /// The ways by car, by bike and on foot, unless they are too long.
+  Future<Map<TravelMode, Itinerary>> streets(
+    LatLng from,
+    LatLng to,
+    DateTime time,
+  ) async {
+    final km = distanceKm(from, to);
+    final modes = [
+      for (final mode in const [
+        TravelMode.car,
+        TravelMode.walk,
+        TravelMode.bike,
+      ])
+        if (km <= mode.maxKm) mode,
+    ];
+    return modes.isEmpty ? const {} : await api.direct(from, to, modes, time);
+  }
 
   void take(PlanPage page) {
     found = page.trips;

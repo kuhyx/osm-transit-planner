@@ -149,6 +149,7 @@ Future<Planner> fakePlanner(
   Compass? compass,
   Map<String, Object> saved = const {},
   TripSource? source,
+  DateTime Function()? now,
 }) async {
   loadZones();
   SharedPreferences.setMockInitialValues(saved);
@@ -163,7 +164,7 @@ Future<Planner> fakePlanner(
     locate: () async => here,
     track: track,
     compass: compass,
-    now: () => fixedNow,
+    now: now ?? () => fixedNow,
   );
 }
 

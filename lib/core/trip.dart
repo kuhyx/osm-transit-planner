@@ -244,6 +244,8 @@ class Itinerary {
 
   Iterable<Leg> get rides => legs.where((l) => l.line != null);
 
+  List<String> get lines => [for (final leg in rides) leg.line!.label];
+
   Duration get walking => legs
       .where((l) => l.mode == 'WALK')
       .fold(Duration.zero, (sum, l) => sum + l.duration);
@@ -308,9 +310,7 @@ class TripOption {
         found.$2.start.difference(time).abs();
     final found = [
       for (final option in options)
-        if (listEquals([
-          for (final l in option.best.rides) l.line!.label,
-        ], lines))
+        if (listEquals(option.best.lines, lines))
           for (final trip in option.trips) (option, trip),
     ]..sort((a, b) => off(a).compareTo(off(b)));
     return found.where((f) => off(f) < const Duration(minutes: 15)).firstOrNull;

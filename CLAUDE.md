@@ -74,6 +74,13 @@ Created by todoImplementer from todo note `f4ce0990`.
   the compass some 50 times a second. The beam (`here_marker.dart`) listens to the
   compass itself (`pointing`): never rebuild the page for it. `following` keeps the map
   at the dot until it is dragged or shows something else.
+- `Underway` (`lib/core/underway.dart`): off the way for 3 s, the trip goes on from where
+  he is, in the mode chosen, or on foot when no ride is quicker; without an answer
+  the old one stays. `Way` is how far from a trip one may be (streets little, rides much),
+  `Follower` the pace: 30 s between two questions, as Transitous counts them. Nothing
+  changes under another page (`hereName` is null), before the time of the trip, or
+  while he was never on it. A toast tells of it (`onNewWay`), and of a time to arrive
+  that cannot be kept any more. Its tests walk through `test/town.dart`.
 - Clock times go through `lib/core/zones.dart`: a `TZDateTime` never leaves it as an
   instant, as its `toLocal()` is UTC, not the zone of the device.
 - `assets/emoji.tsv` (all emoji by category, English and Polish names) is made by

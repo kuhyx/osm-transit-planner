@@ -25,6 +25,10 @@ class S {
   String get myLocation => _t('My location', 'Moja lokalizacja');
   String get noLocation =>
       _t('Your location is not available', 'Lokalizacja jest niedostępna');
+  String get newWay =>
+      _t('New route from where you are', 'Nowa trasa z miejsca, gdzie jesteś');
+  String tooLateFor(String time) =>
+      _t('too late to arrive by $time', 'za późno, by dotrzeć do $time');
   String get pin => _t('Point on the map', 'Punkt na mapie');
   String get fromHere => _t('Directions from here', 'Trasa stąd');
   String get toHere => _t('Directions to here', 'Trasa dotąd');

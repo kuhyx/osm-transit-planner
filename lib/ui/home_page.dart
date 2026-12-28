@@ -65,7 +65,10 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _planner.startTracking(ask: true);
+    _planner
+      ..hereName = _hereName
+      ..onNewWay = _tellNewWay
+      ..startTracking(ask: true);
     if (widget.downloads case final downloads?) {
       _notice = DownloadNotice(downloads);
       downloads.addListener(_notify);
@@ -77,6 +80,22 @@ class _HomePageState extends State<HomePage> {
         _planner.startTracking();
         unawaited(_openInbox());
       },
+    );
+  }
+
+  /// Null under another page or a sheet, so that no trip changes behind it.
+  String? _hereName() => mounted && (ModalRoute.isCurrentOf(context) ?? true)
+      ? S.of(context).myLocation
+      : null;
+
+  void _tellNewWay({DateTime? missed}) {
+    final s = S.of(context);
+    showToast(
+      context,
+      [
+        s.newWay,
+        if (missed != null) s.tooLateFor(s.clock(missed, _planner.endZone)),
+      ].join(', '),
     );
   }
 

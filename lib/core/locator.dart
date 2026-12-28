@@ -27,6 +27,9 @@ class Fix {
   /// Radius in metres.
   final double accuracy;
 
+  /// Does not say which street it is.
+  bool get vague => accuracy > 100;
+
   /// Degrees clockwise from north; null while standing.
   final double? heading;
 }

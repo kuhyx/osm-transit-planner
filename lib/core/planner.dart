@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/companies.dart';
-import 'package:osm_transit_planner/core/geo.dart';
 import 'package:osm_transit_planner/core/journey.dart';
 import 'package:osm_transit_planner/core/journey_plan.dart';
 import 'package:osm_transit_planner/core/locator.dart';
@@ -14,10 +13,11 @@ import 'package:osm_transit_planner/core/tracking.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/trip_source.dart';
 import 'package:osm_transit_planner/core/trip_state.dart';
+import 'package:osm_transit_planner/core/underway.dart';
 import 'package:trip_map/trip_map.dart';
 
 /// Plans the trip as the user changes it.
-class Planner extends TripState with Tracking {
+class Planner extends TripState with Tracking, Underway {
   new({
     required this.api,
     required this.companies,
@@ -30,6 +30,7 @@ class Planner extends TripState with Tracking {
     this.now = DateTime.now,
   }) : locator = locate;
 
+  @override
   final TripSource api;
   final Companies companies;
   final PlaceStore store;
@@ -45,7 +46,8 @@ class Planner extends TripState with Tracking {
   final DateTime Function() now;
 
   Future<void>? _saving;
-  late final _journeys = JourneyPlanner(api);
+  @override
+  late final journeys = JourneyPlanner(api);
 
   /// What the map should show; [focusRevision] grows when it should move.
   List<LatLng> focus = const [];
@@ -53,11 +55,13 @@ class Planner extends TripState with Tracking {
 
   Future<void> setFrom(Place place) {
     from = place;
+    forgetProgress();
     return _placesChanged();
   }
 
   Future<void> setTo(Place place) {
     to = place;
+    forgetProgress();
     return _placesChanged();
   }
 
@@ -68,24 +72,12 @@ class Planner extends TripState with Tracking {
     journey = journey?.reversed;
     // The way back is another trip.
     savedId = null;
+    forgetProgress();
     return _placesChanged();
   }
 
   /// Goes on from the end of the trip to [place].
-  Future<void> addStage(Place place) {
-    final soFar =
-        journey ??
-        Journey([
-          Stage(
-            from: from!,
-            to: to!,
-            mode: mode,
-            leave: arriveBy ? null : time,
-            arrive: arriveBy ? time : null,
-          ),
-        ]);
-    return changeJourney(soFar.add(place));
-  }
+  Future<void> addStage(Place place) => changeJourney(whole.add(place));
 
   /// Plans [next] instead. One stage is a plain trip again.
   Future<void> changeJourney(Journey next) {
@@ -111,6 +103,7 @@ class Planner extends TripState with Tracking {
   Future<void> openTrip(SavedTrip trip) {
     journey = null;
     savedId = trip.id;
+    forgetProgress();
     return changeJourney(trip.journey.upcoming(now()));
   }
 
@@ -128,6 +121,7 @@ class Planner extends TripState with Tracking {
     final (start, end) = await (place(route.from), place(route.to)).wait;
     if (stale(asked)) return;
     journey = null;
+    forgetProgress();
     final searched = changeJourney(
       Journey([
         Stage(
@@ -270,6 +264,7 @@ class Planner extends TripState with Tracking {
   /// at.
   @override
   void moved(Fix fix, {required bool first}) {
+    followWay(fix);
     if (first && from == null && to == null) {
       follow(fix.position);
     } else {
@@ -299,12 +294,13 @@ class Planner extends TripState with Tracking {
 
   /// Asks for everything anew, also for what was known.
   Future<void> refresh() {
-    _journeys.forget();
+    journeys.forget();
     return search();
   }
 
   /// Plans the trip again; with [withDirect] also by car, bike and on foot.
   Future<void> search({bool withDirect = false}) async {
+    startHere();
     final id = ++searches;
     found = [];
     selected = null;
@@ -342,7 +338,7 @@ class Planner extends TripState with Tracking {
 
   Future<void> _loadJourney(int id, Journey journey) async {
     try {
-      final found = await _journeys.plan(
+      final found = await journeys.plan(
         journey,
         now: now(),
         vehicles: vehicles,
@@ -361,23 +357,8 @@ class Planner extends TripState with Tracking {
   }
 
   Future<void> _loadDirect(int id) async {
-    final km = distanceKm(from!.position, to!.position);
-    final modes = [
-      for (final mode in const [
-        TravelMode.car,
-        TravelMode.walk,
-        TravelMode.bike,
-      ])
-        if (km <= mode.maxKm) mode,
-    ];
-    if (modes.isEmpty) return;
     try {
-      final found = await api.direct(
-        from!.position,
-        to!.position,
-        modes,
-        time ?? now(),
-      );
+      final found = await streets(from!.position, to!.position, time ?? now());
       if (stale(id)) return;
       direct = found;
       if (mode != TravelMode.transit) _focusOnShown();
