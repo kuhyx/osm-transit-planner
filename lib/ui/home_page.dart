@@ -175,17 +175,10 @@ class _HomePageState extends State<HomePage> {
 
   /// The start or the end of the trip was tapped on the map.
   Future<void> _openPin(Place place) async {
-    final action = await askAction(
-      context,
-      [
-        PlaceAction.share,
-        if (place.kind != PlaceKind.myLocation) PlaceAction.save,
-      ],
-      about: ListTile(
-        title: Text(place.name),
-        subtitle: place.area.isEmpty ? null : Text(place.area),
-      ),
-    );
+    final action = await askAction(context, [
+      PlaceAction.share,
+      if (place.kind != PlaceKind.myLocation) PlaceAction.save,
+    ], about: AboutPlace(place));
     if (action == null || !mounted) return;
     await (action == PlaceAction.save
         ? savePlace(context, _planner.saved, place)
@@ -215,20 +208,29 @@ class _HomePageState extends State<HomePage> {
     ),
   );
 
-  Future<void> _holdMap(LatLng position) async {
+  /// Says what is at a point of the map: which house, for example.
+  Future<void> _openPoint(LatLng position) async {
     final s = S.of(context);
-    final action = await askAction(context, const [
-      PlaceAction.from,
-      PlaceAction.to,
-      PlaceAction.share,
-      PlaceAction.save,
-    ]);
-    if (action == null) return;
-    final place = await _planner.placeAt(
+    final looking = _planner.placeAt(
       position,
       language: s.language,
       pin: s.pin,
     );
+    final action = await askAction(
+      context,
+      const [
+        PlaceAction.from,
+        PlaceAction.to,
+        PlaceAction.share,
+        PlaceAction.save,
+      ],
+      about: FutureBuilder(
+        future: looking,
+        builder: (_, found) => AboutPlace(found.data),
+      ),
+    );
+    if (action == null) return;
+    final place = await looking;
     if (!mounted) return;
     await switch (action) {
       PlaceAction.save => savePlace(context, _planner.saved, place),
@@ -277,7 +279,7 @@ class _HomePageState extends State<HomePage> {
                   bottom: bars.bottom,
                 ),
                 covered: covered,
-                onHold: _holdMap,
+                onPoint: _openPoint,
                 onShowMe: _showMe,
                 onPin: _openPin,
                 onSaved: _openSaved,

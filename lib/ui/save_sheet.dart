@@ -60,6 +60,19 @@ Future<PlaceAction?> askAction(
   ),
 );
 
+/// The name of a place and where that is; null while it is looked up.
+class AboutPlace extends StatelessWidget {
+  const new(this.place, {super.key});
+
+  final Place? place;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    title: Text(place?.name ?? '…'),
+    subtitle: place?.area == '' ? null : Text(place?.area ?? ''),
+  );
+}
+
 /// Sends a link to a place that others can open in Google Maps; [id] is the
 /// `SavedPlace.id` of one whose [position] is rough.
 Future<void> sharePlace(

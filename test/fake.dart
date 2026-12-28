@@ -69,6 +69,9 @@ class FakeServer {
   String direct = fixture('direct_warsaw.json');
   String geocode = fixture('geocode.json');
   String reverse = fixture('reverse.json');
+
+  /// What Nominatim says to be at a point: nothing, so Transitous is asked.
+  String nominatim = '{"error":"Unable to geocode"}';
   String photon = '{"features":[]}';
   String stopTimes = fixture('stoptimes.json');
 
@@ -119,6 +122,7 @@ class FakeServer {
         'plan' => isDirect ? direct : transit,
         'geocode' => geocode,
         'reverse-geocode' => reverse,
+        'reverse' => nominatim,
         'api' => photon,
         'mcp' => _register(request.body),
         _ => stopTimes,

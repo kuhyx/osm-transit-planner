@@ -26,6 +26,9 @@ Created by todoImplementer from todo note `f4ce0990`.
 - Every text goes through `S` (`lib/core/strings.dart`), English and Polish.
 - Address search falls back to Photon (fair use: only when Transitous has no
   exact match or the text has a house number).
+- What is at a point of the map (a tap, a held point) is Nominatim's answer: it knows
+  the building, Transitous only the nearest address points, often a neighbour's. Its
+  policy: only on a user's action, at most one request a second.
 - Companies (`lib/core/companies.dart`) come from firmy.ai's keyless MCP server:
   30 requests per 10 s; ask it only for what the map lacks nearby.
 - Saved places (`takeout.dart`, `saved_*.dart`) come from a Google Takeout ZIP.

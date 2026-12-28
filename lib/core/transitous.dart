@@ -20,7 +20,7 @@ class Transitous implements TripSource {
   new(this._http, {this.sendUserAgent = true});
 
   static const _timeout = Duration(seconds: 40);
-  static const _photonTimeout = Duration(seconds: 5);
+  static const _extraTimeout = Duration(seconds: 5);
   static const _samePlaceKm = 0.1;
 
   final http.Client _http;
@@ -136,7 +136,7 @@ class Transitous implements TripSource {
             'lon': '${near.longitude}',
           },
         }),
-        _photonTimeout,
+        _extraTimeout,
       );
       return ((json! as Map<String, dynamic>)['features'] as List<dynamic>)
           .cast<Map<String, dynamic>>()
@@ -148,14 +148,37 @@ class Transitous implements TripSource {
     }
   }
 
+  /// Nominatim knows in which building a point is, Transitous only the nearest
+  /// address points, which may be those of the neighbours.
   @override
   Future<Place?> reverse(LatLng position, {required String language}) async {
+    if (await _nominatim(position, language) case final place?) return place;
     final json = await _get('v1/reverse-geocode', {
       'place': _coordinates(position),
       'language': language,
     });
     final matches = (json! as List<dynamic>).cast<Map<String, dynamic>>();
     return matches.isEmpty ? null : Place.fromGeocode(matches.first);
+  }
+
+  /// Its rules: only what the user asks for, at most one request a second.
+  Future<Place?> _nominatim(LatLng position, String language) async {
+    try {
+      final json = await _fetch(
+        Uri.https('nominatim.openstreetmap.org', '/reverse', {
+          'format': 'jsonv2',
+          'zoom': '18',
+          'lat': '${position.latitude}',
+          'lon': '${position.longitude}',
+          'accept-language': language,
+        }),
+        _extraTimeout,
+      );
+      final found = json! as Map<String, dynamic>;
+      return found.containsKey('error') ? null : Place.fromNominatim(found);
+    } on ApiException {
+      return null;
+    }
   }
 
   @override

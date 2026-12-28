@@ -29,7 +29,7 @@ class MapView extends StatefulWidget {
     required this.planner,
     required this.padding,
     required this.covered,
-    required this.onHold,
+    required this.onPoint,
     required this.onShowMe,
     required this.onPin,
     required this.onSaved,
@@ -52,7 +52,9 @@ class MapView extends StatefulWidget {
   /// The share of its height that the sheet hides, which changes as it is
   /// dragged.
   final ValueListenable<double> covered;
-  final Future<void> Function(LatLng position) onHold;
+
+  /// A point of the map was tapped or held.
+  final Future<void> Function(LatLng position) onPoint;
   final VoidCallback onShowMe;
 
   /// The start or the end of the trip was tapped.
@@ -247,8 +249,9 @@ class _MapViewState extends State<MapView> {
                       LatLng(siteBox.north, siteBox.east),
                     ),
                   ),
-            onLongPress: (_, point) => unawaited(widget.onHold(point)),
-            onSecondaryTap: (_, point) => unawaited(widget.onHold(point)),
+            onTap: (_, point) => unawaited(widget.onPoint(point)),
+            onLongPress: (_, point) => unawaited(widget.onPoint(point)),
+            onSecondaryTap: (_, point) => unawaited(widget.onPoint(point)),
             interactionOptions: const InteractionOptions(
               flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
             ),

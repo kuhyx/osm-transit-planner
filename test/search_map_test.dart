@@ -235,13 +235,6 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, find.text('Directions to here'));
       expect(planner.to!.name, 'Point on the map');
-
-      final asked = server.requests.length;
-      await tester.longPressAt(const Offset(200, 250));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(200, 20));
-      await tester.pumpAndSettle();
-      expect(server.requests.length, asked);
     });
 
     testWidgets('the app may close while the address is looked up', (

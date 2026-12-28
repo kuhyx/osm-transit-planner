@@ -64,6 +64,36 @@ class Place {
     );
   }
 
+  /// Parses what Nominatim has at a point, on the same OSM data: a house by its
+  /// address, another thing by its name.
+  factory fromNominatim(Map<String, dynamic> json) {
+    final a = (json['address'] as Map<String, dynamic>).cast<String, String>();
+    final town = a['city'] ?? a['town'] ?? a['village'] ?? a['hamlet'];
+    final number = a['house_number'];
+    // Small villages have house numbers but no streets.
+    final street = a['road'] ?? a['square'] ?? (number == null ? null : town);
+    final address = [?street, ?number].join(' ');
+    final called = json['name'] as String? ?? '';
+    final name = [
+      called,
+      address,
+      (json['display_name'] as String).split(',').first,
+    ].firstWhere((n) => n.isNotEmpty);
+    return Place(
+      name: name,
+      position: LatLng(
+        double.parse(json['lat'] as String),
+        double.parse(json['lon'] as String),
+      ),
+      area: [
+        address,
+        ?town,
+        ?a['country'],
+      ].where((a) => a != '' && a != name).join(', '),
+      kind: called.isEmpty ? PlaceKind.address : PlaceKind.poi,
+    );
+  }
+
   factory fromJson(Map<String, dynamic> json) => Place(
     name: json['name'] as String,
     position: LatLng(
