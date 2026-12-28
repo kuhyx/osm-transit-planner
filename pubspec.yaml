@@ -1,7 +1,7 @@
 name: osm_transit_planner
 description: "Public transport trip planner on OpenStreetMap data."
 publish_to: 'none'
-version: 0.1.10+11
+version: 0.1.11+12
 
 environment:
   sdk: ^3.14.3
@@ -28,11 +28,16 @@ dependencies:
       url: https://github.com/kuhyx/utils
       ref: fuzzy_search-v0.1.0
       path: fuzzy_search
-  geolocator: ^14.2.0
   http: ^1.7.0
   latlong2: ^0.10.1
   material_ui: ^1.14.0
   path_provider: ^2.1.7
+  # Not geolocator: on Android that brings Google's play-services-location.
+  platform_location:
+    git:
+      url: https://github.com/kuhyx/utils
+      ref: platform_location-v0.2.0
+      path: platform_location
   shared_preferences: ^2.5.6
   timezone: ^0.11.2
   # The trip as a link, and its map in kuhy's other apps.

@@ -1,58 +1,63 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/main.dart' as app;
 import 'package:osm_transit_planner/ui/home_page.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:platform_location/platform_location.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class FakeGeolocator extends GeolocatorPlatform {
-  LocationPermission current = LocationPermission.denied;
-  LocationPermission answer = LocationPermission.whileInUse;
+class FakeLocation extends PlatformLocation {
+  LocationPermissionState current = LocationPermissionState.denied;
+  LocationPermissionState answer = LocationPermissionState.granted;
   bool broken = false;
 
-  @override
-  Future<LocationPermission> checkPermission() async => current;
+  static final _off = PlatformException(code: 'provider_disabled');
 
   @override
-  Future<LocationPermission> requestPermission() async => answer;
+  Future<bool> isLocationEnabled() async => !broken;
 
-  static Position at({double speed = 0}) => Position(
-    latitude: 52,
+  @override
+  Future<LocationPermissionState> checkPermission() async => current;
+
+  @override
+  Future<LocationPermissionState> requestPermission({
+    bool precise = true,
+  }) async => answer;
+
+  static LocationFix at({double latitude = 52, double? speed}) => LocationFix(
+    time: DateTime.utc(2026),
+    latitude: latitude,
     longitude: 21,
-    timestamp: DateTime.utc(2026),
     accuracy: 12,
-    altitude: 0,
-    altitudeAccuracy: 0,
-    heading: 90,
-    headingAccuracy: 0,
     speed: speed,
-    speedAccuracy: 0,
+    heading: 90,
   );
 
   @override
-  Future<Position> getCurrentPosition({
-    LocationSettings? locationSettings,
-  }) async => broken ? throw const LocationServiceDisabledException() : at();
+  Future<LocationFix> currentLocation() async => broken ? throw _off : at();
 
   @override
-  Stream<Position> getPositionStream({
-    LocationSettings? locationSettings,
+  Stream<LocationFix> fixes({
+    Duration interval = const Duration(seconds: 2),
   }) async* {
     yield at();
-    yield at(speed: 5);
-    throw const LocationServiceDisabledException();
+    // One metre on: standing still, a position wanders.
+    yield at(latitude: 52.00001);
+    yield at(latitude: 52.0001, speed: 0.5);
+    yield at(latitude: 52.0002, speed: 5);
+    throw _off;
   }
 }
 
-class NoGeolocator extends GeolocatorPlatform {
+class NoLocation extends FakeLocation {
   @override
-  Future<LocationPermission> checkPermission() async =>
-      throw const PermissionDefinitionsNotFoundException('none');
+  Future<LocationPermissionState> checkPermission() async =>
+      throw MissingPluginException();
 }
 
 /// One folder for everything; the real plugin works on Android only.
@@ -76,30 +81,30 @@ class FakePaths extends PathProviderPlatform {
 
 void main() {
   test('device position, refusal and failure', () async {
-    final real = GeolocatorPlatform.instance;
-    addTearDown(() => GeolocatorPlatform.instance = real);
-    final fake = FakeGeolocator();
-    GeolocatorPlatform.instance = fake;
+    final real = PlatformLocation.instance;
+    addTearDown(() => PlatformLocation.instance = real);
+    final fake = FakeLocation();
+    PlatformLocation.instance = fake;
     expect(await locateDevice(), const LatLng(52, 21));
-    fake.answer = LocationPermission.deniedForever;
+    fake.answer = LocationPermissionState.deniedForever;
     expect(await locateDevice(), isNull);
     fake
-      ..current = LocationPermission.always
+      ..current = LocationPermissionState.granted
       ..broken = true;
     expect(await locateDevice(), isNull);
   });
 
   test('the position is followed until it fails; asking is optional', () async {
-    final real = GeolocatorPlatform.instance;
-    addTearDown(() => GeolocatorPlatform.instance = real);
-    GeolocatorPlatform.instance = FakeGeolocator();
+    final real = PlatformLocation.instance;
+    addTearDown(() => PlatformLocation.instance = real);
+    PlatformLocation.instance = FakeLocation();
     expect(await trackDevice(ask: false).toList(), isEmpty);
     final fixes = await trackDevice(ask: true).toList();
-    expect(fixes.map((f) => f.position), everyElement(const LatLng(52, 21)));
+    expect(fixes.map((f) => f.position.latitude), [52, 52.0001, 52.0002]);
     expect(fixes.map((f) => f.accuracy), everyElement(12));
     // Standing, the direction means nothing.
-    expect(fixes.map((f) => f.heading), [null, 90]);
-    GeolocatorPlatform.instance = NoGeolocator();
+    expect(fixes.map((f) => f.heading), [null, null, 90]);
+    PlatformLocation.instance = NoLocation();
     expect(await trackDevice(ask: true).toList(), isEmpty);
   });
 

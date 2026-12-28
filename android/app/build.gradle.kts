@@ -15,7 +15,8 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.kuhy.osm_transit_planner"
-    compileSdk = flutter.compileSdkVersion
+    // platform_location and androidx.core 1.19 need 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
@@ -16,11 +15,12 @@ import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/site/site_start.dart';
 import 'package:osm_transit_planner/ui/home_page.dart';
 import 'package:osm_transit_planner/ui/offline_map.dart';
+import 'package:platform_location/platform_location.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../fake.dart';
 import '../offline_fake.dart';
-import '../platform_test.dart' show FakeGeolocator;
+import '../platform_test.dart' show FakeLocation;
 
 /// The page's `data` folder, made from the fixtures.
 class FakeData {
@@ -202,10 +202,10 @@ void main() {
   });
 
   testWidgets('a position off the map is ignored', (tester) async {
-    final real = GeolocatorPlatform.instance;
-    addTearDown(() => GeolocatorPlatform.instance = real);
-    GeolocatorPlatform.instance = FakeGeolocator()
-      ..current = LocationPermission.always;
+    final real = PlatformLocation.instance;
+    addTearDown(() => PlatformLocation.instance = real);
+    PlatformLocation.instance = FakeLocation()
+      ..current = LocationPermissionState.granted;
     SharedPreferences.setMockInitialValues({});
     await tester.runAsync(() async {
       final app = await siteTransitApp(

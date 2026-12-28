@@ -21,7 +21,8 @@ class DownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         running = this
         // Android ends an app whose service stops without having shown this.
-        startForeground(NOTICE, latest, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        // `show` makes the notification before it starts the service.
+        startForeground(NOTICE, latest!!, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         if (!wanted) stopSelf()
         return START_NOT_STICKY
     }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:calendar_handoff/calendar_handoff.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/trip_details.dart';
 
 import 'fake.dart';
@@ -48,7 +50,17 @@ void main() {
       await tap(tester, find.byTooltip('My location'));
       expect(shown(tester).contains(home.position), isTrue);
       expect(find.bySemanticsLabel('My location'), findsWidgets);
-      expect(find.byIcon(Icons.arrow_drop_up), findsOneWidget);
+      // East: its tip, 9/24 into the icon, is seen beside the dot.
+      final arrow = tester.getRect(find.byIcon(Icons.arrow_drop_up));
+      final dot = tester.getRect(
+        find.descendant(
+          of: find.byType(MarkerLayer),
+          matching: find.byWidgetPredicate(
+            (w) => w is AppPin && w.color == hereColor,
+          ),
+        ),
+      );
+      expect(arrow.right - arrow.width * 9 / 24, greaterThan(dot.right + 5));
       handle.dispose();
     });
 
@@ -89,6 +101,24 @@ void main() {
       expect(stopped, 1);
       await tester.pumpWidget(const SizedBox());
       expect(stopped, 2);
+    });
+
+    testWidgets('location switched on later is followed after a tap', (
+      tester,
+    ) async {
+      var on = false;
+      final planner = await fakePlanner(
+        server,
+        here: home.position,
+        track: ({required ask}) =>
+            on ? Stream.value(Fix(home.position)) : const Stream.empty(),
+      );
+      await pumpApp(tester, planner);
+      expect(planner.here, isNull);
+      on = true;
+      await tap(tester, find.byTooltip('My location'));
+      await tester.pumpAndSettle();
+      expect(planner.here?.position, home.position);
     });
   });
 

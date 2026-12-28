@@ -358,8 +358,13 @@ class Planner extends ChangeNotifier {
     _tracking = null;
   }
 
-  Future<LatLng?> locate() async =>
-      (_tracking == null ? null : here?.position) ?? await _locate();
+  Future<LatLng?> locate() async {
+    if (_tracking != null && here != null) return here!.position;
+    final found = await _locate();
+    // Location was off when the tracking started, which ended it.
+    if (found != null && _tracking != null) startTracking();
+    return found;
+  }
 
   /// The device position as a place, or null when it is not available.
   Future<Place?> myLocation(String name) async {

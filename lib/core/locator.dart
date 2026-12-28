@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:platform_location/platform_location.dart';
 
 typedef Locator = Future<LatLng?> Function();
 typedef Tracker = Stream<Fix> Function({required bool ask});
@@ -10,10 +10,10 @@ typedef Tracker = Stream<Fix> Function({required bool ask});
 class Fix {
   const new(this.position, {this.accuracy = 0, this.heading});
 
-  factory of(Position p) => Fix(
+  factory of(LocationFix p) => Fix(
     LatLng(p.latitude, p.longitude),
     accuracy: p.accuracy,
-    heading: p.speed >= _moving && p.heading >= 0 ? p.heading : null,
+    heading: (p.speed ?? 0) >= _moving ? p.heading : null,
   );
 
   /// Below this many m/s the direction is noise.
@@ -29,13 +29,12 @@ class Fix {
 }
 
 Future<bool> _allowed({required bool ask}) async {
-  final geolocator = GeolocatorPlatform.instance;
-  var permission = await geolocator.checkPermission();
-  if (ask && permission == LocationPermission.denied) {
-    permission = await geolocator.requestPermission();
+  final location = PlatformLocation.instance;
+  var permission = await location.checkPermission();
+  if (ask && permission == LocationPermissionState.denied) {
+    permission = await location.requestPermission();
   }
-  return permission == LocationPermission.whileInUse ||
-      permission == LocationPermission.always;
+  return permission == LocationPermissionState.granted;
 }
 
 /// The device position, or null when it is switched off, refused or not found
@@ -43,10 +42,8 @@ Future<bool> _allowed({required bool ask}) async {
 Future<LatLng?> locateDevice() async {
   try {
     if (!await _allowed(ask: true)) return null;
-    final p = await GeolocatorPlatform.instance.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        timeLimit: Duration(seconds: 15),
-      ),
+    final p = await PlatformLocation.instance.currentLocation().timeout(
+      const Duration(seconds: 15),
     );
     return LatLng(p.latitude, p.longitude);
   } on Exception {
@@ -54,16 +51,18 @@ Future<LatLng?> locateDevice() async {
   }
 }
 
+/// Less than this many metres is a position that wanders, not a move.
+const _step = 3;
+
 /// The device position as it changes. Ends quietly when it is not available;
 /// with [ask] the user may be asked to allow it.
 Stream<Fix> trackDevice({required bool ask}) async* {
   try {
     if (!await _allowed(ask: ask)) return;
-    yield* GeolocatorPlatform.instance
-        .getPositionStream(
-          locationSettings: const LocationSettings(distanceFilter: 3),
-        )
+    yield* PlatformLocation.instance
+        .fixes()
         .map(Fix.of)
+        .distinct((a, b) => const Distance()(a.position, b.position) < _step)
         .handleError((_) {}, test: (e) => e is Exception);
   } on Exception {
     return;

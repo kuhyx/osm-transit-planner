@@ -176,8 +176,9 @@ class _MapViewState extends State<MapView> {
 
   Marker _hereMarker(Fix here) => Marker(
     point: here.position,
-    width: 44,
-    height: 44,
+    // Room for the arrow outside the dot, which hides what is under it.
+    width: AppPin.size + 40,
+    height: AppPin.size + 40,
     child: IgnorePointer(
       child: Stack(
         alignment: Alignment.center,
@@ -187,7 +188,7 @@ class _MapViewState extends State<MapView> {
               angle: heading * math.pi / 180,
               child: const Align(
                 alignment: Alignment.topCenter,
-                child: Icon(Icons.arrow_drop_up, size: 24, color: hereColor),
+                child: Icon(Icons.arrow_drop_up, size: 36, color: hereColor),
               ),
             ),
           const _HereDot(),
