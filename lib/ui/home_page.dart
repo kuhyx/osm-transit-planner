@@ -245,7 +245,7 @@ class _HomePageState extends State<HomePage> {
     if (here == null) {
       if (mounted) showError(context, s.noLocation);
     } else {
-      _planner.focusOn([here.position]);
+      _planner.follow(here.position);
     }
   }
 

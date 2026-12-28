@@ -51,6 +51,7 @@ Future<TransitApp> siteTransitApp(http.Client client, Uri base) async {
       },
       track: ({required ask}) =>
           trackDevice(ask: false).where((fix) => inSiteBox(fix.position)),
+      compass: compassDevice,
     ),
   );
 }

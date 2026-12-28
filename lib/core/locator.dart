@@ -5,6 +5,9 @@ import 'package:platform_location/platform_location.dart';
 typedef Locator = Future<LatLng?> Function();
 typedef Tracker = Stream<Fix> Function({required bool ask});
 
+/// The way the device points, in degrees clockwise from north.
+typedef Compass = Stream<double> Function();
+
 /// Where the device is, how sure that is, and which way it moves.
 @immutable
 class Fix {
@@ -54,17 +57,31 @@ Future<LatLng?> locateDevice() async {
 /// Less than this many metres is a position that wanders, not a move.
 const _step = 3;
 
-/// The device position as it changes. Ends quietly when it is not available;
-/// with [ask] the user may be asked to allow it.
+/// Standing still and known no better.
+bool _same(Fix a, Fix b) =>
+    a.heading == null &&
+    b.heading == null &&
+    b.accuracy >= a.accuracy &&
+    const Distance()(a.position, b.position) < _step;
+
+/// The device position as it changes, as often as it can tell. Ends quietly
+/// when it is not available; with [ask] the user may be asked to allow it.
 Stream<Fix> trackDevice({required bool ask}) async* {
   try {
     if (!await _allowed(ask: ask)) return;
     yield* PlatformLocation.instance
-        .fixes()
+        .fixes(interval: Duration.zero)
         .map(Fix.of)
-        .distinct((a, b) => const Distance()(a.position, b.position) < _step)
+        .distinct(_same)
         .handleError((_) {}, test: (e) => e is Exception);
   } on Exception {
     return;
   }
+}
+
+/// The way the device points, also while it stands. Ends quietly without a
+/// compass.
+Stream<double> compassDevice() {
+  final compass = PlatformLocation.instance.compass();
+  return compass.handleError((_) {}, test: (e) => e is Exception);
 }

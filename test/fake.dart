@@ -146,6 +146,7 @@ Future<Planner> fakePlanner(
   FakeServer server, {
   LatLng? here,
   Tracker? track,
+  Compass? compass,
   Map<String, Object> saved = const {},
   TripSource? source,
 }) async {
@@ -161,6 +162,7 @@ Future<Planner> fakePlanner(
     trips: SavedTrips(prefs),
     locate: () async => here,
     track: track,
+    compass: compass,
     now: () => fixedNow,
   );
 }

@@ -68,6 +68,7 @@ Future<void> _runFull(http.Client client) async {
         trips: SavedTrips(prefs),
         locate: locateDevice,
         track: trackDevice,
+        compass: compassDevice,
       ),
     ),
   );

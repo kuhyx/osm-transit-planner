@@ -11,37 +11,37 @@ import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/saved_trips.dart';
+import 'package:osm_transit_planner/core/tracking.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/trip_source.dart';
 import 'package:trip_map/trip_map.dart';
 
 /// The state of the trip being planned.
-class Planner extends ChangeNotifier {
+class Planner extends ChangeNotifier with Tracking {
   new({
     required this.api,
     required this.companies,
     required this.store,
     required this.saved,
     required this.trips,
-    required this._locate,
+    required Locator locate,
     this.track,
+    this.compass,
     this.now = DateTime.now,
-  });
+  }) : locator = locate;
 
   final TripSource api;
   final Companies companies;
   final PlaceStore store;
   final SavedPlaces saved;
   final SavedTrips trips;
-  final Locator _locate;
-
-  /// Follows the device while the app is on screen.
+  @override
+  final Locator locator;
+  @override
   final Tracker? track;
+  @override
+  final Compass? compass;
   final DateTime Function() now;
-
-  /// Where the device is now; null until known.
-  Fix? here;
-  StreamSubscription<Fix>? _tracking;
 
   Place? from;
   Place? to;
@@ -333,56 +333,44 @@ class Planner extends ChangeNotifier {
   }
 
   void focusOn(List<LatLng> points) {
-    focus = points;
-    focusRevision++;
+    _show(points);
     notifyListeners();
   }
 
-  /// Starts following the device. The first position is where the map opens,
-  /// unless there is a trip to look at.
-  void startTracking({bool ask = false}) {
-    unawaited(_tracking?.cancel());
-    _tracking = track?.call(ask: ask).listen((fix) {
-      final first = here == null;
-      here = fix;
-      if (first && from == null && to == null) {
-        focusOn([fix.position]);
-      } else {
-        notifyListeners();
-      }
-    });
+  void _show(List<LatLng> points) {
+    focus = points;
+    focusRevision++;
+    following = false;
   }
 
-  void stopTracking() {
-    unawaited(_tracking?.cancel());
-    _tracking = null;
+  /// The first position is where the map opens, unless there is a trip to look
+  /// at.
+  @override
+  void moved(Fix fix, {required bool first}) {
+    if (first && from == null && to == null) {
+      follow(fix.position);
+    } else {
+      notifyListeners();
+    }
   }
 
-  Future<LatLng?> locate() async {
-    if (_tracking != null && here != null) return here!.position;
-    final found = await _locate();
-    // Location was off when the tracking started, which ended it.
-    if (found != null && _tracking != null) startTracking();
-    return found;
+  /// Shows [position], where the device is, and goes along with it.
+  void follow(LatLng position) {
+    focusOn([position]);
+    following = true;
   }
 
-  /// The device position as a place, or null when it is not available.
-  Future<Place?> myLocation(String name) async {
-    final position = await locate();
-    return position == null
-        ? null
-        : Place(name: name, position: position, kind: PlaceKind.myLocation);
-  }
+  /// The map was moved by hand.
+  void stopFollowing() => following = false;
 
   Future<void> _placesChanged() {
     direct = {};
     if (journey != null) journey = journey!.withEnds(from!, to!);
-    focus = [
+    _show([
       ?from?.position,
       for (final stop in stops) stop.position,
       ?to?.position,
-    ];
-    focusRevision++;
+    ]);
     return search(withDirect: true);
   }
 
@@ -516,15 +504,12 @@ class Planner extends ChangeNotifier {
 
   void _focusOnShown() {
     final trip = shown;
-    if (trip == null) return;
-    focus = trip.points;
-    focusRevision++;
+    if (trip != null) _show(trip.points);
   }
 
   @override
   void dispose() {
     _disposed = true;
-    stopTracking();
     super.dispose();
   }
 }

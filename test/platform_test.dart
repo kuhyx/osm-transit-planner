@@ -29,11 +29,15 @@ class FakeLocation extends PlatformLocation {
     bool precise = true,
   }) async => answer;
 
-  static LocationFix at({double latitude = 52, double? speed}) => LocationFix(
+  static LocationFix at({
+    double latitude = 52,
+    double? speed,
+    double accuracy = 12,
+  }) => LocationFix(
     time: DateTime.utc(2026),
     latitude: latitude,
     longitude: 21,
-    accuracy: 12,
+    accuracy: accuracy,
     speed: speed,
     heading: 90,
   );
@@ -45,11 +49,25 @@ class FakeLocation extends PlatformLocation {
   Stream<LocationFix> fixes({
     Duration interval = const Duration(seconds: 2),
   }) async* {
+    // As often as the device can.
+    expect(interval, Duration.zero);
     yield at();
     // One metre on: standing still, a position wanders.
     yield at(latitude: 52.00001);
     yield at(latitude: 52.0001, speed: 0.5);
     yield at(latitude: 52.0002, speed: 5);
+    // Walking, every step counts, and so does the stop after it.
+    yield at(latitude: 52.00021, speed: 1.4);
+    yield at(latitude: 52.00022);
+    yield at(latitude: 52.00021);
+    // The same place, known better.
+    yield at(latitude: 52.0002, accuracy: 5);
+    throw _off;
+  }
+
+  @override
+  Stream<double> compass() async* {
+    yield 90;
     throw _off;
   }
 }
@@ -100,12 +118,26 @@ void main() {
     PlatformLocation.instance = FakeLocation();
     expect(await trackDevice(ask: false).toList(), isEmpty);
     final fixes = await trackDevice(ask: true).toList();
-    expect(fixes.map((f) => f.position.latitude), [52, 52.0001, 52.0002]);
-    expect(fixes.map((f) => f.accuracy), everyElement(12));
+    expect(fixes.map((f) => f.position.latitude), [
+      52,
+      52.0001,
+      52.0002,
+      52.00021,
+      52.00022,
+      52.0002,
+    ]);
+    expect(fixes.map((f) => f.accuracy), [12, 12, 12, 12, 12, 5]);
     // Standing, the direction means nothing.
-    expect(fixes.map((f) => f.heading), [null, null, 90]);
+    expect(fixes.map((f) => f.heading), [null, null, 90, 90, null, null]);
     PlatformLocation.instance = NoLocation();
     expect(await trackDevice(ask: true).toList(), isEmpty);
+  });
+
+  test('the compass is read until it fails', () async {
+    final real = PlatformLocation.instance;
+    addTearDown(() => PlatformLocation.instance = real);
+    PlatformLocation.instance = FakeLocation();
+    expect(await compassDevice().toList(), [90]);
   });
 
   testWidgets('main starts the app', (tester) async {

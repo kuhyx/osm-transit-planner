@@ -70,6 +70,10 @@ Created by todoImplementer from todo note `f4ce0990`.
   them all ahead (`Journey.upcoming`); the saved one keeps its day until saved again.
 - The map's buttons and credits stay right above the sheet (`MapView.covered`), up to
   half the page; higher up the sheet covers them.
+- `Tracking` (`lib/core/tracking.dart`): positions come as often as the device has them,
+  the compass some 50 times a second. The beam (`here_marker.dart`) listens to the
+  compass itself (`pointing`): never rebuild the page for it. `following` keeps the map
+  at the dot until it is dragged or shows something else.
 - Clock times go through `lib/core/zones.dart`: a `TZDateTime` never leaves it as an
   instant, as its `toLocal()` is UTC, not the zone of the device.
 - `assets/emoji.tsv` (all emoji by category, English and Polish names) is made by

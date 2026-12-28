@@ -17,6 +17,7 @@ import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
+import 'package:osm_transit_planner/ui/here_marker.dart';
 import 'package:osm_transit_planner/ui/links.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/offline_map.dart';
@@ -90,6 +91,7 @@ class _MapViewState extends State<MapView> {
         : const DisabledMapCachingProvider(),
   );
   int _shownRevision = 0;
+  LatLng? _shownHere;
 
   Planner get _planner => widget.planner;
 
@@ -109,20 +111,29 @@ class _MapViewState extends State<MapView> {
   @override
   void didUpdateWidget(MapView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_shownRevision == _planner.focusRevision) return;
+    final here = _planner.here?.position;
+    final asked = _shownRevision != _planner.focusRevision;
+    final gone = _planner.following && _shownHere != here;
     _shownRevision = _planner.focusRevision;
-    final points = _planner.focus;
+    _shownHere = here;
+    final points = asked ? _planner.focus : [if (gone) ?here];
     if (points.isEmpty) return;
     // After this frame, so the map already has its new size.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final zoom = _controller.camera.zoom;
       _controller.fitCamera(
         CameraFit.coordinates(
           coordinates: points,
           padding:
               widget.padding.copyWith(bottom: _hidden(context.size!.height)) +
               const EdgeInsets.all(48),
-          maxZoom: _maxZoom,
+          // Going along leaves the zoom alone; the button never zooms out.
+          maxZoom: !asked
+              ? zoom
+              : _planner.following
+              ? math.max(_maxZoom, zoom)
+              : _maxZoom,
         ),
       );
     });
@@ -178,25 +189,9 @@ class _MapViewState extends State<MapView> {
 
   Marker _hereMarker(Fix here) => Marker(
     point: here.position,
-    // Room for the arrow outside the dot, which hides what is under it.
-    width: AppPin.size + 40,
-    height: AppPin.size + 40,
-    child: IgnorePointer(
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (here.heading case final heading?)
-            Transform.rotate(
-              angle: heading * math.pi / 180,
-              child: const Align(
-                alignment: Alignment.topCenter,
-                child: Icon(Icons.arrow_drop_up, size: 36, color: hereColor),
-              ),
-            ),
-          const _HereDot(),
-        ],
-      ),
-    ),
+    width: HereMarker.size,
+    height: HereMarker.size,
+    child: HereMarker(pointing: _planner.pointing, heading: here.heading),
   );
 
   Marker _pin(Place place, Icon icon, {Alignment? alignment}) => Marker(
@@ -249,6 +244,11 @@ class _MapViewState extends State<MapView> {
                       LatLng(siteBox.north, siteBox.east),
                     ),
                   ),
+            onMapEvent: (event) {
+              if (event.source == MapEventSource.dragStart) {
+                _planner.stopFollowing();
+              }
+            },
             onTap: (_, point) => unawaited(widget.onPoint(point)),
             onLongPress: (_, point) => unawaited(widget.onPoint(point)),
             onSecondaryTap: (_, point) => unawaited(widget.onPoint(point)),
@@ -382,17 +382,6 @@ class _AboveSheet extends StatelessWidget {
       ),
       child: child,
     ),
-  );
-}
-
-/// The blue dot every map app uses for "you are here".
-class _HereDot extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: S.of(context).myLocation,
-    child: const AppPin(color: hereColor, child: SizedBox.shrink()),
   );
 }
 
