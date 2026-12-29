@@ -60,6 +60,10 @@ Created by todoImplementer from todo note `f4ce0990`.
   which also draws the calendar's map). The calendar opens the link: `OpenTripActivity.kt`
   -> `MainActivity.kt` -> `handed_trip.dart` -> `Planner.openRoute`, which plans it again
   for that time. A change of the format has to read the links of old events.
+- Trips that Google Maps put into the calendar come the same way, with the lines but
+  without their ways, often months ahead. Timetables reach some 29 days (2026-12-29), so
+  `Planner.openRoute` then shows the last such weekday that has one, and says so
+  (`tooFar`, `StandInBanner`).
 - A trip in stages is a `Journey` (`lib/core/journey.dart`, its
   times `journey_plan.dart`, screen `stages_panel.dart`);
   a trip in one go has none (`Planner.journey` is null). The times to leave and to

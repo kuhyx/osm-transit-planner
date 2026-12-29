@@ -134,6 +134,25 @@ class OfflineBanner extends StatelessWidget {
   }
 }
 
+/// The trips are those of a sooner week, if they are.
+class StandInBanner extends StatelessWidget {
+  const new(this.planner, {super.key});
+
+  final Planner planner;
+
+  @override
+  Widget build(BuildContext context) {
+    final asked = planner.tooFar;
+    if (asked == null) return const SizedBox.shrink();
+    final s = S.of(context);
+    String day(DateTime time) => s.day(wallClock(time, planner.startZone));
+    return AppBanner(
+      s.noTimetableYet(day(asked), day(planner.time!)),
+      icon: Icons.event_repeat,
+    );
+  }
+}
+
 /// Nothing to show, and why.
 class PanelMessage extends StatelessWidget {
   const new({required this.icon, required this.text, this.action, super.key});

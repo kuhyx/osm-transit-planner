@@ -68,6 +68,14 @@ const aiClearing = {
 class FakeServer {
   final requests = <Uri>[];
   String transit = fixture('plan_warsaw.json');
+
+  /// When the timetables end: later there are no trips.
+  DateTime? timetablesEnd;
+
+  String _transitAt(String time) =>
+      timetablesEnd?.isBefore(DateTime.parse(time)) ?? false
+      ? '{"itineraries":[]}'
+      : transit;
   String direct = fixture('direct_warsaw.json');
   String geocode = fixture('geocode.json');
   String reverse = fixture('reverse.json');
@@ -135,7 +143,8 @@ class FakeServer {
     if (broke) return http.Response('{"error":"x"}', 500);
     return http.Response.bytes(
       utf8.encode(switch (path) {
-        'plan' => isDirect ? direct : transit,
+        'plan' =>
+          isDirect ? direct : _transitAt(request.url.queryParameters['time']!),
         'geocode' => geocode,
         'reverse-geocode' => reverse,
         'reverse' => nominatim,

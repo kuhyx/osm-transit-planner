@@ -176,6 +176,73 @@ void main() {
     });
   });
 
+  group('a trip farther ahead than the timetables', () {
+    late Itinerary trip;
+    late TripRoute later;
+    late Planner planner;
+
+    setUp(() async {
+      trip = (await searched()).selected!.best;
+      later = given(trip).startingAt(trip.start.add(const Duration(days: 14)));
+      server
+        ..requests.clear()
+        ..timetablesEnd = trip.start.add(const Duration(days: 1));
+      planner = await fakePlanner(
+        server,
+        now: () => trip.start.subtract(const Duration(days: 28)),
+      );
+    });
+
+    test('opens on the last such weekday that has one', () async {
+      await open(planner, later);
+      expect(planner.details!.signature, trip.signature);
+      expect(planner.time, trip.start.toLocal());
+      expect(planner.tooFar, later.start);
+      expect(server.plans, hasLength(2));
+
+      await planner.setTime(
+        trip.start.add(const Duration(minutes: 1)),
+        arrive: false,
+      );
+      expect(planner.tooFar, isNull, reason: 'he chose that day himself');
+    });
+
+    testWidgets('says so', (tester) async {
+      await pumpApp(tester, planner);
+      await open(planner, later);
+      await tester.pumpAndSettle();
+      final said = find.text(
+        'No timetable for Wed 6.01 yet. This is how it goes on Wed 23.12.',
+      );
+      expect(find.byType(TripDetails), findsOneWidget);
+      expect(said, findsOneWidget);
+      planner.closeDetails();
+      await tester.pumpAndSettle();
+      expect(find.byType(ResultsPanel), findsOneWidget);
+      expect(said, findsOneWidget);
+    });
+
+    test('keeps its day when the other one has no trips either', () async {
+      server.timetablesEnd = trip.start.subtract(const Duration(days: 1));
+      await open(planner, later);
+      expect(planner.options, isEmpty);
+      expect(planner.time, later.start);
+      expect(planner.tooFar, isNull);
+      expect(server.plans, hasLength(2));
+    });
+
+    test('is not asked for twice when the day is near or the network is '
+        'gone', () async {
+      server.timetablesEnd = trip.start.subtract(const Duration(days: 1));
+      await open(planner, given(trip));
+      expect(server.plans, hasLength(1));
+      server.broken.add('plan');
+      await open(planner, later);
+      expect(planner.failed, isTrue);
+      expect(server.plans, hasLength(2));
+    });
+  });
+
   group('the calendar', () {
     late String link;
     setUp(() async {

@@ -15,6 +15,7 @@ import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/trip_source.dart';
 import 'package:osm_transit_planner/core/trip_state.dart';
 import 'package:osm_transit_planner/core/underway.dart';
+import 'package:osm_transit_planner/core/zones.dart';
 import 'package:trip_map/trip_map.dart';
 
 /// Plans the trip as the user changes it.
@@ -115,6 +116,34 @@ class Planner extends TripState with Tracking, Underway {
     return changeJourney(trip.journey.upcoming(now()));
   }
 
+  /// So far ahead there are timetables: Warsaw's end after some 29 days.
+  static const _timetables = Duration(days: 28);
+
+  ({DateTime asked, DateTime shown})? _standIn;
+
+  /// The time that was asked for, when no timetable reaches it yet and [time]
+  /// is that of a sooner week.
+  DateTime? get tooFar => time == _standIn?.shown ? _standIn?.asked : null;
+
+  /// Asks for the last such weekday that has a timetable, if the trip found
+  /// none as it is farther ahead.
+  Future<void> _tryStandIn() async {
+    final asked = time!;
+    final over = asked.difference(now().add(_timetables));
+    final rides = mode == TravelMode.transit || walkInstead;
+    if (!rides || failed || found.isNotEmpty || over <= Duration.zero) return;
+    final weeks = (over.inMinutes / const Duration(days: 7).inMinutes).ceil();
+    final shown = addDays(asked, -7 * weeks, startZone);
+    _standIn = (asked: asked, shown: shown);
+    time = shown;
+    final searched = _placesChanged();
+    final id = searches;
+    await searched;
+    if (stale(id) || failed || found.isNotEmpty) return;
+    time = asked;
+    notifyListeners();
+  }
+
   /// Plans the trip of [route], which another app kept, and opens it if it goes
   /// at that time.
   Future<void> openRoute(
@@ -129,6 +158,7 @@ class Planner extends TripState with Tracking, Underway {
     final (start, end) = await (place(route.from), place(route.to)).wait;
     if (stale(asked)) return;
     journey = null;
+    _standIn = null;
     forgetProgress();
     final searched = changeJourney(
       Journey([
@@ -140,18 +170,22 @@ class Planner extends TripState with Tracking, Underway {
         ),
       ]),
     );
-    final id = searches;
+    var id = searches;
     await searched;
+    if (stale(id)) return;
+    final trying = _tryStandIn();
+    id = searches;
+    await trying;
     if (stale(id) || mode != TravelMode.transit) return;
-    final found = TripOption.find(
+    final match = TripOption.find(
       options,
       lines: [
         for (final leg in route.legs)
           if (!leg.onFoot) leg.label,
       ],
-      time: route.start,
+      time: time!,
     );
-    if (found case (final option, final trip)) openDetails(option, trip);
+    if (match case (final option, final trip)) openDetails(option, trip);
   }
 
   /// Keeps the [journey] in place of the [savedTrip], if it is one. Where the

@@ -77,6 +77,10 @@ extension StageStrings on S {
     'That day is over: planned for $day',
     'Ten dzień już minął: plan na $day',
   );
+  String noTimetableYet(String asked, String shown) => _t(
+    'No timetable for $asked yet. This is how it goes on $shown.',
+    'Nie ma jeszcze rozkładu na $asked. Tak jedzie się $shown.',
+  );
   String get noTripInLink =>
       _t('This link has no trip in it', 'Ten link nie zawiera podróży');
   String get addAllToCalendar =>

@@ -57,6 +57,7 @@ class ResultsPanel extends StatelessWidget {
     final options = planner.options;
     return [
       if (planner.offline && planner.canPage) OfflineBanner(planner),
+      if (planner.canPage) StandInBanner(planner),
       if (planner.canPage && !planner.loading)
         TextButton.icon(
           onPressed: () => unawaited(planner.loadEarlier()),

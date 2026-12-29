@@ -11,6 +11,7 @@ import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/ui/calendar_tile.dart';
 import 'package:osm_transit_planner/ui/departure_board.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
+import 'package:osm_transit_planner/ui/panel_parts.dart';
 
 /// One trip step by step, from door to door.
 class TripDetails extends StatelessWidget {
@@ -66,6 +67,7 @@ class TripDetails extends StatelessWidget {
             ),
           ],
         ),
+        StandInBanner(planner),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
           child: Text(
