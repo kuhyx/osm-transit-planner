@@ -16,6 +16,10 @@ Flutter app for Android and the web, in English and Polish.
   goes along with you after a tap on "My location".
 - Leave the way of your trip and a new one is found from where you are.
 - Tap the map to see which address is there, and go to it.
+- Search near you with the magnifier on the map: for a name ("zabka") or for a kind of
+  place, such as restaurants, pharmacies or cash machines. The nearest come first, also
+  as pins on the map, with whether they are open. Tap one for its opening hours, phone,
+  website, reviews and the way there.
 - Trips in stages: walk to a friend, stay for an hour, drive on to the cinema. Each
   stage has its own way to travel and its own times: leave at, arrive by, or both.
   Save such a trip and open it again from the bookmark button on the map.
@@ -53,6 +57,12 @@ looked up by name in the Polish company register (KRS) through
 [firmy.ai](https://firmy.ai/mcp), which then receives the text you typed. The
 company is shown at its registered office, which may differ from where it works.
 Sole traders are not in that register.
+
+The search near you asks [Overpass](https://overpass-api.de), which reads
+OpenStreetMap; it receives what you look for and where you are. Reviews come from
+[Mangrove](https://mangrove.reviews) (CC BY 4.0), which receives the area of the places
+found. That collection is open but small: most places have no review in it. Google allows
+its own reviews to be shown only by itself, so a button opens them there.
 
 Transitous is for open-source, non-commercial apps and asks for at most 720
 trip plans a day. The OpenStreetMap tile server is for light use too. Before

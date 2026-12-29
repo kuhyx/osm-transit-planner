@@ -29,6 +29,13 @@ Created by todoImplementer from todo note `f4ce0990`.
 - What is at a point of the map (a tap, a held point) is Nominatim's answer: it knows
   the building, Transitous only the nearest address points, often a neighbour's. Its
   policy: only on a user's action, at most one request a second.
+- Search nearby (`lib/core/nearby.dart`, kinds in `place_type.dart`, screens
+  `nearby_page.dart`, `nearby_panel.dart`, `spot_sheet.dart`) asks Overpass, only when
+  the user submits: fair use is 10 000 questions a day. One question widens by itself
+  from 1 to 5 and 25 km. `Planner.nearby` is null on the public page (`site_start.dart`).
+- Reviews (`lib/core/reviews.dart`) are Mangrove's, without those it marks as generated.
+  They are few (2026-12-29: 151 places in Warsaw). Google's may not be shown on a map
+  that is not Google's, nor scraped, hence only a link (`googleReviews`).
 - Companies (`lib/core/companies.dart`) come from firmy.ai's keyless MCP server:
   30 requests per 10 s; ask it only for what the map lacks nearby.
 - Saved places (`takeout.dart`, `saved_*.dart`) come from a Google Takeout ZIP.
