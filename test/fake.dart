@@ -73,6 +73,14 @@ class FakeServer {
   /// What Nominatim says to be at a point: nothing, so Transitous is asked.
   String nominatim = '{"error":"Unable to geocode"}';
   String photon = '{"features":[]}';
+
+  /// What Overpass finds nearby, and what it was asked last.
+  String overpass = '{"elements":[]}';
+  String asked = '';
+
+  /// How many of the next questions Overpass is too busy for.
+  int busy = 0;
+  String mangrove = '{"reviews":[]}';
   String stopTimes = fixture('stoptimes.json');
 
   /// Companies in the register, each with the street of its office.
@@ -116,6 +124,10 @@ class FakeServer {
     final broke = broken.contains(isDirect ? 'direct' : path);
     await gate?.future;
     if (path == 'mcp') await registerGate?.future;
+    if (path == 'interpreter') {
+      asked = request.bodyFields['data']!;
+      if (busy-- > 0) return http.Response('busy', 504);
+    }
     if (broke) return http.Response('{"error":"x"}', 500);
     return http.Response.bytes(
       utf8.encode(switch (path) {
@@ -124,6 +136,8 @@ class FakeServer {
         'reverse-geocode' => reverse,
         'reverse' => nominatim,
         'api' => photon,
+        'interpreter' => overpass,
+        'geo' => mangrove,
         'mcp' => _register(request.body),
         _ => stopTimes,
       }),

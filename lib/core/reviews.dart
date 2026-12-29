@@ -74,6 +74,17 @@ class Review {
           distanceKm(position, place.position) < _sameKm);
 }
 
+/// The page of Google Maps with its reviews of the place [name] at [position].
+/// They may be shown nowhere but there.
+Uri googleReviews(String name, String address, LatLng position) {
+  final [lat, lon] = [
+    position.latitude,
+    position.longitude,
+  ].map((n) => n.toStringAsFixed(5)).toList();
+  final what = Uri.encodeComponent('$name $address'.trim());
+  return Uri.parse('https://www.google.com/maps/search/$what/@$lat,$lon,18z');
+}
+
 /// Reads the reviews of Mangrove, a free and open collection (CC BY 4.0). It
 /// needs no key, but knows few places.
 class Reviews {

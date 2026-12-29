@@ -192,6 +192,13 @@ extension WordMatch on String {
     }
     return plain.toString().split(_gaps).where((w) => w.isNotEmpty).toList();
   }
+
+  /// A pattern for this, one of the [words], in large and small letters with
+  /// any accents: for servers that know neither.
+  String get anyAccents => split('').map((letter) {
+    final all = '$letter${_accents[letter] ?? ''}';
+    return '[$all${all.toUpperCase()}]';
+  }).join();
 }
 
 extension WordsMatch on List<String> {
