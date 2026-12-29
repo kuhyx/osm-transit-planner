@@ -9,6 +9,7 @@ import 'package:http/retry.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/locator.dart';
+import 'package:osm_transit_planner/core/nearby.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
@@ -18,8 +19,9 @@ import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/here_marker.dart';
-import 'package:osm_transit_planner/ui/links.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
+import 'package:osm_transit_planner/ui/map_credits.dart';
+import 'package:osm_transit_planner/ui/nearby_panel.dart';
 import 'package:osm_transit_planner/ui/offline_map.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 import 'package:osm_transit_planner/ui/tile_client.dart';
@@ -35,6 +37,8 @@ class MapView extends StatefulWidget {
     required this.onPin,
     required this.onSaved,
     required this.onShowSaved,
+    required this.onNearby,
+    required this.onSpot,
     this.downloads,
     this.onShowOffline,
     this.tileClient,
@@ -62,6 +66,12 @@ class MapView extends StatefulWidget {
   final void Function(Place place) onPin;
   final void Function(SavedList list, SavedPlace place) onSaved;
   final VoidCallback onShowSaved;
+
+  /// Looks for places nearby.
+  final VoidCallback onNearby;
+
+  /// A place found nearby was tapped.
+  final void Function(Spot spot) onSpot;
   final VoidCallback? onShowOffline;
   final http.Client? tileClient;
 
@@ -219,8 +229,11 @@ class _MapViewState extends State<MapView> {
     final here = _planner.here;
     final trip = _planner.shown;
     final chosen = _planner.selected;
+    final nearby = _planner.nearby;
     final overview =
-        _planner.mode == TravelMode.transit && _planner.details == null;
+        _planner.mode == TravelMode.transit &&
+        _planner.details == null &&
+        nearby?.wanted == null;
     final others = !overview
         ? const <TripOption>[]
         : _planner.options
@@ -321,6 +334,8 @@ class _MapViewState extends State<MapView> {
                 if (here != null) _hereMarker(here),
               ],
             ),
+            if (nearby?.found case final spots?)
+              SpotLayer(spots: spots, onTap: widget.onSpot),
           ],
         ),
         _AboveSheet(
@@ -330,7 +345,7 @@ class _MapViewState extends State<MapView> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Flexible(child: _Credits(widget.site)),
+              Flexible(child: MapCredits(widget.site)),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 8,
@@ -348,6 +363,13 @@ class _MapViewState extends State<MapView> {
                     onPressed: widget.onShowSaved,
                     icon: const Icon(Icons.bookmark_outline),
                   ),
+                  if (nearby != null)
+                    IconButton(
+                      style: AppButton.filled(AppButtonTone.onImage),
+                      tooltip: S.of(context).nearby,
+                      onPressed: widget.onNearby,
+                      icon: const Icon(Icons.search),
+                    ),
                   FloatingActionButton(
                     heroTag: null,
                     tooltip: S.of(context).myLocation,
@@ -381,48 +403,6 @@ class _AboveSheet extends StatelessWidget {
         child: Align(alignment: Alignment.bottomCenter, child: child),
       ),
       child: child,
-    ),
-  );
-}
-
-/// The credits OSM and Transitous require to be visible.
-class _Credits extends StatelessWidget {
-  const new(this.site);
-
-  final SiteData? site;
-
-  Widget _link(BuildContext context, String text, String url) => AppTap(
-    onTap: () => unawaited(openPage(context, Uri.parse(url))),
-    child: Text(text, style: Theme.of(context).textTheme.labelSmall),
-  );
-
-  @override
-  Widget build(BuildContext context) => AppCard(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    child: Wrap(
-      spacing: 8,
-      children: [
-        _link(
-          context,
-          '© OpenStreetMap',
-          'https://www.openstreetmap.org/copyright',
-        ),
-        if (site case final site?)
-          ValueListenableBuilder(
-            valueListenable: site.date,
-            builder: (context, date, _) => _link(
-              context,
-              S.of(context).siteSources(date),
-              'https://mkuran.pl/gtfs/',
-            ),
-          )
-        else
-          _link(
-            context,
-            '${S.of(context).timetables}: Transitous',
-            'https://transitous.org/sources/',
-          ),
-      ],
     ),
   );
 }

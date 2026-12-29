@@ -7,10 +7,12 @@ import 'package:http/http.dart' as http;
 import 'package:osm_transit_planner/core/companies.dart';
 import 'package:osm_transit_planner/core/inbox.dart';
 import 'package:osm_transit_planner/core/locator.dart';
+import 'package:osm_transit_planner/core/nearby.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/offline/offline_source.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/reviews.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
@@ -69,6 +71,11 @@ Future<void> _runFull(http.Client client) async {
         locate: locateDevice,
         track: trackDevice,
         compass: compassDevice,
+        nearby: NearbySearch(
+          Nearby(client, sendUserAgent: !kIsWeb),
+          Reviews(client, sendUserAgent: !kIsWeb),
+          api,
+        ),
       ),
     ),
   );

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
@@ -7,25 +6,32 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/inbox.dart';
+import 'package:osm_transit_planner/core/nearby.dart';
 import 'package:osm_transit_planner/core/offline/download_notice.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/reviews.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
-import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/saved_trips.dart';
+import 'package:osm_transit_planner/core/share.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/clash_dialog.dart';
-import 'package:osm_transit_planner/ui/looks.dart';
+import 'package:osm_transit_planner/ui/links.dart';
 import 'package:osm_transit_planner/ui/map_view.dart';
+import 'package:osm_transit_planner/ui/nearby_page.dart';
+import 'package:osm_transit_planner/ui/nearby_panel.dart';
 import 'package:osm_transit_planner/ui/offline_page.dart';
 import 'package:osm_transit_planner/ui/results_panel.dart';
 import 'package:osm_transit_planner/ui/save_sheet.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
 import 'package:osm_transit_planner/ui/saved_page.dart';
+import 'package:osm_transit_planner/ui/search_card.dart';
 import 'package:osm_transit_planner/ui/search_page.dart';
+import 'package:osm_transit_planner/ui/sheet_over_map.dart';
+import 'package:osm_transit_planner/ui/spot_sheet.dart';
 import 'package:osm_transit_planner/ui/stages_panel.dart';
 import 'package:osm_transit_planner/ui/trip_details.dart';
 
@@ -154,6 +160,7 @@ class _HomePageState extends State<HomePage> {
       const [
         PlaceAction.from,
         PlaceAction.to,
+        PlaceAction.reviews,
         PlaceAction.share,
         PlaceAction.move,
         PlaceAction.delete,
@@ -179,6 +186,17 @@ class _HomePageState extends State<HomePage> {
     }
     final settled = await settling;
     if (!mounted) return;
+    if (action == PlaceAction.reviews) {
+      final id = settled.id;
+      await openPage(
+        context,
+        // Without a name there is nothing to look for but the point.
+        id == null && place.name.isNotEmpty
+            ? googleReviews(name, '', settled.position)
+            : mapsLink(settled.position, id: id),
+      );
+      return;
+    }
     await (action == PlaceAction.share
         ? sharePlace(
             context,
@@ -195,13 +213,51 @@ class _HomePageState extends State<HomePage> {
   /// The start or the end of the trip was tapped on the map.
   Future<void> _openPin(Place place) async {
     final action = await askAction(context, [
+      if (place.kind == PlaceKind.poi) PlaceAction.reviews,
       PlaceAction.share,
       if (place.kind != PlaceKind.myLocation) PlaceAction.save,
     ], about: AboutPlace(place));
     if (action == null || !mounted) return;
-    await (action == PlaceAction.save
-        ? savePlace(context, _planner.saved, place)
-        : sharePlace(context, place.name, place.position));
+    await switch (action) {
+      PlaceAction.save => savePlace(context, _planner.saved, place),
+      PlaceAction.reviews => openPage(
+        context,
+        googleReviews(place.name, place.area, place.position),
+      ),
+      _ => sharePlace(context, place.name, place.position),
+    };
+  }
+
+  Future<void> _findNearby() async {
+    final wanted = await Navigator.of(context)
+        .push<Wanted>(MaterialPageRoute(builder: (_) => const NearbyPage()));
+    if (wanted == null || !mounted) return;
+    final s = S.of(context);
+    final nearby = _planner.nearby!..open(wanted);
+    final here = await _planner.locate();
+    // Closed or replaced by now.
+    if (!mounted || nearby.wanted != wanted) return;
+    if (here == null) {
+      nearby.close();
+      showError(context, s.noLocation);
+      return;
+    }
+    await nearby.search(wanted, here, language: s.language);
+  }
+
+  Future<void> _openSpot(Spot spot) async {
+    final place = spot.place;
+    final action = await askSpot(context, _planner, spot);
+    if (action == null || !mounted) return;
+    switch (action) {
+      case PlaceAction.save:
+        await savePlace(context, _planner.saved, place);
+      case PlaceAction.share:
+        await sharePlace(context, place.name, place.position);
+      case _:
+        unawaited(_planner.store.addRecent(place));
+        await _use(place, start: action == PlaceAction.from);
+    }
   }
 
   Future<void> _showSaved() async {
@@ -268,7 +324,16 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Widget _panel(ScrollController? controller) => _planner.details != null
+  bool get _isNearby => _planner.nearby?.wanted != null;
+  bool get _hasPanel => _planner.ready || _isNearby;
+
+  Widget _panel(ScrollController? controller) => _isNearby
+      ? NearbyPanel(
+          planner: _planner,
+          onSpot: _openSpot,
+          controller: controller,
+        )
+      : _planner.details != null
       ? TripDetails(planner: _planner, controller: controller)
       : _planner.journey != null
       ? StagesPanel(planner: _planner, controller: controller)
@@ -278,11 +343,12 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) => ClashWatch(
     planner: _planner,
     child: ListenableBuilder(
-      listenable: _planner,
+      listenable: Listenable.merge([_planner, _planner.nearby]),
       builder: (context, _) => PopScope(
-        canPop: _planner.details == null,
+        canPop: _planner.details == null && !_isNearby,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _planner.closeDetails();
+          if (didPop) return;
+          _isNearby ? _planner.nearby!.close() : _planner.closeDetails();
         },
         child: Scaffold(
           body: LayoutBuilder(
@@ -303,11 +369,13 @@ class _HomePageState extends State<HomePage> {
                 onPin: _openPin,
                 onSaved: _openSaved,
                 onShowSaved: _showSaved,
+                onNearby: _findNearby,
+                onSpot: _openSpot,
                 downloads: widget.downloads,
                 site: widget.site,
                 onShowOffline: _showOffline,
               );
-              final card = _SearchCard(planner: _planner, onPick: _pick);
+              final card = SearchCard(planner: _planner, onPick: _pick);
               if (wide) {
                 return Row(
                   children: [
@@ -317,9 +385,7 @@ class _HomePageState extends State<HomePage> {
                         children: [
                           SafeArea(bottom: false, right: false, child: card),
                           Expanded(
-                            child: _planner.ready
-                                ? _panel(null)
-                                : const _Hint(),
+                            child: _hasPanel ? _panel(null) : const _Hint(),
                           ),
                         ],
                       ),
@@ -328,64 +394,16 @@ class _HomePageState extends State<HomePage> {
                   ],
                 );
               }
-              return _SheetOverMap(
+              return SheetOverMap(
                 map: map,
                 card: SafeArea(bottom: false, child: card),
-                panel: _planner.ready ? _panel : null,
+                panel: _hasPanel ? _panel : null,
               );
             },
           ),
         ),
       ),
     ),
-  );
-}
-
-/// The map of a phone, which knows how much of it the sheet covers. A sheet
-/// that comes back, as after turning the phone, starts anew, and so does this.
-class _SheetOverMap extends StatefulWidget {
-  const new({required this.map, required this.card, required this.panel});
-
-  final Widget Function(ValueListenable<double> covered) map;
-  final Widget card;
-
-  /// What is in the sheet; null while there is none.
-  final Widget Function(ScrollController controller)? panel;
-
-  @override
-  State<_SheetOverMap> createState() => _SheetOverMapState();
-}
-
-class _SheetOverMapState extends State<_SheetOverMap> {
-  /// The share of the page that [AppSheet] covers at rest.
-  static const _rest = 0.5;
-
-  final _covered = ValueNotifier<double>(_rest);
-  static const _nothing = AlwaysStoppedAnimation<double>(0);
-
-  @override
-  void dispose() {
-    _covered.dispose();
-    super.dispose();
-  }
-
-  /// Above [_rest] the sheet slides over the buttons: they have no room there.
-  bool _moved(DraggableScrollableNotification sheet) {
-    _covered.value = math.min(sheet.extent, _rest);
-    return false;
-  }
-
-  @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      widget.map(widget.panel == null ? _nothing : _covered),
-      widget.card,
-      if (widget.panel case final panel?)
-        NotificationListener<DraggableScrollableNotification>(
-          onNotification: _moved,
-          child: AppSheet(builder: (_, controller) => panel(controller)),
-        ),
-    ],
   );
 }
 
@@ -396,89 +414,5 @@ class _Hint extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(24),
     child: Text(S.of(context).hint),
-  );
-}
-
-class _SearchCard extends StatelessWidget {
-  const new({required this.planner, required this.onPick});
-
-  final Planner planner;
-  final Future<void> Function({required bool start}) onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    return AppCard(
-      margin: const EdgeInsets.all(12),
-      padding: EdgeInsets.zero,
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _PlaceRow(
-                  icon: const Icon(Icons.trip_origin),
-                  place: planner.from,
-                  empty: s.from,
-                  saved: planner.saved,
-                  onTap: () => unawaited(onPick(start: true)),
-                ),
-                const Divider(height: 1, indent: 56),
-                _PlaceRow(
-                  icon: const Icon(Icons.place_outlined, color: lateColor),
-                  place: planner.to,
-                  empty: s.to,
-                  saved: planner.saved,
-                  onTap: () => unawaited(onPick(start: false)),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: s.swap,
-            icon: const Icon(Icons.swap_vert),
-            onPressed: () => unawaited(planner.swap()),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlaceRow extends StatelessWidget {
-  const new({
-    required this.icon,
-    required this.place,
-    required this.empty,
-    required this.saved,
-    required this.onTap,
-  });
-
-  final Widget icon;
-  final Place? place;
-  final String empty;
-  final SavedPlaces saved;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    onTap: onTap,
-    leading: icon,
-    title: Text(
-      place?.name ?? empty,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: place == null
-          ? TextStyle(color: Theme.of(context).hintColor)
-          : null,
-    ),
-    trailing: switch (place) {
-      final place? when place.kind != PlaceKind.myLocation => SaveButton(
-        saved: saved,
-        place: place,
-      ),
-      _ => null,
-    },
   );
 }

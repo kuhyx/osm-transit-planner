@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
+import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
+import 'package:osm_transit_planner/core/place_type.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/core/zones.dart';
 
+part 'nearby_strings.dart';
 part 'stage_strings.dart';
 
 /// Every text of the app, in Polish and English.

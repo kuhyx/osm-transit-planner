@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/place_type.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 
@@ -22,6 +23,32 @@ IconData modeIcon(TravelMode m) => switch (m) {
   TravelMode.transit => Icons.directions_transit,
   TravelMode.walk => Icons.directions_walk,
   TravelMode.bike => Icons.directions_bike,
+};
+
+IconData placeTypeIcon(PlaceType? type) => switch (type) {
+  PlaceType.restaurant => Icons.restaurant,
+  PlaceType.fastFood => Icons.fastfood,
+  PlaceType.cafe => Icons.local_cafe,
+  PlaceType.bar => Icons.local_bar,
+  PlaceType.groceries => Icons.local_grocery_store,
+  PlaceType.bakery => Icons.bakery_dining,
+  PlaceType.pharmacy => Icons.local_pharmacy,
+  PlaceType.doctor => Icons.local_hospital,
+  PlaceType.atm => Icons.local_atm,
+  PlaceType.bank => Icons.account_balance,
+  PlaceType.parcelLocker => Icons.inventory_2,
+  PlaceType.postOffice => Icons.local_post_office,
+  PlaceType.toilets => Icons.wc,
+  PlaceType.fuel => Icons.local_gas_station,
+  PlaceType.parking => Icons.local_parking,
+  PlaceType.hotel => Icons.hotel,
+  PlaceType.sights => Icons.museum,
+  PlaceType.cinema => Icons.theaters,
+  PlaceType.mall => Icons.local_mall,
+  PlaceType.gym => Icons.fitness_center,
+  PlaceType.hairdresser => Icons.content_cut,
+  PlaceType.park => Icons.park,
+  null => Icons.place,
 };
 
 IconData streetIcon(String apiMode) =>

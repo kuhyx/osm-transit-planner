@@ -169,9 +169,15 @@ class NearbySearch extends ChangeNotifier {
   /// Without Overpass a name may also be found further away.
   static const _farKm = 50;
 
+  /// How many of the places the map shows at first, the nearest.
+  static const _shown = 10;
+
   final Nearby _nearby;
   final Reviews _reviews;
   final TripSource _api;
+
+  /// Is told the points to show, once there are any.
+  void Function(List<LatLng> points)? onFound;
 
   /// Null while there is no search.
   Wanted? wanted;
@@ -192,17 +198,22 @@ class NearbySearch extends ChangeNotifier {
   List<Review>? reviewsOf(Spot spot) =>
       reviews?.where((r) => r.isOf(spot.place, spot.id)).toList();
 
+  /// Says that it looks for [what], while the device finds out where it is.
+  void open(Wanted what) {
+    _clear();
+    wanted = what;
+    notifyListeners();
+  }
+
   Future<void> search(
     Wanted what,
     LatLng around, {
     required String language,
   }) async {
-    _clear();
+    open(what);
     final id = _searches;
-    wanted = what;
     center = around;
     _language = language;
-    notifyListeners();
     List<Spot>? spots;
     try {
       spots = await _find(what, around);
@@ -214,6 +225,10 @@ class NearbySearch extends ChangeNotifier {
     failed = spots == null;
     notifyListeners();
     if (spots == null || spots.isEmpty) return;
+    onFound?.call([
+      for (final spot in spots.take(_shown)) spot.place.position,
+      around,
+    ]);
     final written = await _read(spots);
     if (id != _searches) return;
     reviews = written;
@@ -224,6 +239,7 @@ class NearbySearch extends ChangeNotifier {
   Future<void> retry() => search(wanted!, center!, language: _language);
 
   void close() {
+    if (wanted == null) return;
     _clear();
     notifyListeners();
   }

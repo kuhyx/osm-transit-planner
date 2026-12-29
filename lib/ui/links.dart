@@ -13,5 +13,10 @@ Future<void> openPage(BuildContext context, Uri page) async {
   } on PlatformException {
     // Android's way to say that no app took the link.
   }
-  if (context.mounted) showError(context, s.noBrowser(page.host));
+  if (context.mounted) {
+    showError(
+      context,
+      page.scheme == 'tel' ? s.noPhoneApp : s.noBrowser(page.host),
+    );
+  }
 }

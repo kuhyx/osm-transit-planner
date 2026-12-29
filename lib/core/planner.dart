@@ -5,6 +5,7 @@ import 'package:osm_transit_planner/core/companies.dart';
 import 'package:osm_transit_planner/core/journey.dart';
 import 'package:osm_transit_planner/core/journey_plan.dart';
 import 'package:osm_transit_planner/core/locator.dart';
+import 'package:osm_transit_planner/core/nearby.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
@@ -27,8 +28,11 @@ class Planner extends TripState with Tracking, Underway {
     required Locator locate,
     this.track,
     this.compass,
+    this.nearby,
     this.now = DateTime.now,
-  }) : locator = locate;
+  }) : locator = locate {
+    nearby?.onFound = focusOn;
+  }
 
   @override
   final TripSource api;
@@ -36,6 +40,9 @@ class Planner extends TripState with Tracking, Underway {
   final PlaceStore store;
   final SavedPlaces saved;
   final SavedTrips trips;
+
+  /// Null where places nearby cannot be asked for: on the public page.
+  final NearbySearch? nearby;
   @override
   final Locator locator;
   @override
@@ -284,6 +291,8 @@ class Planner extends TripState with Tracking, Underway {
   void stopFollowing() => following = false;
 
   Future<void> _placesChanged() {
+    // The trip shows where the places were.
+    nearby?.close();
     direct = {};
     if (walkInstead) mode = TravelMode.transit;
     walkInstead = false;

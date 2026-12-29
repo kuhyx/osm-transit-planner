@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/nearby.dart';
 import 'package:osm_transit_planner/core/place_type.dart';
@@ -139,6 +141,17 @@ void main() {
     await search.retry();
     expect(search.failed, false);
     expect(search.found, isEmpty);
+  });
+
+  test('no network is a failure, not an error', () async {
+    final offline = MockClient((_) => throw http.ClientException('no route'));
+    final search = NearbySearch(
+      Nearby(offline),
+      Reviews(offline),
+      Transitous(server.client),
+    );
+    await search.search(food, home.position, language: 'pl');
+    expect((search.failed, search.found), (true, null));
   });
 
   test('the answer to an old search is not shown', () async {

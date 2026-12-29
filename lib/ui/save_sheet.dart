@@ -16,6 +16,7 @@ import 'package:osm_transit_planner/ui/saved_layer.dart';
 enum PlaceAction {
   from(Icons.trip_origin),
   to(Icons.place_outlined),
+  reviews(Icons.star_outline),
   share(Icons.share_outlined),
   save(Icons.bookmark_add_outlined),
   move(Icons.drive_file_move_outlined),
@@ -28,6 +29,7 @@ enum PlaceAction {
   String label(S s) => switch (this) {
     from => s.fromHere,
     to => s.toHere,
+    reviews => s.googleReviews,
     share => s.share,
     save => s.save,
     move => s.move,
@@ -39,6 +41,7 @@ Future<PlaceAction?> askAction(
   BuildContext context,
   List<PlaceAction> actions, {
   Widget? about,
+  Widget? below,
 }) => showModalBottomSheet<PlaceAction>(
   context: context,
   isScrollControlled: true,
@@ -54,6 +57,7 @@ Future<PlaceAction?> askAction(
               title: Text(action.label(S.of(context))),
               onTap: () => Navigator.pop(context, action),
             ),
+          ?below,
         ],
       ),
     ),

@@ -11,10 +11,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/companies.dart';
 import 'package:osm_transit_planner/core/inbox.dart';
 import 'package:osm_transit_planner/core/locator.dart';
+import 'package:osm_transit_planner/core/nearby.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
+import 'package:osm_transit_planner/core/reviews.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/saved_trips.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
@@ -81,6 +83,7 @@ class FakeServer {
   /// How many of the next questions Overpass is too busy for.
   int busy = 0;
   String mangrove = '{"reviews":[]}';
+  Completer<void>? reviewsGate;
   String stopTimes = fixture('stoptimes.json');
 
   /// Companies in the register, each with the street of its office.
@@ -124,6 +127,7 @@ class FakeServer {
     final broke = broken.contains(isDirect ? 'direct' : path);
     await gate?.future;
     if (path == 'mcp') await registerGate?.future;
+    if (path == 'geo') await reviewsGate?.future;
     if (path == 'interpreter') {
       asked = request.bodyFields['data']!;
       if (busy-- > 0) return http.Response('busy', 504);
@@ -178,6 +182,11 @@ Future<Planner> fakePlanner(
     locate: () async => here,
     track: track,
     compass: compass,
+    nearby: NearbySearch(
+      Nearby(server.client),
+      Reviews(server.client),
+      source ?? api,
+    ),
     now: now ?? () => fixedNow,
   );
 }
