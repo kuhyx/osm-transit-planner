@@ -65,6 +65,7 @@ bool _inSight(BuildContext context, TileImage tile) {
 
 /// A tile of the zoom before, until the new ones are there. It is made as big
 /// as it shows once: on the CPU, to stretch them all took 0.2 s per frame.
+/// Each frame makes only two of them, so the page never stands still.
 class _Resized extends StatefulWidget {
   const new(this.picture, this.levels);
 
@@ -76,7 +77,27 @@ class _Resized extends StatefulWidget {
 }
 
 class _ResizedState extends State<_Resized> {
-  late ui.Image _copy = _resize();
+  static const _perFrame = 2;
+  static int _made = 0;
+
+  ui.Image? _copy;
+
+  @override
+  void initState() {
+    super.initState();
+    _ask();
+  }
+
+  void _ask() {
+    if (!mounted || _copy != null) return;
+    final frames = WidgetsBinding.instance;
+    if (_made == _perFrame) {
+      frames.addPostFrameCallback((_) => _ask());
+      return;
+    }
+    if (_made++ == 0) frames.addPostFrameCallback((_) => _made = 0);
+    setState(() => _copy = _resize());
+  }
 
   ui.Image _resize() {
     final from = widget.picture.width;
@@ -86,7 +107,9 @@ class _ResizedState extends State<_Resized> {
       widget.picture,
       Offset.zero & Size.square(from.toDouble()),
       Offset.zero & Size.square(to.toDouble()),
-      Paint(),
+      Paint()
+        ..blendMode = BlendMode.src
+        ..isAntiAlias = false,
     );
     final picture = recorder.endRecording();
     try {
@@ -100,13 +123,14 @@ class _ResizedState extends State<_Resized> {
   void didUpdateWidget(_Resized old) {
     super.didUpdateWidget(old);
     if (old.picture == widget.picture && old.levels == widget.levels) return;
-    _copy.dispose();
-    _copy = _resize();
+    _copy?.dispose();
+    _copy = null;
+    _ask();
   }
 
   @override
   void dispose() {
-    _copy.dispose();
+    _copy?.dispose();
     super.dispose();
   }
 
@@ -133,6 +157,7 @@ class TilePainter {
   /// What was read last, by the zoom it is for and its place in the file.
   final _read = <(int, int, int), Tileset>{};
   Future<void> _last = Future.value();
+  final _busy = Stopwatch()..start();
   var _group = Completer<void>();
   int _waiting = 0;
   int _ready = 0;
@@ -152,7 +177,7 @@ class TilePainter {
       if (gone()) return null;
       // In between, the page answers to the mouse.
       await Future<void>.delayed(Duration.zero);
-      return await _paint(tile, ratio);
+      return await _paint(tile, ratio, gone);
     } finally {
       painted.complete();
       await _together();
@@ -172,12 +197,27 @@ class TilePainter {
     return group.future;
   }
 
-  Future<ui.Image?> _paint(TileCoordinates tile, double ratio) async {
+  /// The page answers to the mouse between the steps of a tile too: on the
+  /// CPU, all of them in one go took 0.1 s.
+  Future<void> _rest() async {
+    if (_busy.elapsedMilliseconds < 8) return;
+    await Future<void>.delayed(Duration.zero);
+    _busy.reset();
+  }
+
+  Future<ui.Image?> _paint(
+    TileCoordinates tile,
+    double ratio,
+    bool Function() gone,
+  ) async {
+    _busy.reset();
     // Past the last zoom of the file, a tile is a part of a bigger one.
     final up = math.max(0, tile.z - _map.maxZoom);
     final parts = 1 << up;
-    final tileset = _tileset(tile.z, up, tile.x, tile.y);
+    final tileset = await _tileset(tile.z, up, tile.x, tile.y);
     if (tileset == null) return null;
+    await _rest();
+    if (gone()) return null;
     final corner = Offset(
       (tile.x % parts).toDouble(),
       (tile.y % parts).toDouble(),
@@ -199,20 +239,24 @@ class TilePainter {
     );
     final picture = recorder.endRecording();
     try {
+      await _rest();
       return await picture.toImage(pixels, pixels);
     } finally {
       picture.dispose();
     }
   }
 
-  Tileset? _tileset(int zoom, int up, int x, int y) {
+  Future<Tileset?> _tileset(int zoom, int up, int x, int y) async {
     final key = (zoom, x >> up, y >> up);
     // Taken out and put back: the oldest one is the first.
     var tileset = _read.remove(key);
     if (tileset == null) {
       final bytes = _map.tile(zoom - up, x >> up, y >> up);
       if (bytes == null) return null;
-      final tile = _factory.create(VectorTileReader().read(bytes));
+      final read = VectorTileReader().read(bytes);
+      await _rest();
+      final tile = _factory.create(read);
+      await _rest();
       tileset = _sorter.preprocess(
         Tileset({mapSource: tile}),
         zoom: zoom.toDouble(),

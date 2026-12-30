@@ -253,6 +253,23 @@ void main() {
       expect(drawn().map((image) => image.width).toSet(), {512});
     }
 
+    // Two in each frame, so that no frame takes long.
+    controller.move(warsaw, 10);
+    final made = <int>[];
+    for (var frame = 0; frame < 4; frame++) {
+      await tester.pump();
+      made.add(drawn().where((image) => image.width == 256).length);
+    }
+    expect(made.first, 2);
+    expect(made.last, greaterThan(2));
+    for (var frame = 1; frame < 4; frame++) {
+      expect(made[frame] - made[frame - 1], lessThanOrEqualTo(2));
+    }
+    await settle();
+    controller.move(warsaw, 12);
+    await tester.pump();
+    await settle();
+
     // Too far away to be of use: the new tiles come soon.
     controller.move(warsaw, 14);
     await tester.pump();
