@@ -352,13 +352,18 @@ class _OfflinePageState extends State<OfflinePage> {
 
   Widget _failure(S s) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-    child: AppBanner(
-      '${s.downloadFailed}: ${_downloads.cause}',
-      tone: AppPillTone.danger,
-      icon: _downloads.full ? Icons.sd_card_alert : Icons.cloud_off,
-      action: OutlinedButton(
-        onPressed: () => unawaited(_retry()),
-        child: Text(s.retry),
+    child: AppCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: Icon(
+          _downloads.full ? Icons.sd_card_alert : Icons.cloud_off,
+          color: AppPillTone.danger.color,
+        ),
+        title: Text('${s.downloadFailed}: ${_downloads.cause}'),
+        trailing: OutlinedButton(
+          onPressed: () => unawaited(_retry()),
+          child: Text(s.retry),
+        ),
       ),
     ),
   );

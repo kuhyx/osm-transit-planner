@@ -122,15 +122,18 @@ class OfflineBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return AppBanner(
-      siteApp ? s.siteTrips : s.offlineTrips,
-      icon: siteApp ? Icons.schedule : Icons.cloud_off,
-      action: AppTip(
-        word: s.retry,
-        demo: AppDemo.sync,
-        child: IconButton(
-          icon: const Icon(Icons.refresh),
-          onPressed: () => unawaited(planner.search()),
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: const Icon(siteApp ? Icons.schedule : Icons.cloud_off),
+        title: Text(siteApp ? s.siteTrips : s.offlineTrips),
+        trailing: AppTip(
+          word: s.retry,
+          demo: AppDemo.sync,
+          child: IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () => unawaited(planner.search()),
+          ),
         ),
       ),
     );
@@ -149,9 +152,12 @@ class StandInBanner extends StatelessWidget {
     if (asked == null) return const SizedBox.shrink();
     final s = S.of(context);
     String day(DateTime time) => s.day(wallClock(time, planner.startZone));
-    return AppBanner(
-      s.noTimetableYet(day(asked), day(planner.time!)),
-      icon: Icons.event_repeat,
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        leading: const Icon(Icons.event_repeat),
+        title: Text(s.noTimetableYet(day(asked), day(planner.time!))),
+      ),
     );
   }
 }

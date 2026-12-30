@@ -285,13 +285,18 @@ class _SearchPageState extends State<SearchPage> {
         children: [
           ...saved,
           if (_failed)
-            AppBanner(
-              '${s.failed}: $_cause',
-              tone: AppPillTone.warning,
-              icon: Icons.cloud_off,
-              action: TextButton(
-                onPressed: () => unawaited(_search()),
-                child: Text(s.retry),
+            AppCard(
+              padding: EdgeInsets.zero,
+              child: ListTile(
+                leading: Icon(
+                  Icons.cloud_off,
+                  color: AppPillTone.warning.color,
+                ),
+                title: Text('${s.failed}: $_cause'),
+                trailing: TextButton(
+                  onPressed: () => unawaited(_search()),
+                  child: Text(s.retry),
+                ),
               ),
             )
           else if (found != null) ...[
@@ -300,7 +305,13 @@ class _SearchPageState extends State<SearchPage> {
             else if (found.isEmpty && closest.isEmpty)
               ListTile(title: Text(s.noPlaces))
             else if (!found.any((p) => p.matches(_text))) ...[
-              AppBanner(s.noExactPlace, icon: Icons.search_off),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.search_off),
+                  title: Text(s.noExactPlace),
+                ),
+              ),
               ...closest,
             ],
             ...found.map(_placeTile),
