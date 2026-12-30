@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +71,22 @@ void main() {
     expect(await _read([], status: 500), isNull);
     final broken = Reviews(MockClient((_) => throw http.ClientException('x')));
     expect(await broken.between(_low, _high), isNull);
+    expect(broken.cause, 'x');
+  });
+
+  test('why the reviews could not be read is kept', () async {
+    Future<String> cause(Future<http.Response> Function() answer) async {
+      final reviews = Reviews(MockClient((_) => answer()));
+      expect(await reviews.between(_low, _high), isNull);
+      return reviews.cause;
+    }
+
+    expect(await cause(() async => http.Response('', 503)), 'HTTP 503');
+    expect(await cause(() => throw TimeoutException('slow')), 'timeout');
+    expect(
+      await cause(() async => http.Response('{', 200)),
+      contains('Format'),
+    );
   });
 
   test('a review belongs to its place by number, or name and spot', () async {

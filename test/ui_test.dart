@@ -28,10 +28,10 @@ void main() {
         size: phone,
         locale: const Locale('pl'),
       );
-      expect(find.text('Transport publiczny'), findsOneWidget);
+      expect(find.text('Komunikacja'), findsOneWidget);
       expect(find.text('20:26 – 21:14'), findsOneWidget);
-      expect(find.text('Odjazd: 20:28 z: Elekcyjna 03'), findsOneWidget);
-      expect(find.text('Według rozkładu'), findsWidgets);
+      expect(find.text('20:28 · Elekcyjna 03'), findsOneWidget);
+      expect(find.text('Rozkładowo'), findsWidgets);
       expect(find.byType(AppSheet), findsOneWidget);
       planner.openDetails(planner.options.first);
       await tester.pumpAndSettle();
@@ -43,7 +43,7 @@ void main() {
     ) async {
       final planner = await fakePlanner(server);
       await pumpApp(tester, planner, size: desktop);
-      expect(find.textContaining('Search for a destination'), findsOneWidget);
+      expect(find.byType(AppDemoView), findsOneWidget);
       unawaited(planner.setFrom(home));
       unawaited(planner.setTo(work));
       await tester.pumpAndSettle();
@@ -63,17 +63,17 @@ void main() {
         ..direct = {}
         ..setMode(TravelMode.walk);
       await tester.pumpAndSettle();
-      expect(find.text('No route found'), findsOneWidget);
+      expect(find.text('Unreachable'), findsOneWidget);
     });
 
     testWidgets('error, retry, empty, refresh', (tester) async {
       server.broken.addAll(['plan', 'direct']);
       await planned(tester, server);
-      expect(find.textContaining('Could not load'), findsOneWidget);
+      expect(find.textContaining('Failed: '), findsOneWidget);
       server.broken.clear();
       server.transit = '{"itineraries":[]}';
-      await tap(tester, find.text('Try again'));
-      expect(find.textContaining('No connections'), findsOneWidget);
+      await tap(tester, find.text('Retry'));
+      expect(find.text('Nothing'), findsOneWidget);
       server.transit = fixture('plan_katowice.json');
       await tap(tester, find.byTooltip('Refresh'));
       expect(find.text('FlixBus N1316'), findsWidgets);
@@ -106,6 +106,8 @@ void main() {
             )
             .first,
       );
+      await tester.ensureVisible(find.text('Later'));
+      await tester.pump();
       await tester.tap(find.text('Later'));
       await tester.pump();
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -114,19 +116,19 @@ void main() {
       expect(planner.options.first.trips, hasLength(2));
       await tester.drag(find.byType(ResultsPanel), const Offset(0, 3000));
       await tester.pumpAndSettle();
-      expect(find.text('Also at 20:48'), findsOneWidget);
+      expect(find.text('+ 20:48'), findsOneWidget);
       await tap(tester, find.text('Earlier'));
       expect(server.plans.last['pageCursor'], isNotEmpty);
 
       // The later run can be opened from the details.
-      await tap(tester, find.text('Departs 20:28 from Elekcyjna 03'));
+      await tap(tester, find.text('20:28 · Elekcyjna 03'));
       await tap(tester, find.widgetWithText(ActionChip, '20:46'));
       expect(planner.details, planner.options.first.trips.last);
     });
 
     testWidgets('time chip', (tester) async {
       final planner = await planned(tester, server);
-      await tap(tester, find.text('Leave now'));
+      await tap(tester, find.text('Now'));
       await tap(tester, find.byIcon(Icons.calendar_today));
       await tap(tester, find.text('24'));
       await tap(tester, find.text('OK'));
@@ -135,20 +137,20 @@ void main() {
       await tap(tester, find.text('OK'));
       await tap(tester, find.text('Done'));
       expect(planner.time!.toUtc(), DateTime.utc(2026, 12, 24, 19, 25));
-      expect(find.text('Depart at 20:25 (Thu)'), findsOneWidget);
+      expect(find.text('Depart 20:25 (Thu)'), findsOneWidget);
 
-      await tap(tester, find.text('Depart at 20:25 (Thu)'));
-      await tap(tester, find.text('Arrive by'));
+      await tap(tester, find.text('Depart 20:25 (Thu)'));
+      await tap(tester, find.text('Arrive'));
       await tap(tester, find.text('Done'));
       expect(server.plans.last['arriveBy'], 'true');
 
-      await tap(tester, find.text('Arrive by 20:25 (Thu)'));
-      await tap(tester, find.text('Leave now'));
+      await tap(tester, find.text('Arrive 20:25 (Thu)'));
+      await tap(tester, find.text('Now'));
       await tap(tester, find.text('Done'));
       expect(planner.time, isNull);
 
       final asked = server.requests.length;
-      await tap(tester, find.text('Leave now'));
+      await tap(tester, find.text('Now'));
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
       expect(server.requests.length, asked);
@@ -156,11 +158,11 @@ void main() {
 
     testWidgets('vehicle chip', (tester) async {
       final planner = await planned(tester, server);
-      await tap(tester, find.text('All vehicles'));
+      await tap(tester, find.text('All'));
       for (final name in ['Train', 'Bus', 'Coach', 'Ferry', 'Plane']) {
         await tap(tester, find.widgetWithText(FilterChip, name));
       }
-      await tap(tester, find.text('Wheelchair accessible'));
+      await tap(tester, find.text('Wheelchair'));
       await tap(tester, find.text('Done'));
       expect(planner.vehicles, {Vehicle.subway, Vehicle.tram});
       expect(planner.wheelchair, isTrue);
@@ -183,8 +185,8 @@ void main() {
 
     testWidgets('order chip', (tester) async {
       final planner = await planned(tester, server);
-      await tap(tester, find.text('Departure time'));
-      await tap(tester, find.text('Shortest trip'));
+      await tap(tester, find.text('Departure'));
+      await tap(tester, find.text('Fastest'));
       expect(planner.order, TripOrder.fastest);
     });
   });
@@ -198,11 +200,11 @@ void main() {
       server.stopTimes = jsonEncode(board)
           .replaceFirst('"headsign":"Rogalińska"', '"headsign":"Wojnicka"');
       expect(rows, isNotEmpty);
-      await tap(tester, find.text('Departs 20:28 from Elekcyjna 03'));
+      await tap(tester, find.text('20:28 · Elekcyjna 03'));
       expect(find.byType(TripDetails), findsOneWidget);
       expect(find.text('Wolska 117'), findsNWidgets(2));
       expect(find.text('Wojnicka'), findsOneWidget);
-      expect(find.text('Also at 20:34'), findsOneWidget);
+      expect(find.text('+ 20:34'), findsOneWidget);
       expect(find.textContaining('Transfer · Walk'), findsOneWidget);
 
       expect(find.text('PKP Wola (Wolska) 03'), findsNothing);
@@ -226,7 +228,7 @@ void main() {
       );
       await tester.drag(find.byType(TripDetails), const Offset(0, 3000));
       await tester.pumpAndSettle();
-      await tap(tester, find.byTooltip('Copy trip'));
+      await tap(tester, find.byTooltip('Copy'));
       expect(copied, startsWith('Wolska 117 → Idzikowskiego 4\n20:26 – 21:14'));
       expect(
         copied,
@@ -256,12 +258,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Platform 3 t. 4'), findsOneWidget);
       expect(find.text('⚠ Track works'), findsOneWidget);
-      expect(find.textContaining('Also at'), findsNothing);
+      expect(find.textContaining('+ 2'), findsNothing);
       await tap(tester, find.text('Warszawa Centralna'));
-      expect(find.textContaining('Could not load'), findsOneWidget);
+      expect(find.textContaining('Failed: '), findsOneWidget);
       await tap(tester, find.byTooltip('Close'));
       await tap(tester, find.text('Krakow, MDA Bus Station'));
-      expect(find.textContaining('Could not load'), findsOneWidget);
+      expect(find.textContaining('Failed: '), findsOneWidget);
     });
 
     testWidgets('departure board', (tester) async {
@@ -279,7 +281,7 @@ void main() {
       await tap(tester, find.byTooltip('Close'));
       server.stopTimes = '{"stopTimes":[]}';
       await tap(tester, find.text('Elekcyjna 03'));
-      expect(find.text('No departures'), findsOneWidget);
+      expect(find.text('Nothing'), findsOneWidget);
     });
   });
 
@@ -301,7 +303,7 @@ void main() {
         ),
       ),
     );
-    for (final text in ['On time', '4 min late', '2 min early', 'Cancelled']) {
+    for (final text in ['Punctual', '4 min late', '2 min early', 'Cancelled']) {
       expect(find.text(text), findsOneWidget);
     }
   });

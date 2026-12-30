@@ -2,13 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_map/flutter_map.dart' show FlutterMap;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:material_ui/material_ui.dart'
-    show Icons, ListTile, Tab, TextField;
+import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/offline/pmtiles.dart';
 import 'package:osm_transit_planner/core/strings.dart';
@@ -79,7 +77,7 @@ void main() {
   Future<void> openPage(
     WidgetTester tester, {
     Locale locale = const Locale('en'),
-    String button = 'Maps and timetables offline',
+    String button = 'Offline',
   }) async {
     final planner = await fakePlanner(server);
     await pumpApp(tester, planner, downloads: downloads, locale: locale);
@@ -111,24 +109,24 @@ void main() {
     release.manifest = null;
     await openPage(tester);
     await settle(tester, () => downloads.failed);
-    expect(find.textContaining('Could not download'), findsOneWidget);
+    expect(find.textContaining('Failed: '), findsOneWidget);
 
     release
       ..publish('2026-12-22')
       ..hold = Completer();
-    await tester.tap(find.text('Try again'));
+    await tester.tap(find.text('Retry'));
     await settle(tester, () => find.text('Europe').evaluate().isNotEmpty);
     expect(find.text('Poland'), findsNothing);
     await showTab(tester, 'Chosen (0)');
-    expect(find.textContaining('Nothing yet'), findsOneWidget);
-    await showTab(tester, 'All countries');
+    expect(find.text('Empty'), findsOneWidget);
+    await showTab(tester, 'Countries');
     await open(tester, ['Europe']);
     expect(find.text('Regions: 3'), findsOneWidget);
     await open(tester, ['Poland']);
     final get = find.byTooltip('Download: Warsaw and around');
     expect(find.text('3 MB'), findsOneWidget);
     await tester.tap(get);
-    await settle(tester, () => find.text('0 MB of 3 MB').evaluate().isNotEmpty);
+    await settle(tester, () => find.text('0 MB / 3 MB').evaluate().isNotEmpty);
     await tester.tap(find.byTooltip('Cancel: Warsaw and around'));
     await tester.pump();
     expect(downloads.progress, isNull);
@@ -142,8 +140,8 @@ void main() {
       () => downloads.progress == null && downloads.own.isNotEmpty,
     );
     await showTab(tester, 'Chosen (1)');
-    expect(find.text('On this device: 3 MB'), findsOneWidget);
-    final row = find.textContaining('Poland · 3 MB · Timetables valid until');
+    expect(find.text('Used: 3 MB'), findsOneWidget);
+    final row = find.textContaining('Poland · 3 MB · \uFFFC');
     expect(row, findsOneWidget);
     expect(get, findsNothing);
 
@@ -151,15 +149,15 @@ void main() {
     unawaited(downloads.check());
     final update = find.byTooltip('Update: Warsaw and around');
     await settle(tester, () => update.evaluate().isNotEmpty);
-    expect(find.textContaining('update: 3 MB'), findsOneWidget);
-    await tester.tap(find.text('Update all (3 MB)'));
+    expect(find.textContaining('\uFFFC3 MB'), findsOneWidget);
+    await tester.tap(find.text('Update (3 MB)'));
     await settle(tester, () => downloads.outdated('warsaw').isEmpty);
     expect(update, findsNothing);
 
     await tester.tap(find.byTooltip('Delete: Warsaw and around'));
     await tester.pump();
     expect(find.textContaining('On this device'), findsNothing);
-    await showTab(tester, 'All countries');
+    await showTab(tester, 'Countries');
     expect(get, findsOneWidget);
   });
 
@@ -178,7 +176,7 @@ void main() {
     await tester.pump();
     expect(get, findsOneWidget);
     expect(find.byTooltip('Delete: Warsaw and around'), findsOneWidget);
-    expect(find.textContaining('1 MB of 3 MB · Timetables'), findsOneWidget);
+    expect(find.textContaining('1 MB / 3 MB · '), findsOneWidget);
 
     release
       ..gone = false
@@ -196,27 +194,33 @@ void main() {
     metered = true;
     release.hold = Completer();
     await openPage(tester);
-    final whole = find.text('Download the whole country (7 MB)');
+    final whole = find.text('All (7 MB)');
     await open(tester, ['Europe', 'Poland']);
     await tester.tap(whole);
     await tester.pumpAndSettle();
-    expect(find.textContaining('7 MB of mobile data'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('7 MB'),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(downloads.queue, isEmpty);
 
     await tester.tap(whole);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Download anyway'));
+    await tester.tap(find.text('Download'));
     await settle(tester, () => downloads.progress != null);
     expect(downloads.queue, ['mazowieckie', 'podlaskie']);
     expect(find.textContaining('Waiting · 2 MB'), findsOneWidget);
     expect(whole, findsNothing);
     await showTab(tester, 'Chosen (2)');
-    await tester.tap(find.text('Cancel all'));
+    await tester.tap(find.text('Cancel'));
     await tester.pump();
     expect(downloads.queue, isEmpty);
-    await showTab(tester, 'All countries');
+    await showTab(tester, 'Countries');
     release.hold!.complete();
     release.hold = null;
 
@@ -268,11 +272,7 @@ void main() {
 
   testWidgets('Android is told how far a download is', (tester) async {
     release.hold = Completer();
-    await openPage(
-      tester,
-      locale: const Locale('pl'),
-      button: 'Mapa i rozkłady offline',
-    );
+    await openPage(tester, locale: const Locale('pl'));
     final get = find.byTooltip('Pobierz: podlaskie');
     await open(tester, ['Europa', 'Polska']);
     percents.clear();
@@ -280,7 +280,7 @@ void main() {
     await settle(tester, () => notices.isNotEmpty);
     release.hold!.complete();
     await settle(tester, () => downloads.progress == null);
-    expect(notices.first, startsWith('Pobieranie: podlaskie 0 MB z '));
+    expect(notices.first, startsWith('Pobieranie: podlaskie 0 MB / '));
     expect(notices.last, 'null null');
     expect(notices.where((n) => n.startsWith('null')), hasLength(1));
     expect(percents, [...percents.toSet()]..sort());
@@ -306,11 +306,11 @@ void main() {
     unawaited(planner.setFrom(home));
     unawaited(planner.setTo(work));
     await settle(tester, () => planner.offline && !planner.loading);
-    expect(find.textContaining('No connection'), findsOneWidget);
+    expect(find.text('Offline'), findsOneWidget);
     server.broken.clear();
-    await tester.tap(find.byTooltip('Try again'));
+    await tester.tap(find.byTooltip('Retry'));
     await settle(tester, () => !planner.offline && !planner.loading);
-    expect(find.textContaining('No connection'), findsNothing);
+    expect(find.text('Offline'), findsNothing);
   });
 
   testWidgets('the downloaded map shows while tiles fail', (tester) async {

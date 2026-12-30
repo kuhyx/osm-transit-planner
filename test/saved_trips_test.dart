@@ -102,34 +102,31 @@ void main() {
 
   testWidgets('a trip is saved, changed and let go of', (tester) async {
     final planner = await staged(tester, server);
-    await tap(tester, _chip('Save trip'));
-    expect(
-      find.text('Trip saved. The bookmark button on the map has it.'),
-      findsOneWidget,
-    );
+    await tap(tester, _chip('Save'));
+    expect(find.widgetWithText(SnackBar, 'Saved'), findsOneWidget);
     expect(planner.trips.all, hasLength(1));
 
     await planner.changeJourney(planner.journey!.withMode(1, TravelMode.bike));
     await tester.pumpAndSettle();
-    await tap(tester, _chip('Save changes'));
+    await tap(tester, _chip('Update'));
     expect(_chip('Saved'), findsOneWidget);
     TravelMode mode() => planner.trips.all.single.journey.stages.last.mode;
     expect(mode(), TravelMode.bike);
     await tap(tester, find.text('Undo'));
     expect(mode(), TravelMode.car);
-    await tap(tester, _chip('Save changes'));
+    await tap(tester, _chip('Update'));
 
     await tap(tester, _chip('Saved'));
     expect(find.text('Deleted: Wolska 117 → Szramka'), findsOneWidget);
     expect((await _reloaded()).all, isEmpty);
-    expect(_chip('Save trip'), findsOneWidget);
+    expect(_chip('Save'), findsOneWidget);
     await tap(tester, find.text('Undo'));
     expect(_chip('Saved'), findsOneWidget);
 
     // The way back is another trip.
     await planner.swap();
     await tester.pumpAndSettle();
-    await tap(tester, _chip('Save trip'));
+    await tap(tester, _chip('Save'));
     expect(planner.trips.all, hasLength(2));
   });
 
@@ -148,15 +145,12 @@ void main() {
     await tap(tester, find.text('Mon 21.12 · via Idzikowskiego 4'));
     expect(find.byType(SavedPage), findsNothing);
     expect(find.byType(StagesPanel), findsOneWidget);
-    expect(
-      find.text('That day is over: planned for Thu 24.12'),
-      findsOneWidget,
-    );
+    expect(find.text('Moved: Thu 24.12'), findsOneWidget);
     expect(planner.journey!.stages.last.arrive, _at(24, 13, 45));
     expect(planner.plan!.missing, isEmpty);
     expect((planner.from, planner.to), (home, pub));
     // The list still has the old day.
-    expect(_chip('Save changes'), findsOneWidget);
+    expect(_chip('Update'), findsOneWidget);
 
     await tap(tester, find.byTooltip('Saved'));
     await tap(tester, find.text('via Idzikowskiego 4'));
@@ -180,7 +174,7 @@ void main() {
         size: tall,
         here: katowice.position,
       );
-      await planner.setFrom((await planner.myLocation('My location'))!);
+      await planner.setFrom((await planner.myLocation('Location'))!);
       await planner.addStage(pub);
       await tester.pumpAndSettle();
       return planner;
@@ -188,9 +182,9 @@ void main() {
 
     testWidgets('is saved as its address', (tester) async {
       final planner = await fromHere(tester);
-      await tap(tester, _chip('Save trip'));
+      await tap(tester, _chip('Save'));
       final saved = planner.trips.all.single.journey.stages.first.from;
-      expect(saved.name, isNot('My location'));
+      expect(saved.name, isNot('Location'));
       expect(saved.kind, PlaceKind.pin);
       expect(saved.position, katowice.position);
       expect(planner.from!.name, saved.name);
@@ -200,18 +194,15 @@ void main() {
     testWidgets('is a pin when nobody knows the address', (tester) async {
       server.broken.add('reverse-geocode');
       final planner = await fromHere(tester);
-      await tap(tester, _chip('Save trip'));
-      expect(
-        planner.trips.all.single.journey.stages.first.from.name,
-        'Point on the map',
-      );
+      await tap(tester, _chip('Save'));
+      expect(planner.trips.all.single.journey.stages.first.from.name, 'Pin');
     });
 
     testWidgets('is asked for once, however often one taps', (tester) async {
       final planner = await fromHere(tester);
       final gate = server.gate = Completer();
-      await tester.tap(_chip('Save trip'));
-      await tester.tap(_chip('Save trip'));
+      await tester.tap(_chip('Save'));
+      await tester.tap(_chip('Save'));
       gate.complete();
       await tester.pumpAndSettle();
       expect(planner.trips.all, hasLength(1));
@@ -221,7 +212,7 @@ void main() {
     testWidgets('does not matter once the stages are gone', (tester) async {
       final planner = await fromHere(tester);
       final gate = server.gate = Completer();
-      await tester.tap(_chip('Save trip'));
+      await tester.tap(_chip('Save'));
       unawaited(planner.changeJourney(planner.journey!.remove(1)));
       gate.complete();
       await tester.pumpAndSettle();
@@ -232,7 +223,7 @@ void main() {
 
   testWidgets('says it in Polish', (tester) async {
     final planner = await staged(tester, server, locale: const Locale('pl'));
-    await tap(tester, _chip('Zapisz podróż'));
+    await tap(tester, _chip('Zapisz'));
     await planner.trips.put(_journey(arrive: _at(25, 17)));
     await tap(tester, find.byTooltip('Zapisane'));
     expect(find.text('Podróże'), findsOneWidget);

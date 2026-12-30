@@ -10,3 +10,8 @@ kind = "tool"
 build = "scripts/build_site_app.sh"
 dist = "build/site"
 limits = "Central Warsaw only, timetables as of the last publish, no live delays. Walking and public transport only; no company search and no offline download."
+
+[one_word]
+names = ["PKP PLK", "ZTM Warszawa", "CC BY"]
+content = ["lib/core/saved_list.dart", "lib/core/place_synonyms.dart"]
+reason = "names to match on (Google lists, search synonyms), shown on no screen"

@@ -79,7 +79,7 @@ void main() {
 
     await tap(tester, find.text('🎬'));
     await tap(tester, find.text('Share'));
-    expect(sent.last['text'], 'Point on the map\n${_link}52.23000,20.96000');
+    expect(sent.last['text'], 'Pin\n${_link}52.23000,20.96000');
   });
 
   testWidgets('a held point', (tester) async {
@@ -96,7 +96,7 @@ void main() {
     await start(tester);
     await planner.setFrom(
       Place(
-        name: 'My location',
+        name: 'Location',
         position: home.position,
         kind: PlaceKind.myLocation,
       ),
@@ -128,7 +128,7 @@ void main() {
     await tap(tester, pin(Icons.trip_origin));
     expect(find.text('Save'), findsNothing, reason: 'you will not stay there');
     await tap(tester, find.text('Share'));
-    expect(sent.last['title'], 'My location');
+    expect(sent.last['title'], 'Location');
   });
 
   testWidgets('without a share sheet the link is copied', (tester) async {
@@ -147,7 +147,7 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.text('Share'));
     expect(copied, startsWith('Wolska 117\n$_link'));
-    expect(find.text('Link copied'), findsOneWidget);
+    expect(find.text('Copied'), findsOneWidget);
     expect(sent, isEmpty);
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 }

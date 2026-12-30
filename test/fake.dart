@@ -220,6 +220,10 @@ Future<void> pumpApp(
     ..physicalSize = size
     ..devicePixelRatio = 1;
   tester.platformDispatcher.localesTestValue = [locale];
+  // The hint's drawing loops for ever, so nothing would ever settle.
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearLocalesTestValue);
   await tester.pumpWidget(

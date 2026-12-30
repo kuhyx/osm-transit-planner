@@ -42,6 +42,7 @@ class _SearchPageState extends State<SearchPage> {
   String _text = '';
   List<Place>? _found;
   bool _failed = false;
+  String _cause = '';
   bool _askingCompanies = false;
   LatLng? _here;
   int _searches = 0;
@@ -99,8 +100,9 @@ class _SearchPageState extends State<SearchPage> {
         language: language,
         near: near,
       );
-    } on ApiException {
+    } on ApiException catch (e) {
       found = null;
+      _cause = e.message;
     }
     if (!mounted || id != _searches || text != _text) return;
     final askCompanies = found != null && _lacks(found, text, near);
@@ -284,7 +286,7 @@ class _SearchPageState extends State<SearchPage> {
           ...saved,
           if (_failed)
             AppBanner(
-              s.failed,
+              '${s.failed}: $_cause',
               tone: AppPillTone.warning,
               icon: Icons.cloud_off,
               action: TextButton(

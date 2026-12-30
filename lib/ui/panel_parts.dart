@@ -124,11 +124,14 @@ class OfflineBanner extends StatelessWidget {
     final s = S.of(context);
     return AppBanner(
       siteApp ? s.siteTrips : s.offlineTrips,
-      icon: Icons.cloud_off,
-      action: IconButton(
-        tooltip: s.retry,
-        icon: const Icon(Icons.refresh),
-        onPressed: () => unawaited(planner.search()),
+      icon: siteApp ? Icons.schedule : Icons.cloud_off,
+      action: AppTip(
+        word: s.retry,
+        demo: AppDemo.sync,
+        child: IconButton(
+          icon: const Icon(Icons.refresh),
+          onPressed: () => unawaited(planner.search()),
+        ),
       ),
     );
   }
@@ -160,7 +163,7 @@ class PanelMessage extends StatelessWidget {
   /// The trip could not be asked for.
   new failed(S s, Planner planner, {super.key})
     : icon = Icons.cloud_off,
-      text = s.failed,
+      text = '${s.failed}: ${planner.cause}',
       action = TextButton(
         onPressed: () => unawaited(planner.search()),
         child: Text(s.retry),
@@ -181,5 +184,24 @@ class PanelMessage extends StatelessWidget {
         ?action,
       ],
     ),
+  );
+}
+
+/// Where and when the first ride leaves: an icon instead of "departs from".
+class BoardingLine extends StatelessWidget {
+  const new(this.text, {required this.color, super.key});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 4,
+    children: [
+      Icon(Icons.departure_board, size: 16, color: color),
+      Flexible(
+        child: Text(text, style: TextStyle(color: color)),
+      ),
+    ],
   );
 }

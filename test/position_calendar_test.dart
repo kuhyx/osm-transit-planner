@@ -48,9 +48,9 @@ void main() {
         reason: 'the map is left alone',
       );
       expect(await planner.locate(), home.position);
-      await tap(tester, find.byTooltip('My location'));
+      await tap(tester, find.byTooltip('Location'));
       expect(shown(tester).contains(home.position), isTrue);
-      expect(find.bySemanticsLabel('My location'), findsWidgets);
+      expect(find.bySemanticsLabel('Location'), findsWidgets);
       handle.dispose();
     });
 
@@ -106,7 +106,7 @@ void main() {
       await pumpApp(tester, planner);
       expect(planner.here, isNull);
       on = true;
-      await tap(tester, find.byTooltip('My location'));
+      await tap(tester, find.byTooltip('Location'));
       await tester.pumpAndSettle();
       expect(planner.here?.position, home.position);
     });
@@ -141,19 +141,19 @@ void main() {
         },
       );
       await add(tester, locale: const Locale('pl'));
-      expect(sent!['title'], 'Podróż do: Idzikowskiego 4');
+      expect(sent!['title'], '→ Idzikowskiego 4');
       expect(sent!['start'], isA<int>());
       expect(sent!['end']! as int, greaterThan(sent!['start']! as int));
       final text = sent!['description']! as String;
-      expect(text, contains('Wysiądź na przystanku:'));
-      expect(text, contains('w kierunku:'));
+      expect(text, contains('20:39 Kino Femina 05'));
+      expect(text, contains('→ Wojnicka'));
       expect(text, contains('Pieszo'));
-      expect(text, contains('Przyjazd: Idzikowskiego 4 o '));
+      expect(text, matches(RegExp(r'⚑ \d\d:\d\d Idzikowskiego 4')));
       expect(find.byType(SnackBar), findsNothing);
 
       opened = null;
       await tap(tester, find.byIcon(Icons.event));
-      expect(find.textContaining('zaktualizuj Calendar'), findsOneWidget);
+      expect(find.text('Kalendarz ✗'), findsOneWidget);
     });
 
     testWidgets('a walk is planned to start or to end at a time', (
@@ -182,19 +182,19 @@ void main() {
           ),
           findsOneWidget,
         );
-        await tap(tester, find.text('Add to calendar'));
+        await tap(tester, find.text('Calendar'));
         expect(sent!['start'], start.millisecondsSinceEpoch);
         expect(sent!['end'], end.millisecondsSinceEpoch);
       }
 
       await expectEvent(fixedNow);
-      expect(sent!['title'], 'Trip to Idzikowskiego 4');
+      expect(sent!['title'], '→ Idzikowskiego 4');
       expect(sent!['description'], startsWith('Walk '));
 
-      await tap(tester, find.text('Leave now'));
-      await tap(tester, find.text('Arrive by'));
+      await tap(tester, find.text('Now'));
+      await tap(tester, find.text('Arrive'));
       await tap(tester, find.text('Done'));
-      expect(find.textContaining('Arrive by '), findsOneWidget);
+      expect(find.textContaining(RegExp(r'Arrive \d')), findsOneWidget);
       await expectEvent(planner.time!.subtract(walk));
 
       await planner.setTime(

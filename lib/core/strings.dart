@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
+import 'package:osm_transit_planner/core/place_synonyms.dart';
 import 'package:osm_transit_planner/core/place_type.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/trip.dart';
@@ -22,30 +23,25 @@ class S {
 
   String _t(String en, String pl) => language == 'pl' ? pl : en;
 
-  String get from => _t('Choose starting point', 'Wybierz punkt początkowy');
-  String get to => _t('Where to?', 'Dokąd?');
-  String get swap => _t('Swap start and end', 'Zamień miejscami');
-  String get myLocation => _t('My location', 'Moja lokalizacja');
-  String get noLocation =>
-      _t('Your location is not available', 'Lokalizacja jest niedostępna');
-  String get newWay =>
-      _t('New route from where you are', 'Nowa trasa z miejsca, gdzie jesteś');
-  String tooLateFor(String time) =>
-      _t('too late to arrive by $time', 'za późno, by dotrzeć do $time');
-  String get pin => _t('Point on the map', 'Punkt na mapie');
-  String get fromHere => _t('Directions from here', 'Trasa stąd');
-  String get toHere => _t('Directions to here', 'Trasa dotąd');
+  String get from => _t('Start', 'Start');
+  String get to => _t('Destination', 'Cel');
+  String get swap => _t('Swap', 'Zamień');
+  String get myLocation => _t('Location', 'Lokalizacja');
+  String get noLocation => _t('GPS ✗', 'GPS ✗');
+  String get newWay => _t('Rerouted', 'Przeliczono');
+  String tooLateFor(String time) => _t('Late: $time', 'Spóźnienie: $time');
+  String get pin => _t('Pin', 'Pinezka');
+  String get fromHere => _t('Start', 'Start');
+  String get toHere => _t('Destination', 'Cel');
   String get share => _t('Share', 'Udostępnij');
-  String get linkCopied => _t('Link copied', 'Skopiowano link');
+  String get linkCopied => _t('Copied', 'Skopiowano');
   String get refresh => _t('Refresh', 'Odśwież');
-  String get copy => _t('Copy trip', 'Kopiuj trasę');
-  String get copied => _t('Trip copied', 'Skopiowano trasę');
-  String get addToCalendar => _t('Add to calendar', 'Dodaj do kalendarza');
-  String get noCalendar =>
-      _t('Update or install Calendar', 'Zainstaluj lub zaktualizuj Calendar');
-  String tripTo(String place) => _t('Trip to $place', 'Podróż do: $place');
-  String arrival(String place, String clock) =>
-      _t('Arrive at $place at $clock', 'Przyjazd: $place o $clock');
+  String get copy => _t('Copy', 'Kopiuj');
+  String get copied => _t('Copied', 'Skopiowano');
+  String get addToCalendar => _t('Calendar', 'Kalendarz');
+  String get noCalendar => _t('Calendar ✗', 'Kalendarz ✗');
+  String tripTo(String place) => '→ $place';
+  String arrival(String place, String clock) => '⚑ $clock $place';
   String ride({
     required String line,
     required String? headsign,
@@ -55,57 +51,39 @@ class S {
     required String arrives,
     required String details,
   }) {
-    final towards = headsign == null
-        ? ''
-        : _t(' towards $headsign', ' w kierunku: $headsign');
-    return _t(
-      '$line$towards from $from at $leaves. '
-          'Get off at $to at $arrives ($details)',
-      '$line$towards z: $from o $leaves. '
-          'Wysiądź na przystanku: $to o $arrives ($details)',
-    );
+    final towards = headsign == null ? '' : ' → $headsign';
+    return '$line$towards\n$leaves $from\n$arrives $to ($details)';
   }
 
   String get saved => _t('Saved', 'Zapisane');
   String savedList(SavedList list) => list.name.isNotEmpty
       ? list.name
       : list.style == SavedStyle.starred
-      ? _t('Starred places', 'Miejsca z gwiazdką')
-      : _t('Labelled places', 'Miejsca z etykietami');
-  String get importTitle =>
-      _t('Import from Google Maps', 'Import z Map Google');
-  String get importSteps => _t(
-    '1. Open Google Takeout and deselect all. Then select "Saved" and '
-        '"Maps (your places)".\n'
-        '2. Create the export and download the ZIP file. This works on a '
-        'computer too: then copy the file to this device.\n'
-        '3. Come back here and choose that file.',
-    '1. Otwórz Google Takeout i odznacz wszystko. Potem zaznacz „Zapisane” '
-        'i „Mapy (Twoje miejsca)”.\n'
-        '2. Utwórz eksport i pobierz plik ZIP. Możesz to zrobić też na '
-        'komputerze: potem skopiuj plik na to urządzenie.\n'
-        '3. Wróć tutaj i wybierz ten plik.',
-  );
-  String noBrowser(String site) => _t(
-    'No browser on this device can open $site. Use a computer.',
-    'Żadna przeglądarka na tym urządzeniu nie otworzy $site. Użyj komputera.',
-  );
-  String get openTakeout => _t('Open Takeout', 'Otwórz Takeout');
-  String get chooseFile => _t('Choose file', 'Wybierz plik');
+      ? _t('Starred', 'Gwiazdka')
+      : _t('Labelled', 'Etykiety');
+  String get importTitle => _t('Import', 'Import');
+
+  /// The two boxes to tick in Google Takeout.
+  String get takeoutSaved => _t('Saved', 'Zapisane');
+  String get takeoutMaps => _t('Maps', 'Mapy');
+  String noBrowser(String site) =>
+      _t('Browser ✗ $site', 'Przeglądarka ✗ $site');
+  String get openTakeout => _t('1 · Takeout', '1 · Takeout');
+  String get chooseFile => _t('2 · File', '2 · Plik');
   String imported(int count) => count == 0
-      ? _t('No places found in this file', 'Brak miejsc w tym pliku')
-      : _t('Places imported: $count', 'Zaimportowane miejsca: $count');
+      ? _t('Empty', 'Pusto')
+      : _t('Imported: $count', 'Zaimportowano: $count');
   String placeCount(int count) => _t('Places: $count', 'Miejsca: $count');
-  String get emojiHint => _t('Emoji on the map', 'Emoji na mapie');
-  String get findEmoji => _t('Find an emoji', 'Szukaj emoji');
+  String get emojiHint => _t('Emoji', 'Emoji');
+  String get findEmoji => _t('Emoji', 'Emoji');
 
   /// The categories of `assets/emoji.tsv`, as keyboards name them.
   List<String> get emojiGroups => [
-    _t('Smileys & Emotion', 'Buźki i emocje'),
-    _t('People & Body', 'Ludzie i ciało'),
-    _t('Animals & Nature', 'Zwierzęta i przyroda'),
-    _t('Food & Drink', 'Jedzenie i napoje'),
-    _t('Travel & Places', 'Podróże i miejsca'),
+    _t('Smileys', 'Buźki'),
+    _t('People', 'Ludzie'),
+    _t('Nature', 'Przyroda'),
+    _t('Food', 'Jedzenie'),
+    _t('Travel', 'Podróże'),
     _t('Activities', 'Aktywności'),
     _t('Objects', 'Przedmioty'),
     _t('Symbols', 'Symbole'),
@@ -114,11 +92,11 @@ class S {
   String get delete => _t('Delete', 'Usuń');
   String get save => _t('Save', 'Zapisz');
   String savePlace(String place) => _t('Save: $place', 'Zapisz: $place');
-  String get move => _t('Move to another list', 'Przenieś na inną listę');
+  String get move => _t('Move', 'Przenieś');
   String movePlace(String place) => _t('Move: $place', 'Przenieś: $place');
-  String get deleteFromList => _t('Delete from this list', 'Usuń z tej listy');
-  String get findList => _t('Find a list', 'Szukaj listy');
-  String get newList => _t('New list', 'Nowa lista');
+  String get deleteFromList => _t('Delete', 'Usuń');
+  String get findList => _t('Search', 'Szukaj');
+  String get newList => _t('List', 'Lista');
   String get listName => _t('Name', 'Nazwa');
   String get create => _t('Create', 'Utwórz');
   String savedIn(SavedList list) =>
@@ -126,83 +104,53 @@ class S {
   String deleted(String what) => _t('Deleted: $what', 'Usunięto: $what');
   String get undo => _t('Undo', 'Cofnij');
 
-  String get offlineTitle =>
-      _t('Maps and timetables offline', 'Mapa i rozkłady offline');
-  String get offlineAbout => _t(
-    'Choose what to keep on this device: the map, addresses and timetables of '
-        'buses, trams, metro and trains. The app uses them by itself when '
-        'there is no internet.',
-    'Wybierz, co ma być na tym urządzeniu: mapa, adresy oraz rozkłady '
-        'autobusów, tramwajów, metra i pociągów. Aplikacja sama z nich '
-        'korzysta, gdy nie ma internetu.',
-  );
-  String get offlineSources => _t(
-    'Sources: OpenStreetMap, Protomaps, Geofabrik, Transitous, PKP PLK '
-        '(mkuran.pl)',
-    'Źródła: OpenStreetMap, Protomaps, Geofabrik, Transitous, PKP PLK '
-        '(mkuran.pl)',
-  );
+  String get offlineTitle => _t('Offline', 'Offline');
+  String get offlineSources => [
+    'OpenStreetMap',
+    'Protomaps',
+    'Geofabrik',
+    'Transitous',
+    'PKP PLK',
+    'mkuran.pl',
+  ].join(' · ');
+
   String get download => _t('Download', 'Pobierz');
   String downloading(String region) =>
       _t('Downloading: $region', 'Pobieranie: $region');
-  String get downloadAnyway => _t('Download anyway', 'Pobierz mimo to');
-  String get noWifi => _t('No Wi-Fi', 'Brak Wi-Fi');
-  String mobileData(int bytes) => _t(
-    'This would use ${size(bytes)} of mobile data.',
-    'To zużyje ${size(bytes)} danych komórkowych.',
-  );
-  String get downloadFailed => _t(
-    'Could not download. Check the connection and the free space.',
-    'Nie udało się pobrać. Sprawdź połączenie i wolne miejsce.',
-  );
-  String get searchRegion =>
-      _t('Search for a country or region', 'Szukaj kraju lub regionu');
+  String get downloadAnyway => _t('Download', 'Pobierz');
+  String get noWifi => _t('Wi-Fi', 'Wi-Fi');
+  String mobileData(int bytes) => size(bytes);
+  String get downloadFailed => _t('Failed', 'Błąd');
+  String get searchRegion => _t('Search', 'Szukaj');
   String chosenRegions(int count) => _t('Chosen ($count)', 'Wybrane ($count)');
-  String get nothingChosen => _t(
-    'Nothing yet. Download a region from the list of all countries.',
-    'Jeszcze nic. Pobierz region z listy wszystkich krajów.',
-  );
-  String get allRegions => _t('All countries', 'Wszystkie kraje');
+  String get nothingChosen => _t('Empty', 'Pusto');
+  String get allRegions => _t('Countries', 'Kraje');
   String regionCount(int count) => _t('Regions: $count', 'Regiony: $count');
-  String wholeCountry(int bytes) => _t(
-    'Download the whole country (${size(bytes)})',
-    'Pobierz cały kraj (${size(bytes)})',
-  );
+  String wholeCountry(int bytes) =>
+      _t('All (${size(bytes)})', 'Całość (${size(bytes)})');
   String get waiting => _t('Waiting', 'Czeka');
-  String get cancelAll => _t('Cancel all', 'Anuluj wszystko');
+  String get cancelAll => _t('Cancel', 'Anuluj');
   String get updateOne => _t('Update', 'Aktualizuj');
-  String update(int bytes) =>
-      _t('update: ${size(bytes)}', 'aktualizacja: ${size(bytes)}');
   String updateAll(int bytes) =>
-      _t('Update all (${size(bytes)})', 'Aktualizuj wszystko (${size(bytes)})');
-  String progress(int done, int all) =>
-      _t('${size(done)} of ${size(all)}', '${size(done)} z ${size(all)}');
-  String validUntil(DateTime day) => _t(
-    'Timetables valid until ${this.day(day)}',
-    'Rozkłady ważne do: ${this.day(day)}',
-  );
+      _t('Update (${size(bytes)})', 'Aktualizuj (${size(bytes)})');
+  String progress(int done, int all) => '${size(done)} / ${size(all)}';
   String onDevice(int bytes) =>
-      _t('On this device: ${size(bytes)}', 'Na tym urządzeniu: ${size(bytes)}');
-  String get offlineTrips => _t(
-    'No connection: planned times, estimated walks',
-    'Brak połączenia: godziny z rozkładu, szacowane dojścia',
-  );
-  String siteSources(DateTime? taken) {
-    final when = taken == null ? '' : ', ${day(taken)}';
-    return _t(
-      'Timetables: ZTM Warszawa, WKD, PKP PLK, KM (processed by '
-          'mkuran.pl$when) · map: Protomaps',
-      'Rozkłady: ZTM Warszawa, WKD, PKP PLK, KM (oprac. mkuran.pl$when) · '
-          'mapa: Protomaps',
-    );
-  }
+      _t('Used: ${size(bytes)}', 'Zajęte: ${size(bytes)}');
+  String get offlineTrips => _t('Offline', 'Offline');
+  String get show => _t('Show', 'Pokaż');
+  String get hide => _t('Hide', 'Ukryj');
+  String get siteTrips => _t('Scheduled', 'Rozkładowo');
 
-  String get siteTrips => _t(
-    'Planned times from saved timetables (later weeks repeat them); walks '
-        'are estimated',
-    'Godziny z zapisanych rozkładów (dalsze tygodnie je powtarzają); dojścia '
-        'szacowane',
-  );
+  /// The credits the page's data asks for: names only.
+  String siteSources(DateTime? taken) => [
+    'ZTM Warszawa',
+    'WKD',
+    'PKP PLK',
+    'KM',
+    'mkuran.pl${taken == null ? '' : ' ${day(taken)}'}',
+    'Protomaps',
+  ].join(' · ');
+
   String get cancel => _t('Cancel', 'Anuluj');
 
   String size(int bytes) {
@@ -213,47 +161,35 @@ class S {
 
   String get back => _t('Back', 'Wstecz');
   String get close => _t('Close', 'Zamknij');
-  String get retry => _t('Try again', 'Spróbuj ponownie');
-  String get failed => _t(
-    'Could not load the data. Check your connection.',
-    'Nie udało się pobrać danych. Sprawdź połączenie.',
-  );
-  String get noTrips => _t(
-    'No connections found. Try another time or more vehicles.',
-    'Brak połączeń. Zmień godzinę lub środki transportu.',
-  );
-  String get noRoute => _t('No route found', 'Nie znaleziono trasy');
-  String get noPlaces => _t('Nothing found', 'Brak wyników');
-  String get noExactPlace => _t(
-    'No exact match. Check the spelling or try the address.',
-    'Brak dokładnego wyniku. Sprawdź pisownię albo wpisz adres.',
-  );
-  String get registeredOffice => _t('Registered office', 'Siedziba');
+  String get retry => _t('Retry', 'Ponów');
+  String get failed => _t('Failed', 'Błąd');
+  String get noTrips => _t('Nothing', 'Brak');
+  String get noRoute => _t('Unreachable', 'Nieosiągalne');
+  String get noPlaces => _t('Nothing', 'Brak');
+  String get noExactPlace => _t('Similar', 'Podobne');
+  String get registeredOffice => _t('Office', 'Siedziba');
   String get earlier => _t('Earlier', 'Wcześniejsze');
   String get later => _t('Later', 'Późniejsze');
-  String get hint => _t(
-    'Search for a destination or hold a point on the map.',
-    'Wyszukaj cel albo przytrzymaj punkt na mapie.',
-  );
-  String get setPlace => _t('Tap to set', 'Dotknij, aby ustawić');
+  String get hint => _t('Destination', 'Cel');
+  String get setPlace => _t('Set', 'Ustaw');
   String get change => _t('Change', 'Zmień');
 
-  String get departNow => _t('Leave now', 'Wyrusz teraz');
-  String get departAt => _t('Depart at', 'Wyrusz o');
-  String get arriveBy => _t('Arrive by', 'Dotrzyj do');
+  String get departNow => _t('Now', 'Teraz');
+  String get departAt => _t('Depart', 'Wyjazd');
+  String get arriveBy => _t('Arrive', 'Przyjazd');
   String get done => _t('Done', 'Gotowe');
-  String get vehicles => _t('Vehicles', 'Środki transportu');
-  String get allVehicles => _t('All vehicles', 'Wszystkie pojazdy');
-  String get wheelchair => _t('Wheelchair accessible', 'Dostępne dla wózków');
-  String get sortBy => _t('Sort by', 'Sortuj wg');
+  String get vehicles => _t('Vehicles', 'Pojazdy');
+  String get allVehicles => _t('All', 'Wszystkie');
+  String get wheelchair => _t('Wheelchair', 'Wózek');
+  String get sortBy => _t('Sort', 'Sortuj');
 
   String get transfer => _t('Transfer', 'Przesiadka');
   String get cancelled => _t('Cancelled', 'Odwołany');
-  String get scheduled => _t('Scheduled', 'Według rozkładu');
-  String get onTime => _t('On time', 'O czasie');
+  String get scheduled => _t('Scheduled', 'Rozkładowo');
+  String get onTime => _t('Punctual', 'Punktualnie');
   String get departures => _t('Departures', 'Odjazdy');
-  String get noDepartures => _t('No departures', 'Brak odjazdów');
-  String get timetables => _t('Timetable sources', 'Źródła rozkładów');
+  String get noDepartures => _t('Nothing', 'Brak');
+  String get timetables => _t('Timetables', 'Rozkłady');
 
   String favourite(Favourite f) => switch (f) {
     Favourite.home => _t('Home', 'Dom'),
@@ -262,7 +198,7 @@ class S {
 
   String mode(TravelMode m) => switch (m) {
     TravelMode.car => _t('Car', 'Samochód'),
-    TravelMode.transit => _t('Public transport', 'Transport publiczny'),
+    TravelMode.transit => _t('Transit', 'Komunikacja'),
     TravelMode.walk => _t('Walk', 'Pieszo'),
     TravelMode.bike => _t('Bike', 'Rower'),
   };
@@ -281,23 +217,22 @@ class S {
   };
 
   String order(TripOrder o) => switch (o) {
-    TripOrder.departure => _t('Departure time', 'Godzina odjazdu'),
-    TripOrder.fastest => _t('Shortest trip', 'Najkrótsza podróż'),
-    TripOrder.arrival => _t('Earliest arrival', 'Najwcześniejszy przyjazd'),
-    TripOrder.transfers => _t('Fewer transfers', 'Mniej przesiadek'),
-    TripOrder.walking => _t('Less walking', 'Mniej chodzenia'),
+    TripOrder.departure => _t('Departure', 'Odjazd'),
+    TripOrder.fastest => _t('Fastest', 'Najszybciej'),
+    TripOrder.arrival => _t('Earliest', 'Najwcześniej'),
+    TripOrder.transfers => _t('Transfers', 'Przesiadki'),
+    TripOrder.walking => _t('Walking', 'Chodzenie'),
   };
 
-  String departure(String clock, String stop) =>
-      _t('Departs $clock from $stop', 'Odjazd: $clock z: $stop');
+  String departure(String clock, String stop) => '$clock · $stop';
 
-  String also(String clocks) => _t('Also at $clocks', 'A także: $clocks');
+  String also(String clocks) => '+ $clocks';
 
   String platform(String track) => _t('Platform $track', 'Peron $track');
 
   String delay(int minutes) => minutes > 0
       ? _t('$minutes min late', 'Opóźnienie $minutes min')
-      : _t('${-minutes} min early', '${-minutes} min przed czasem');
+      : _t('${-minutes} min early', 'Wcześniej ${-minutes} min');
 
   String stops(int count) {
     if (language != 'pl') return count == 1 ? '1 stop' : '$count stops';

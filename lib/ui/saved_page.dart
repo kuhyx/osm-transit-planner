@@ -71,10 +71,14 @@ class _SavedPageState extends State<SavedPage> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Switch(
-            value: !list.hidden,
-            onChanged: (shown) =>
-                unawaited(widget.saved.change(list, hidden: !shown)),
+          AppTip(
+            word: list.hidden ? s.show : s.hide,
+            demo: list.hidden ? AppDemo.show : AppDemo.hide,
+            child: Switch(
+              value: !list.hidden,
+              onChanged: (shown) =>
+                  unawaited(widget.saved.change(list, hidden: !shown)),
+            ),
           ),
           IconButton(
             tooltip: s.delete,
@@ -113,7 +117,13 @@ class _SavedPageState extends State<SavedPage> {
                     s.importTitle,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  Text(s.importSteps),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      AppPill(s.takeoutSaved, icon: Icons.check_box),
+                      AppPill(s.takeoutMaps, icon: Icons.check_box),
+                    ],
+                  ),
                   Wrap(
                     spacing: 12,
                     runSpacing: 8,

@@ -152,6 +152,8 @@ void main() {
     );
     await search.search(food, home.position, language: 'pl');
     expect((search.failed, search.found), (true, null));
+    expect(search.cause, 'no route');
+    expect(search.reviewsCause, isEmpty);
   });
 
   test('the answer to an old search is not shown', () async {

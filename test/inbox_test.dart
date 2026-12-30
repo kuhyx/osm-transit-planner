@@ -153,10 +153,10 @@ void main() {
   ) async {
     putExport();
     await pumpApp(tester, planner, inbox: inbox());
-    expect(find.text('Places imported: 2'), findsOneWidget);
+    expect(find.text('Imported: 2'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.text('Places imported: 2'), findsNothing);
+    expect(find.text('Imported: 2'), findsNothing);
 
     putExport();
     [
@@ -166,6 +166,6 @@ void main() {
       AppLifecycleState.resumed,
     ].forEach(tester.binding.handleAppLifecycleStateChanged);
     await tester.pumpAndSettle();
-    expect(find.text('Places imported: 2'), findsOneWidget);
+    expect(find.text('Imported: 2'), findsOneWidget);
   });
 }

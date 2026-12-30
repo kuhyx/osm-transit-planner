@@ -22,18 +22,18 @@ void main() {
     ) async {
       final planner = await fakePlanner(server, here: home.position);
       await pumpApp(tester, planner);
-      await tap(tester, find.text('Where to?'));
+      await tap(tester, find.text('Destination'));
       await type(tester, 'dworzec');
       await tap(tester, find.text('Dworzec Centralny'));
       expect(planner.to!.name, 'Dworzec Centralny');
-      expect(planner.from!.name, 'My location');
+      expect(planner.from!.name, 'Location');
       expect(planner.options, isNotEmpty);
 
-      await tap(tester, find.byTooltip('Swap start and end'));
+      await tap(tester, find.byTooltip('Swap'));
       expect(planner.from!.name, 'Dworzec Centralny');
 
       // The place is offered again, and leaving changes nothing.
-      await tap(tester, find.text('My location').first);
+      await tap(tester, find.text('Location').first);
       expect(find.byIcon(Icons.history), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -45,16 +45,16 @@ void main() {
     ) async {
       final planner = await fakePlanner(server);
       await pumpApp(tester, planner);
-      await tap(tester, find.text('Choose starting point'));
+      await tap(tester, find.text('Start'));
       server.broken.add('geocode');
       await type(tester, 'x');
-      expect(find.textContaining('Could not load'), findsOneWidget);
+      expect(find.textContaining('Failed: '), findsOneWidget);
       server.broken.clear();
       server.geocode = '[]';
-      await tap(tester, find.text('Try again'));
-      expect(find.text('Nothing found'), findsOneWidget);
+      await tap(tester, find.text('Retry'));
+      expect(find.text('Nothing'), findsOneWidget);
       await type(tester, '');
-      expect(find.text('My location'), findsOneWidget);
+      expect(find.text('Location'), findsOneWidget);
 
       server.gate = Completer<void>();
       await tester.enterText(find.byType(TextField), 'old');
@@ -62,7 +62,7 @@ void main() {
       await tester.enterText(find.byType(TextField), '');
       server.gate!.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Nothing found'), findsNothing);
+      expect(find.text('Nothing'), findsNothing);
     });
 
     testWidgets('nothing on the map: the closest place used before shows', (
@@ -70,15 +70,15 @@ void main() {
     ) async {
       final planner = await fakePlanner(server, here: home.position);
       await pumpApp(tester, planner);
-      await tap(tester, find.text('Where to?'));
+      await tap(tester, find.text('Destination'));
       await type(tester, 'dworzec');
       await tap(tester, find.text('Dworzec Centralny'));
 
       server.geocode = '[]';
-      await tap(tester, find.text('My location').first);
+      await tap(tester, find.text('Location').first);
       await type(tester, 'dwozrex');
-      expect(find.text('Nothing found'), findsNothing);
-      expect(find.textContaining('No exact match'), findsOneWidget);
+      expect(find.text('Nothing'), findsNothing);
+      expect(find.text('Similar'), findsOneWidget);
       await tap(tester, find.text('Dworzec Centralny').last);
       expect(planner.from!.name, 'Dworzec Centralny');
     });
@@ -88,9 +88,9 @@ void main() {
     ) async {
       final planner = await fakePlanner(server);
       await pumpApp(tester, planner);
-      await tap(tester, find.text('Where to?'));
+      await tap(tester, find.text('Destination'));
       await type(tester, 'AI Clearing');
-      expect(find.textContaining('No exact match'), findsOneWidget);
+      expect(find.text('Similar'), findsOneWidget);
       expect(find.text('Dworzec Centralny'), findsOneWidget);
 
       server
@@ -103,11 +103,9 @@ void main() {
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
       server.registerGate!.complete();
       await tester.pumpAndSettle();
-      expect(find.textContaining('No exact match'), findsNothing);
+      expect(find.text('Similar'), findsNothing);
       expect(
-        find.text(
-          'Registered office: Józefa Piusa Dziekońskiego 1, Warszawa, Polska',
-        ),
+        find.text('Office: Józefa Piusa Dziekońskiego 1, Warszawa, Polska'),
         findsOneWidget,
       );
       await tap(tester, find.text('AI CLEARING sp. z o.o.'));
@@ -119,13 +117,13 @@ void main() {
     ) async {
       final planner = await fakePlanner(server, here: home.position);
       await pumpApp(tester, planner);
-      await tap(tester, find.text('Where to?'));
+      await tap(tester, find.text('Destination'));
       await type(tester, 'dworzec');
       expect(server.queries('mcp'), isEmpty);
       final far = await fakePlanner(server, here: const LatLng(10, 10));
       await tester.pumpWidget(const SizedBox());
       await pumpApp(tester, far);
-      await tap(tester, find.text('Where to?'));
+      await tap(tester, find.text('Destination'));
       await type(tester, 'dworzec');
       expect(server.queries('mcp'), hasLength(1));
       // Leaving mid-search is fine.
@@ -142,7 +140,7 @@ void main() {
     ) async {
       Future<String?> placeAsked(Planner planner) async {
         await pumpApp(tester, planner);
-        await tap(tester, find.text('Where to?'));
+        await tap(tester, find.text('Destination'));
         await type(tester, 'dworzec');
         await tester.pumpWidget(const SizedBox());
         return server.queries('geocode').last['place'];
@@ -170,7 +168,7 @@ void main() {
         locate: () => position.future,
       );
       await pumpApp(tester, planner);
-      await tap(tester, find.text('Where to?'));
+      await tap(tester, find.text('Destination'));
       await type(tester, 'dworzec');
       expect(server.queries('geocode').single, isNot(contains('place')));
       position.complete(home.position);
@@ -182,7 +180,7 @@ void main() {
     testWidgets('home is set once, used, and changed', (tester) async {
       final planner = await fakePlanner(server);
       await pumpApp(tester, planner);
-      await tap(tester, find.text('Choose starting point'));
+      await tap(tester, find.text('Start'));
       // Backing out of the choice leaves it unset.
       await tap(tester, find.text('Work'));
       await tester.pageBack();
@@ -206,15 +204,15 @@ void main() {
     testWidgets('my location, found and not found', (tester) async {
       final lost = await fakePlanner(server);
       await pumpApp(tester, lost);
-      await tap(tester, find.text('Choose starting point'));
-      await tap(tester, find.text('My location'));
-      expect(find.textContaining('not available'), findsOneWidget);
+      await tap(tester, find.text('Start'));
+      await tap(tester, find.text('Location'));
+      expect(find.text('GPS ✗'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
 
       final planner = await fakePlanner(server, here: home.position);
       await pumpApp(tester, planner);
-      await tap(tester, find.text('Choose starting point'));
-      await tap(tester, find.text('My location'));
+      await tap(tester, find.text('Start'));
+      await tap(tester, find.text('Location'));
       expect(planner.from!.position, home.position);
       expect(planner.store.recent, isEmpty);
     });
@@ -227,14 +225,26 @@ void main() {
       final middle = tester.getCenter(find.byType(FlutterMap));
       await tester.longPressAt(middle);
       await tester.pumpAndSettle();
-      await tap(tester, find.text('Directions from here'));
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Start'),
+        ),
+      );
       expect(planner.from!.name, 'Wolska 117');
 
       server.broken.add('reverse-geocode');
       await tester.tapAt(middle, buttons: 2);
       await tester.pumpAndSettle();
-      await tap(tester, find.text('Directions to here'));
-      expect(planner.to!.name, 'Point on the map');
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Destination'),
+        ),
+      );
+      expect(planner.to!.name, 'Pin');
     });
 
     testWidgets('the app may close while the address is looked up', (
@@ -245,7 +255,13 @@ void main() {
       server.gate = Completer<void>();
       await tester.longPressAt(tester.getCenter(find.byType(FlutterMap)));
       await tester.pumpAndSettle();
-      await tap(tester, find.text('Directions from here'));
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Start'),
+        ),
+      );
       await tester.pumpWidget(const SizedBox());
       server.gate!.complete();
       await tester.pumpAndSettle();
@@ -295,7 +311,7 @@ void main() {
       UrlLauncherPlatform.instance = launcher;
       await pumpApp(tester, await fakePlanner(server));
       await tap(tester, find.text('© OpenStreetMap'));
-      await tap(tester, find.text('Timetable sources: Transitous'));
+      await tap(tester, find.text('Timetables: Transitous'));
       expect(launcher.opened, [
         'https://www.openstreetmap.org/copyright',
         'https://transitous.org/sources/',
@@ -306,12 +322,12 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester, await fakePlanner(server));
-      await tap(tester, find.byTooltip('My location'));
-      expect(find.textContaining('not available'), findsOneWidget);
+      await tap(tester, find.byTooltip('Location'));
+      expect(find.text('GPS ✗'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       final planner = await fakePlanner(server, here: katowice.position);
       await pumpApp(tester, planner);
-      await tap(tester, find.byTooltip('My location'));
+      await tap(tester, find.byTooltip('Location'));
       expect(planner.focus, [katowice.position]);
     });
   });

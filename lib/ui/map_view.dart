@@ -351,30 +351,42 @@ class _MapViewState extends State<MapView> {
                 spacing: 8,
                 children: [
                   if (widget.downloads != null)
-                    IconButton(
-                      style: AppButton.filled(AppButtonTone.onImage),
-                      tooltip: S.of(context).offlineTitle,
-                      onPressed: widget.onShowOffline,
-                      icon: const Icon(Icons.download_for_offline_outlined),
+                    AppTip(
+                      word: S.of(context).offlineTitle,
+                      demo: AppDemo.download,
+                      child: IconButton(
+                        style: AppButton.filled(AppButtonTone.onImage),
+                        onPressed: widget.onShowOffline,
+                        icon: const Icon(Icons.download_for_offline_outlined),
+                      ),
                     ),
-                  IconButton(
-                    style: AppButton.filled(AppButtonTone.onImage),
-                    tooltip: S.of(context).saved,
-                    onPressed: widget.onShowSaved,
-                    icon: const Icon(Icons.bookmark_outline),
+                  AppTip(
+                    word: S.of(context).saved,
+                    demo: AppDemo.open,
+                    child: IconButton(
+                      style: AppButton.filled(AppButtonTone.onImage),
+                      onPressed: widget.onShowSaved,
+                      icon: const Icon(Icons.bookmark_outline),
+                    ),
                   ),
                   if (nearby != null)
-                    IconButton(
-                      style: AppButton.filled(AppButtonTone.onImage),
-                      tooltip: S.of(context).nearby,
-                      onPressed: widget.onNearby,
-                      icon: const Icon(Icons.search),
+                    AppTip(
+                      word: S.of(context).nearby,
+                      demo: AppDemo.search,
+                      child: IconButton(
+                        style: AppButton.filled(AppButtonTone.onImage),
+                        onPressed: widget.onNearby,
+                        icon: const Icon(Icons.search),
+                      ),
                     ),
-                  FloatingActionButton(
-                    heroTag: null,
-                    tooltip: S.of(context).myLocation,
-                    onPressed: widget.onShowMe,
-                    child: const Icon(Icons.my_location),
+                  AppTip(
+                    word: S.of(context).myLocation,
+                    demo: AppDemo.pin,
+                    child: FloatingActionButton(
+                      heroTag: null,
+                      onPressed: widget.onShowMe,
+                      child: const Icon(Icons.my_location),
+                    ),
                   ),
                 ],
               ),

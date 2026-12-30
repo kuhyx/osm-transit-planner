@@ -26,7 +26,7 @@ void main() {
             source: Town(),
             track: ({required ask}) => fixes.stream,
           )
-          ..from = place('My location', at(0), PlaceKind.myLocation)
+          ..from = place('Location', at(0), PlaceKind.myLocation)
           ..mode = TravelMode.walk;
   });
 
@@ -45,7 +45,7 @@ void main() {
     await planner.setTo(shop);
     await pumpApp(tester, planner);
     await be(tester, at(200));
-    const news = 'New route from where you are';
+    const news = 'Rerouted';
     expect(find.text(news), findsNothing);
 
     // Not while he chooses another place to go to.
@@ -72,12 +72,7 @@ void main() {
     await pumpApp(tester, planner, locale: const Locale('pl'));
     await be(tester, at(200));
     await be(tester, at(200, 100));
-    expect(
-      find.text(
-        'Nowa trasa z miejsca, gdzie jesteś, za późno, by dotrzeć do 20:34',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Spóźnienie: 20:34'), findsOneWidget);
     await close(tester);
   });
 }

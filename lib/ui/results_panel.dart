@@ -170,10 +170,13 @@ class _Chips extends StatelessWidget {
       child: Row(
         spacing: 8,
         children: [
-          IconButton(
-            tooltip: s.refresh,
-            icon: const Icon(Icons.refresh),
-            onPressed: () => unawaited(planner.search()),
+          AppTip(
+            word: s.refresh,
+            demo: AppDemo.sync,
+            child: IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: () => unawaited(planner.search()),
+            ),
           ),
           _TimeChip(planner),
           VehicleChip(planner),
@@ -238,9 +241,9 @@ class _TripCard extends StatelessWidget {
           ),
           LineChain(trip),
           if (first != null) ...[
-            Text(
+            BoardingLine(
               s.departure(s.clock(first.start, first.from.tz), first.from.name),
-              style: TextStyle(color: soft),
+              color: soft,
             ),
             StatusText.leg(
               trip.rides.firstWhere((l) => l.cancelled, orElse: () => first),

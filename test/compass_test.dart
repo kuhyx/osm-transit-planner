@@ -133,7 +133,7 @@ void main() {
     expect(camera(tester).center, left);
 
     // The button goes back, as close as the map was.
-    await tap(tester, find.byTooltip('My location'));
+    await tap(tester, find.byTooltip('Location'));
     expect(off(north(0.2)), lessThan(300));
     expect(camera(tester).zoom, 16);
     await moveTo(tester, Fix(north(0.3)));

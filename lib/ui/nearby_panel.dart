@@ -59,7 +59,7 @@ class NearbyPanel extends StatelessWidget {
         if (nearby.failed)
           PanelMessage(
             icon: Icons.cloud_off,
-            text: s.failed,
+            text: '${s.failed}: ${nearby.cause}',
             action: TextButton(
               onPressed: () => unawaited(nearby.retry()),
               child: Text(s.retry),

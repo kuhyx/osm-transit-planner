@@ -90,14 +90,26 @@ void main() {
     // A second tap would zoom in.
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
-    expect(find.text('Directions to here'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Destination'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text(number15), findsNothing);
     server.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.text(number15), findsOneWidget);
     expect(find.text('Warszawa, Polska'), findsOneWidget);
 
-    await tap(tester, find.text('Directions to here'));
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Destination'),
+      ),
+    );
     expect(planner.to!.name, number15);
     // The address was asked for once.
     expect(server.queries('reverse'), hasLength(1));
@@ -107,7 +119,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pumpAndSettle();
     expect(find.text('Share'), findsOneWidget);
-    expect(find.text('Directions to here'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Destination'),
+      ),
+      findsNothing,
+    );
     expect(server.queries('reverse'), hasLength(1));
   });
 }

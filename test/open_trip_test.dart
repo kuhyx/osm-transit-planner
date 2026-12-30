@@ -82,7 +82,7 @@ void main() {
 
     test('from where the user was without calling it "My location"', () async {
       final here = Place(
-        name: 'My location',
+        name: 'Location',
         position: home.position,
         kind: PlaceKind.myLocation,
       );
@@ -141,13 +141,13 @@ void main() {
     test('from an address in place of where the user was', () async {
       final trip = (await searched()).selected!.best;
       const here = Place(
-        name: 'My location',
+        name: 'Location',
         position: LatLng(52.2292, 20.9518),
         kind: PlaceKind.myLocation,
       );
       final planner = await fakePlanner(server);
       await open(planner, given(trip, from: here));
-      expect(planner.from!.name, isNot(anyOf('', 'My location', 'Pin')));
+      expect(planner.from!.name, isNot(anyOf('', 'Location', 'Pin')));
       expect(planner.from!.position, here.position);
       server.broken.add('reverse-geocode');
       await open(planner, given(trip, from: here));
@@ -157,7 +157,7 @@ void main() {
     test('unless the user goes on with something else', () async {
       final trip = (await searched()).selected!.best;
       const here = Place(
-        name: 'My location',
+        name: 'Location',
         position: LatLng(52.2292, 20.9518),
         kind: PlaceKind.myLocation,
       );
@@ -211,9 +211,7 @@ void main() {
       await pumpApp(tester, planner);
       await open(planner, later);
       await tester.pumpAndSettle();
-      final said = find.text(
-        'No timetable for Wed 6.01 yet. This is how it goes on Wed 23.12.',
-      );
+      final said = find.text('Wed 6.01 → Wed 23.12');
       expect(find.byType(TripDetails), findsOneWidget);
       expect(said, findsOneWidget);
       planner.closeDetails();
@@ -275,7 +273,7 @@ void main() {
       final planner = await fakePlanner(server);
       await pumpApp(tester, planner);
       expect(planner.to, isNull);
-      await tap(tester, find.text('Choose starting point'));
+      await tap(tester, find.text('Start'));
       expect(find.byType(SearchPage), findsOneWidget);
       await arrive(tester, link);
       expect(find.byType(SearchPage), findsNothing);
@@ -290,7 +288,7 @@ void main() {
       final planner = await fakePlanner(server);
       await pumpApp(tester, planner);
       await arrive(tester, 'osmtransit://trip?from=here');
-      expect(find.text('This link has no trip in it'), findsOneWidget);
+      expect(find.text('Link ✗'), findsOneWidget);
       expect(planner.to, isNull);
     });
   });

@@ -29,7 +29,7 @@ enum PlaceAction {
   String label(S s) => switch (this) {
     from => s.fromHere,
     to => s.toHere,
-    reviews => s.googleReviews,
+    reviews => s.reviews,
     share => s.share,
     save => s.save,
     move => s.move,
@@ -189,14 +189,17 @@ class SaveButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: saved,
-    builder: (context, _) => IconButton(
-      tooltip: S.of(context).save,
-      icon: Icon(
-        saved.has(SavedPlace.of(place))
-            ? Icons.bookmark
-            : Icons.bookmark_add_outlined,
+    builder: (context, _) => AppTip(
+      word: S.of(context).save,
+      demo: AppDemo.pin,
+      child: IconButton(
+        icon: Icon(
+          saved.has(SavedPlace.of(place))
+              ? Icons.bookmark
+              : Icons.bookmark_add_outlined,
+        ),
+        onPressed: () => unawaited(savePlace(context, saved, place)),
       ),
-      onPressed: () => unawaited(savePlace(context, saved, place)),
     ),
   );
 }

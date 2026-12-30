@@ -25,7 +25,7 @@ class _Offline extends Transitous {
   }
 }
 
-const _addAll = 'Add all stages to calendar';
+const _addAll = 'Calendar (';
 
 void main() {
   late FakeServer server;
@@ -43,12 +43,12 @@ void main() {
     await tap(tester, find.widgetWithText(MenuItemButton, 'Bike'));
     expect(planner.journey!.stages.last.mode, TravelMode.bike);
 
-    await tap(tester, find.text('No stay'));
-    await tap(tester, find.widgetWithText(MenuItemButton, 'Stay: 30 min'));
+    await tap(tester, find.text('0 min'));
+    await tap(tester, find.widgetWithText(MenuItemButton, '30 min'));
     expect(planner.journey!.stages.first.stay.inMinutes, 30);
 
     await tap(tester, find.byTooltip('More').first);
-    await tap(tester, find.text('Remove stage'));
+    await tap(tester, find.text('Remove'));
     expect(planner.journey, isNull);
     expect((planner.from, planner.to), (work, pub));
     expect(planner.mode, TravelMode.bike);
@@ -61,7 +61,7 @@ void main() {
       planner.journey!.withMode(0, TravelMode.transit),
     );
     await tester.pumpAndSettle();
-    expect(find.text('All vehicles'), findsOneWidget);
+    expect(find.text('All'), findsOneWidget);
     await tap(tester, find.text('Wolska 117 → Idzikowskiego 4'));
     expect(find.byType(TripDetails), findsOneWidget);
     expect((planner.start, planner.end), (home, work));
@@ -85,7 +85,7 @@ void main() {
     await staged(tester, server, locale: const Locale('pl'));
     // Below the edge of the screen: it moves up only when drawn again.
     Future<void> addAll() async {
-      final button = find.text('Dodaj wszystkie etapy do kalendarza');
+      final button = find.textContaining('Kalendarz (');
       await tester.ensureVisible(button);
       await tester.pumpAndSettle();
       await tap(tester, button);
@@ -94,16 +94,16 @@ void main() {
     await addAll();
     final events = handed(sent.single);
     expect(events.map((e) => e['title']), [
-      'Pieszo do: Idzikowskiego 4',
-      'Samochód do: Szramka',
+      'Pieszo: Idzikowskiego 4',
+      'Samochód: Szramka',
     ]);
     expect(events[1]['start'], events[0]['end']);
 
-    await tap(tester, find.byTooltip('Dodaj do kalendarza').last);
+    await tap(tester, find.byTooltip('Kalendarz').last);
     expect(handed(sent.last), hasLength(1));
     opened = null;
     await addAll();
-    expect(find.textContaining('zaktualizuj Calendar'), findsOneWidget);
+    expect(find.textContaining('Kalendarz ✗'), findsOneWidget);
   });
 
   testWidgets('one more place turns a trip into stages', (tester) async {
@@ -111,8 +111,8 @@ void main() {
     final at = fixedNow.add(const Duration(minutes: 5));
     await planner.setTime(at, arrive: false);
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Add stage'));
-    expect(find.text('Where next?'), findsOneWidget);
+    await tap(tester, find.text('Stage'));
+    expect(find.text('Next'), findsOneWidget);
     await type(tester, 'dworzec');
     await tap(tester, find.text('Dworzec Centralny'));
     expect(find.byType(StagesPanel), findsOneWidget);
@@ -122,11 +122,11 @@ void main() {
       TravelMode.transit,
     ]);
     // The recorded trips all leave before the first stage ends.
-    expect(find.textContaining('No connections'), findsOneWidget);
-    expect(find.text(_addAll), findsNothing);
-    expect(find.byTooltip('Add to calendar'), findsOneWidget);
+    expect(find.text('Nothing'), findsOneWidget);
+    expect(find.textContaining(_addAll), findsNothing);
+    expect(find.byTooltip('Calendar'), findsOneWidget);
 
-    await tap(tester, find.text('Add stage'));
+    await tap(tester, find.text('Stage'));
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(planner.journey!.stages, hasLength(2));
@@ -135,7 +135,7 @@ void main() {
   testWidgets('a stage goes by way of one more place', (tester) async {
     final planner = await staged(tester, server);
     await tap(tester, find.byTooltip('More').last);
-    await tap(tester, find.text('Stop on the way'));
+    await tap(tester, find.text('Stop'));
     await type(tester, 'dworzec');
     await tap(tester, find.text('Dworzec Centralny'));
     expect(find.text('Idzikowskiego 4 → Dworzec Centralny'), findsOneWidget);
@@ -144,7 +144,7 @@ void main() {
     expect(find.byIcon(Icons.adjust), findsNWidgets(2));
 
     await tap(tester, find.byTooltip('More').first);
-    await tap(tester, find.text('Stop on the way'));
+    await tap(tester, find.text('Stop'));
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(planner.stops, hasLength(2));
@@ -156,7 +156,7 @@ void main() {
     await planner.changeJourney(planner.journey!.withTimes(1, arrive: at));
     await tester.pumpAndSettle();
     await tap(tester, find.byTooltip('More').last);
-    await tap(tester, find.text('Remove stage'));
+    await tap(tester, find.text('Remove'));
     expect((planner.journey, planner.time), (null, at));
     expect(planner.arriveBy, isTrue);
     expect((planner.from, planner.to), (home, work));
@@ -171,9 +171,9 @@ void main() {
     await staged(tester, server);
     server.direct = '{"direct":[],"itineraries":[]}';
     await tap(tester, find.byTooltip('Refresh'));
-    expect(find.text('No route found'), findsOneWidget);
-    expect(find.byTooltip('Add to calendar'), findsNothing);
-    expect(find.text(_addAll), findsNothing);
+    expect(find.text('Unreachable'), findsOneWidget);
+    expect(find.byTooltip('Calendar'), findsNothing);
+    expect(find.textContaining(_addAll), findsNothing);
   });
 
   testWidgets('refreshing asks anew; an error can be tried again', (
@@ -187,18 +187,18 @@ void main() {
     server.broken.add('direct');
     await tap(tester, find.byTooltip('Refresh'));
     expect(server.requests, hasLength(before + 1));
-    expect(find.textContaining('Could not load'), findsOneWidget);
+    expect(find.textContaining('Failed: '), findsOneWidget);
 
     server
       ..broken.clear()
       ..gate = Completer();
-    await tester.tap(find.text('Try again'));
+    await tester.tap(find.text('Retry'));
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
     server.gate!.complete();
     await tester.pumpAndSettle();
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text(_addAll), findsOneWidget);
+    expect(find.textContaining(_addAll), findsOneWidget);
   });
 
   testWidgets('says when a stage comes from downloaded timetables', (
@@ -211,13 +211,13 @@ void main() {
     await tester.pumpAndSettle();
     await planner.addStage(pub);
     await tester.pumpAndSettle();
-    expect(find.textContaining('No connection:'), findsOneWidget);
+    expect(find.text('Offline'), findsOneWidget);
     await planner.changeJourney(
       planner.journey!.withMode(0, TravelMode.car).withMode(1, TravelMode.walk),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('No connection:'), findsNothing);
-    expect(find.text('All vehicles'), findsNothing);
+    expect(find.text('Offline'), findsNothing);
+    expect(find.text('All'), findsNothing);
   });
 
   testWidgets('a way by street is shown on the map', (tester) async {
@@ -231,7 +231,7 @@ void main() {
 
   testWidgets('the ends change and swap, the stages stay', (tester) async {
     final planner = await staged(tester, server);
-    await tap(tester, find.byTooltip('Swap start and end'));
+    await tap(tester, find.byTooltip('Swap'));
     expect(find.text('Szramka → Idzikowskiego 4'), findsOneWidget);
     expect(find.text('Idzikowskiego 4 → Wolska 117'), findsOneWidget);
     expect(planner.journey!.stages.first.mode, TravelMode.car);
@@ -245,8 +245,8 @@ void main() {
   testWidgets('elsewhere than on Android there is no calendar', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     await staged(tester, server);
-    expect(find.text(_addAll), findsNothing);
-    expect(find.byTooltip('Add to calendar'), findsNothing);
+    expect(find.textContaining(_addAll), findsNothing);
+    expect(find.byTooltip('Calendar'), findsNothing);
     debugDefaultTargetPlatformOverride = null;
   });
 }

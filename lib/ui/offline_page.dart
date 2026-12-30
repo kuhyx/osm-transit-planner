@@ -47,8 +47,16 @@ class _OfflinePageState extends State<OfflinePage> {
       final go = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
+          icon: const Icon(Icons.wifi_off),
           title: Text(s.noWifi),
-          content: Text(s.mobileData(_downloads.sizeToGet(ids))),
+          content: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 8,
+            children: [
+              const Icon(Icons.signal_cellular_alt),
+              Text(s.mobileData(_downloads.sizeToGet(ids))),
+            ],
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -104,22 +112,27 @@ class _OfflinePageState extends State<OfflinePage> {
                 ),
               ],
             )
-          : Text(
-              [
-                ?country,
-                if (waits) s.waiting,
-                if (has == null)
-                  s.size(size)
-                else if (whole)
-                  s.size(_downloads.sizeOf(id))
-                else
-                  s.progress(
-                    _downloads.sizeOf(id),
-                    _downloads.sizeOf(id) + size,
-                  ),
-                if (whole && size > 0) s.update(size),
-                if (until != null) s.validUntil(until),
-              ].join(' · '),
+          : Text.rich(
+              TextSpan(
+                children: _facts([
+                  if (country != null) (null, country),
+                  if (waits) (Icons.hourglass_empty, s.waiting),
+                  if (has == null)
+                    (null, s.size(size))
+                  else if (whole)
+                    (null, s.size(_downloads.sizeOf(id)))
+                  else
+                    (
+                      null,
+                      s.progress(
+                        _downloads.sizeOf(id),
+                        _downloads.sizeOf(id) + size,
+                      ),
+                    ),
+                  if (whole && size > 0) (Icons.update, s.size(size)),
+                  if (until != null) (Icons.event, s.day(until)),
+                ]),
+              ),
             ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -246,7 +259,12 @@ class _OfflinePageState extends State<OfflinePage> {
 
   List<Widget> _chosen(S s, Map<String, Region> all) {
     final ids = _chosenIds;
-    if (ids.isEmpty) return [Text(s.nothingChosen)];
+    if (ids.isEmpty) {
+      return [
+        const Icon(Icons.download_for_offline_outlined, size: 48),
+        Center(child: Text(s.nothingChosen)),
+      ];
+    }
     final old = [
       for (final region in _downloads.own)
         if (!_downloads.queue.contains(region.id) &&
@@ -272,7 +290,6 @@ class _OfflinePageState extends State<OfflinePage> {
   }
 
   List<Widget> _all(S s, Map<String, Region> all) => [
-    Text(s.offlineAbout),
     if (_downloads.continents.isNotEmpty) ...[
       const SizedBox(height: 16),
       TextField(
@@ -291,8 +308,9 @@ class _OfflinePageState extends State<OfflinePage> {
   Widget _failure(S s) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
     child: AppBanner(
-      s.downloadFailed,
+      '${s.downloadFailed}: ${_downloads.cause}',
       tone: AppPillTone.danger,
+      icon: _downloads.full ? Icons.sd_card_alert : Icons.cloud_off,
       action: OutlinedButton(
         onPressed: () => unawaited(_retry()),
         child: Text(s.retry),
@@ -346,3 +364,16 @@ class _OfflinePageState extends State<OfflinePage> {
     );
   }
 }
+
+/// The [facts] about a region in a line, a dot between them.
+List<InlineSpan> _facts(List<(IconData?, String)> facts) => [
+  for (final (index, (icon, text)) in facts.indexed) ...[
+    if (index > 0) const TextSpan(text: ' · '),
+    if (icon != null)
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: Icon(icon, size: 16),
+      ),
+    TextSpan(text: text),
+  ],
+];

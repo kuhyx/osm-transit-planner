@@ -383,9 +383,10 @@ class Planner extends TripState with Tracking, Underway {
       take(page);
       selected = options.firstOrNull;
       if (mode == TravelMode.transit) _focusOnShown();
-    } on ApiException {
+    } on ApiException catch (e) {
       if (stale(id)) return;
       failed = true;
+      cause = e.message;
     }
     loading = false;
     notifyListeners();
@@ -403,9 +404,10 @@ class Planner extends TripState with Tracking, Underway {
       plan = found;
       offline = found.offline;
       _focusOnShown();
-    } on ApiException {
+    } on ApiException catch (e) {
       if (stale(id)) return;
       failed = true;
+      cause = e.message;
     }
     loading = false;
     notifyListeners();
@@ -442,9 +444,10 @@ class Planner extends TripState with Tracking, Underway {
       } else {
         laterPage = page.later;
       }
-    } on ApiException {
+    } on ApiException catch (e) {
       if (stale(id)) return;
       failed = true;
+      cause = e.message;
     }
     loading = false;
     notifyListeners();

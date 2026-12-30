@@ -187,10 +187,16 @@ class NearbySearch extends ChangeNotifier {
   List<Spot>? found;
   bool failed = false;
 
+  /// Why it [failed].
+  String cause = '';
+
   /// About all of the places [found]; null while they are read, and when that
   /// failed ([reviewsFailed]).
   List<Review>? reviews;
   bool reviewsFailed = false;
+
+  /// Why the [reviews] could not be read.
+  String get reviewsCause => _reviews.cause;
 
   String _language = 'en';
   int _searches = 0;
@@ -217,8 +223,10 @@ class NearbySearch extends ChangeNotifier {
     List<Spot>? spots;
     try {
       spots = await _find(what, around);
-    } on ApiException {
+    } on ApiException catch (e) {
       spots = null;
+      // A later search may have started meanwhile.
+      if (id == _searches) cause = e.message;
     }
     if (id != _searches) return;
     found = spots;

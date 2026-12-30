@@ -11,7 +11,7 @@ import 'package:osm_transit_planner/core/trip.dart';
 import 'fake.dart' show FakeServer, fakePlanner, fixedNow;
 import 'town.dart';
 
-final Place here = place('My location', at(0), PlaceKind.myLocation);
+final Place here = place('Location', at(0), PlaceKind.myLocation);
 final Place shop = place('Shop', at(400, 400));
 final Place goal = place('Goal', at(9400, 400));
 
@@ -29,7 +29,7 @@ void main() {
     fixes = StreamController();
     now = fixedNow;
     told = [];
-    name = 'My location';
+    name = 'Location';
     planner =
         await fakePlanner(
             FakeServer(),
@@ -220,7 +220,7 @@ void main() {
     await plan(here, shop, TravelMode.walk);
     name = null;
     await be(tester, at(200, 100));
-    name = 'My location';
+    name = 'Location';
     await be(tester, at(200, 100), accuracy: 300);
     expect(town.streets, hasLength(1));
     planner.stopTracking();

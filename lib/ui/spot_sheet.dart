@@ -97,7 +97,10 @@ class _Reviews extends StatelessWidget {
           ),
         ),
         if (nearby.reviewsFailed)
-          ListTile(title: Text(s.reviewsFailed))
+          ListTile(
+            leading: const Icon(Icons.cloud_off),
+            title: Text('${s.reviewsFailed}: ${nearby.reviewsCause}'),
+          )
         else if (reviews == null)
           const LinearProgressIndicator()
         else if (reviews.isEmpty)

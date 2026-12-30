@@ -15,7 +15,7 @@ void main() {
     of: find.byType(AppSheet),
     matching: find.byType(ListView),
   );
-  final button = find.byTooltip('My location');
+  final button = find.byTooltip('Location');
   final credits = find.ancestor(
     of: find.text('© OpenStreetMap'),
     matching: find.byType(AppCard),

@@ -56,12 +56,12 @@ void main() {
 
     testWidgets('is split into categories', (tester) async {
       await open(tester);
-      expect(find.text('Smileys & Emotion'), findsOneWidget);
+      expect(find.text('Smileys'), findsOneWidget);
       expect(find.text('😀'), findsOneWidget);
       expect(find.text('🐵'), findsNothing);
-      await tester.tap(find.byTooltip('Animals & Nature'));
+      await tester.tap(find.byTooltip('Nature'));
       await tester.pumpAndSettle();
-      expect(find.text('Animals & Nature'), findsOneWidget);
+      expect(find.text('Nature'), findsOneWidget);
       expect(find.text('😀'), findsNothing);
       await tester.tap(find.text('🐵'));
       await tester.pumpAndSettle();
@@ -91,8 +91,8 @@ void main() {
 
     testWidgets('is in Polish too, and can be left', (tester) async {
       await open(tester, language: 'pl');
-      expect(find.text('Buźki i emocje'), findsOneWidget);
-      expect(find.byTooltip('Jedzenie i napoje'), findsOneWidget);
+      expect(find.text('Buźki'), findsOneWidget);
+      expect(find.byTooltip('Jedzenie'), findsOneWidget);
       await tester.tapAt(const Offset(200, 5));
       await tester.pumpAndSettle();
       expect(find.byType(TabBar), findsNothing);

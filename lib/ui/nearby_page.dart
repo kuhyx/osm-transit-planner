@@ -48,7 +48,7 @@ class _NearbyPageState extends State<NearbyPage> {
           if (_asks)
             ListTile(
               leading: const Icon(Icons.search),
-              title: Text(s.nearbyText(_text)),
+              title: Text(_text),
               onTap: _submit,
             ),
           Padding(

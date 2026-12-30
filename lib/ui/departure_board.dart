@@ -3,6 +3,7 @@ import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
+import 'package:osm_transit_planner/ui/panel_parts.dart';
 
 /// Everything that leaves from the stop where [leg] starts.
 Future<void> showDepartureBoard(
@@ -48,7 +49,12 @@ class _Board extends StatelessWidget {
               child: FutureBuilder(
                 future: departures,
                 builder: (context, snapshot) {
-                  if (snapshot.hasError) return Center(child: Text(s.failed));
+                  if (snapshot.hasError) {
+                    return PanelMessage(
+                      icon: Icons.cloud_off,
+                      text: '${s.failed}: ${snapshot.error}',
+                    );
+                  }
                   final rows = snapshot.data;
                   if (rows == null) {
                     return const Center(child: CircularProgressIndicator());

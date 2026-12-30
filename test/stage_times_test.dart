@@ -25,8 +25,8 @@ void main() {
     final planner = await staged(tester, server);
     expect(find.textContaining('20:25 – 22:3'), findsOneWidget);
     expect(find.textContaining('9.2 km'), findsOneWidget);
-    expect(chip('Depart at…'), findsNWidgets(2));
-    expect(chip('Arrive by…'), findsNWidgets(2));
+    expect(chip('Depart…'), findsNWidgets(2));
+    expect(chip('Arrive…'), findsNWidgets(2));
     List<(DateTime?, DateTime?)> times() => [
       for (final stage in planner.journey!.stages) (stage.leave, stage.arrive),
     ];
@@ -44,26 +44,23 @@ void main() {
     final [walk, car] = [
       for (final trip in planner.plan!.trips) minute(trip!.end.toLocal()),
     ];
-    await pick(chip('Arrive by…').last, 'Arrive by');
+    await pick(chip('Arrive…').last, 'Arrive');
     expect(times(), [(null, null), (null, car)]);
-    await pick(chip('Arrive by…'), 'Arrive by');
+    await pick(chip('Arrive…'), 'Arrive');
     expect(times(), [(null, walk), (null, car)]);
-    await pick(chip('Depart at…').first, 'Depart at');
+    await pick(chip('Depart…').first, 'Depart');
     expect(times(), [(fixedNow.toLocal(), walk), (null, car)]);
-    expect(chip('Depart at 20:25'), findsOneWidget);
-    expect(find.textContaining('Too little time'), findsNothing);
+    expect(chip('Depart 20:25'), findsOneWidget);
+    expect(find.textContaining(RegExp('Late: |Delayed: ')), findsNothing);
 
-    await pick(chip('Depart at 20:25'), 'Any time');
+    await pick(chip('Depart 20:25'), 'Anytime');
     expect(times(), [(null, walk), (null, car)]);
     String two(int n) => '$n'.padLeft(2, '0');
-    await pick(
-      chip('Arrive by ${two(walk.hour)}:${two(walk.minute)}'),
-      'Any time',
-    );
+    await pick(chip('Arrive ${two(walk.hour)}:${two(walk.minute)}'), 'Anytime');
     expect(times(), [(null, null), (null, car)]);
 
     final asked = planner.journey;
-    for (final text in ['Depart at', 'Arrive by']) {
+    for (final text in ['Depart', 'Arrive']) {
       await tap(tester, chip('$text…').first);
       expect(kind(text), findsOneWidget);
       expect(
@@ -87,8 +84,8 @@ void main() {
           .withTimes(1, leave: fixedNow),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Too little time: you arrive 2 h'), findsOne);
-    expect(find.textContaining('Too little time: you leave 2 h'), findsOne);
+    expect(find.textContaining('Late: 2 h'), findsOne);
+    expect(find.textContaining('Delayed: 2 h'), findsOne);
   });
 
   testWidgets('both ends of a stage are on the same clock', (tester) async {
@@ -100,8 +97,8 @@ void main() {
     await tester.pumpAndSettle();
     // Only the last place knows its time zone; the time is picked on its clock.
     expect(planner.journey!.stages.first.endZone(null), isNull);
-    await tap(tester, chip('Arrive by…').last);
-    await tap(tester, kind('Arrive by'));
+    await tap(tester, chip('Arrive…').last);
+    await tap(tester, kind('Arrive'));
     await tap(tester, find.text('Done'));
     final span = RegExp(r'^(\d+):(\d+) – (\d+):(\d+) · (\d+) h (\d+) min');
     final spans = [
@@ -134,8 +131,8 @@ void main() {
           .withTimes(1, arrive: fixedNow.add(const Duration(hours: 5))),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Stay: 1 h 30 min'), findsOneWidget);
-    expect(find.textContaining('Spare time: 1 h 1'), findsOneWidget);
+    expect(find.text('1 h 30 min'), findsOneWidget);
+    expect(find.textContaining('Spare: 1 h 1'), findsOneWidget);
     expect(find.textContaining(' · 5 h'), findsOneWidget);
   });
 
@@ -160,8 +157,14 @@ void main() {
       final planner = await clashing(tester);
       final clash = planner.plan!.clash!;
       expect(find.byType(AlertDialog), findsOneWidget);
-      expect(find.textContaining('What should change?'), findsOneWidget);
-      await tester.tap(find.textContaining('no later than'));
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Clash'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.textContaining(' ≤ '));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(planner.journey!.stages.first.arrive, clash.latest);
@@ -172,7 +175,7 @@ void main() {
     testWidgets('are solved when the second moves', (tester) async {
       final planner = await clashing(tester);
       final clash = planner.plan!.clash!;
-      await tester.tap(find.textContaining('no earlier than'));
+      await tester.tap(find.textContaining(' ≥ '));
       await tester.pumpAndSettle();
       expect(planner.journey!.stages.first.arrive, clash.first.time);
       expect(planner.journey!.stages.last.arrive, clash.earliest);
@@ -182,7 +185,7 @@ void main() {
     testWidgets('can be left, and the panel still says so', (tester) async {
       final planner = await clashing(tester);
       final before = planner.journey;
-      await tester.tap(find.text('Leave both as they are'));
+      await tester.tap(find.text('Keep'));
       await tester.pumpAndSettle();
       expect(planner.journey, before);
       await planner.refresh();
@@ -195,9 +198,8 @@ void main() {
 
     testWidgets('offer no time that is over', (tester) async {
       await clashing(tester, minutes: 1, locale: const Locale('pl'));
-      expect(find.textContaining('już za późno'), findsOneWidget);
-      expect(find.textContaining('nie później niż'), findsNothing);
-      expect(find.textContaining('nie wcześniej niż'), findsOneWidget);
+      expect(find.textContaining(' ≤ '), findsNothing);
+      expect(find.textContaining(' ≥ '), findsOneWidget);
     });
 
     testWidgets('may be times to leave', (tester) async {
@@ -211,16 +213,27 @@ void main() {
             ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('• Leave '), findsOneWidget);
-      expect(find.textContaining('Leave Szramka no'), findsNothing);
+      // Both are times to leave, marked by a clock.
       expect(
-        find.textContaining(RegExp('Leave .* no later than')),
-        findsOneWidget,
+        find.descendant(
+          of: find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.widgetWithIcon(Row, Icons.schedule),
+          ),
+          matching: find.textContaining(' · '),
+        ),
+        findsNWidgets(2),
       );
-      expect(
-        find.textContaining(RegExp('Leave .* no earlier than')),
-        findsOneWidget,
+      Finder leaving(String sign) => find.descendant(
+        of: find.ancestor(
+          of: find.byIcon(Icons.schedule),
+          matching: find.bySubtype<OutlinedButton>(),
+        ),
+        matching: find.textContaining(sign),
       );
+      expect(find.textContaining(RegExp('Szramka [≤≥]')), findsNothing);
+      expect(leaving(' ≤ '), findsOneWidget);
+      expect(leaving(' ≥ '), findsOneWidget);
     });
   });
 }

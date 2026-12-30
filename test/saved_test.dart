@@ -130,7 +130,7 @@ void main() {
   Future<void> import(WidgetTester tester) async {
     picker.files = [_File('takeout.zip', zip)];
     await tap(tester, find.byTooltip('Saved'));
-    await tap(tester, find.text('Choose file'));
+    await tap(tester, find.text('2 · File'));
   }
 
   testWidgets('import, change, hide and delete lists', (tester) async {
@@ -140,34 +140,28 @@ void main() {
     UrlLauncherPlatform.instance = launcher;
     await pumpApp(tester, planner);
     await tap(tester, find.byTooltip('Saved'));
-    await tap(tester, find.text('Open Takeout'));
+    await tap(tester, find.text('1 · Takeout'));
     expect(launcher.opened.single, startsWith('https://takeout.google.com'));
     expect(find.byType(SnackBar), findsNothing);
     launcher.noBrowser = true;
-    await tap(tester, find.text('Open Takeout'));
-    expect(
-      find.text(
-        'No browser on this device can open takeout.google.com. '
-        'Use a computer.',
-      ),
-      findsOneWidget,
-    );
+    await tap(tester, find.text('1 · Takeout'));
+    expect(find.text('Browser ✗ takeout.google.com'), findsOneWidget);
     ScaffoldMessenger.of(tester.element(find.byType(AppBar))).clearSnackBars();
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Choose file'));
+    await tap(tester, find.text('2 · File'));
     expect(find.byType(SnackBar), findsNothing);
     // The first byte of the flags says that a password is needed.
     picker.files = [_File('locked.zip', Uint8List.fromList(zip)..[6] = 1)];
-    await tap(tester, find.text('Choose file'));
-    expect(find.text('No places found in this file'), findsOneWidget);
+    await tap(tester, find.text('2 · File'));
+    expect(find.text('Empty'), findsOneWidget);
     ScaffoldMessenger.of(tester.element(find.byType(AppBar))).clearSnackBars();
     await tester.pumpAndSettle();
 
     picker.files = [_File('takeout.zip', zip)];
-    await tap(tester, find.text('Choose file'));
-    expect(find.text('Places imported: 9'), findsOneWidget);
-    expect(find.text('Starred places'), findsOneWidget);
-    expect(find.text('Labelled places'), findsOneWidget);
+    await tap(tester, find.text('2 · File'));
+    expect(find.text('Imported: 9'), findsOneWidget);
+    expect(find.text('Starred'), findsOneWidget);
+    expect(find.text('Labelled'), findsOneWidget);
     expect(planner.store.favourite(Favourite.home)!.name, 'Wolska 117');
     expect(planner.store.favourite(Favourite.work)!.name, 'Work');
 
@@ -180,7 +174,7 @@ void main() {
     await tap(tester, find.text('🧭'));
     await tester.pumpAndSettle();
     await tap(tester, inHoney(find.byType(Switch)));
-    await tap(tester, find.text('Choose file'));
+    await tap(tester, find.text('2 · File'));
 
     final again = (await fakeSaved()).lists;
     final list = again.firstWhere((l) => l.name == '🐝 Miód');
@@ -311,7 +305,13 @@ void main() {
         .widget<SavedLayer>(find.byType(SavedLayer))
         .onTap(bee, bee.places.first);
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Directions to here'));
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Destination'),
+      ),
+    );
     expect(planner.to!.position, const LatLng(52.23, 21.02));
     expect(planner.saved.lists.first.places.first.exact, isTrue);
 
@@ -321,8 +321,14 @@ void main() {
         .widget<SavedLayer>(find.byType(SavedLayer))
         .onTap(saved, saved.places.last);
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Directions from here'));
-    expect(planner.from!.name, 'Point on the map');
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Start'),
+      ),
+    );
+    expect(planner.from!.name, 'Pin');
   });
 
   testWidgets('search knows them, also offline', (tester) async {
@@ -331,7 +337,7 @@ void main() {
     await import(tester);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Where to?'));
+    await tap(tester, find.text('Destination'));
     await type(tester, 'palac kul');
     expect(find.text('🐝 Miód'), findsOneWidget);
     await tap(tester, find.text('Pałac Kultury'));

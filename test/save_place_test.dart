@@ -48,9 +48,9 @@ void main() {
     await fill();
     server.geocode = '[]';
     await pumpApp(tester, planner);
-    await tap(tester, find.text('Where to?'));
+    await tap(tester, find.text('Destination'));
     await type(tester, 'murnaow');
-    expect(find.text('Nothing found'), findsNothing);
+    expect(find.text('Nothing'), findsNothing);
     expect(find.text('Efes'), findsNothing);
     await tap(tester, find.widgetWithText(ListTile, 'Muranów'));
     expect(planner.to!.name, 'Muranów');
@@ -67,16 +67,16 @@ void main() {
     expect(find.text('Save: Wolska 117'), findsOneWidget);
 
     // Backing out of the new list leads back to the choice.
-    await tap(tester, find.text('New list'));
+    await tap(tester, find.text('List'));
     final create = find.widgetWithText(FilledButton, 'Create');
     expect(tester.widget<FilledButton>(create).enabled, isFalse);
     await tap(tester, find.text('Cancel'));
     expect(planner.saved.lists, isEmpty);
 
-    await tap(tester, find.text('New list'));
+    await tap(tester, find.text('List'));
     await tester.enterText(find.widgetWithText(TextField, 'Name'), ' Kebab ');
-    await tap(tester, find.text('Emoji on the map'));
-    await tap(tester, find.byTooltip('Food & Drink'));
+    await tap(tester, find.text('Emoji'));
+    await tap(tester, find.byTooltip('Food'));
     await tester.scrollUntilVisible(
       find.text('🥙'),
       200,
@@ -99,7 +99,7 @@ void main() {
     await tester.longPressAt(middle);
     await tester.pumpAndSettle();
     await tap(tester, find.text('Save'));
-    await tap(tester, find.text('New list'));
+    await tap(tester, find.text('List'));
     await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Lunch');
     await tester.pump();
     await tap(tester, create);
@@ -119,7 +119,7 @@ void main() {
   ) async {
     await fill();
     await pumpApp(tester, planner);
-    await tap(tester, find.text('Where to?'));
+    await tap(tester, find.text('Destination'));
     await type(tester, 'dworzec');
     final result = find.ancestor(
       of: find.text('Dworzec Centralny'),
@@ -131,7 +131,7 @@ void main() {
     await tap(tester, inResult(find.byTooltip('Save')));
 
     // Many lists: typing part of a name finds one.
-    final findList = find.widgetWithText(TextField, 'Find a list');
+    final findList = find.widgetWithText(TextField, 'Search');
     await tester.enterText(findList, 'kebba');
     await tester.pumpAndSettle();
     expect(find.text('Kebab'), findsOneWidget);
@@ -160,7 +160,7 @@ void main() {
     expect(find.byTooltip('Save'), findsNothing);
     await planner.setFrom(
       Place(
-        name: 'My location',
+        name: 'Location',
         position: home.position,
         kind: PlaceKind.myLocation,
       ),
@@ -179,14 +179,14 @@ void main() {
     await fill();
     await pumpApp(tester, planner);
     await tap(tester, find.text('🎬'));
-    await tap(tester, find.text('Move to another list'));
+    await tap(tester, find.text('Move'));
     expect(find.text('Kino'), findsNothing, reason: 'it is there already');
     await tester.tapAt(const Offset(200, 5));
     await tester.pumpAndSettle();
     expect(find.text('🎬'), findsOneWidget);
 
     await tap(tester, find.text('🎬'));
-    await tap(tester, find.text('Move to another list'));
+    await tap(tester, find.text('Move'));
     await tap(tester, find.text('Kebab'));
     expect(find.text('Saved: Kebab'), findsOneWidget);
     expect(await _stored(), ['Kebab: Efes, Amrit, Muranów', 'Kino: ']);
@@ -194,7 +194,7 @@ void main() {
     expect(await _stored(), ['Kebab: Efes, Amrit', 'Kino: Muranów']);
 
     await tap(tester, find.text('🎬'));
-    await tap(tester, find.text('Delete from this list'));
+    await tap(tester, find.text('Delete'));
     expect(find.text('Deleted: Muranów'), findsOneWidget);
     expect(find.text('🎬'), findsNothing);
     expect(await _stored(), ['Kebab: Efes, Amrit', 'Kino: ']);

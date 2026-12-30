@@ -73,7 +73,7 @@ void main() {
   }) async {
     final planner = await fakePlanner(server, here: here);
     await pumpApp(tester, planner, size: size);
-    await tap(tester, find.byTooltip('Search nearby'));
+    await tap(tester, find.byTooltip('Nearby'));
     await tester.enterText(find.byType(TextField), text);
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
@@ -102,12 +102,12 @@ void main() {
   ) async {
     await searched(tester);
     await tap(tester, find.text('Bistro'));
-    expect(find.text('Open 24 hours'), findsOneWidget);
+    expect(find.text('24 h'), findsOneWidget);
     expect(find.text('Pyszne'), findsOneWidget);
     expect(find.textContaining('Ala'), findsOneWidget);
     await tap(tester, find.text('+48 22 123'));
     await tap(tester, find.text('bistro.pl'));
-    await tap(tester, find.text('Reviews on Google Maps'));
+    await tap(tester, find.text('Google'));
     await tap(tester, find.textContaining('Mangrove'));
     expect(launcher.opened, [
       'tel:+4822123',
@@ -117,20 +117,26 @@ void main() {
     ]);
     launcher.noBrowser = true;
     await tap(tester, find.text('+48 22 123'));
-    expect(find.textContaining('make calls'), findsOneWidget);
+    expect(find.text('Phone ✗'), findsOneWidget);
   });
 
   testWidgets('the way to a place found nearby', (tester) async {
     final planner = await searched(tester);
     await tap(tester, find.text('Bistro'));
-    await tap(tester, find.text('Directions to here'));
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Destination'),
+      ),
+    );
     expect(planner.to!.name, 'Bistro');
-    expect(planner.from!.name, 'My location');
+    expect(planner.from!.name, 'Location');
     expect(planner.nearby!.wanted, null);
     expect(planner.store.recent.first.name, 'Bistro');
     // The end of the trip has reviews too.
     await tap(tester, find.bySemanticsLabel('Bistro').first);
-    await tap(tester, find.text('Reviews on Google Maps'));
+    await tap(tester, find.text('Reviews'));
     expect(launcher.opened.single, contains('/search/Bistro'));
   });
 
@@ -157,14 +163,14 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(planner.nearby!.wanted, null);
-    await tap(tester, find.byTooltip('Search nearby'));
+    await tap(tester, find.byTooltip('Nearby'));
     expect(find.byType(ActionChip), findsNWidgets(22));
     await tester.enterText(find.byType(TextField), 'aptkea');
     await tester.pumpAndSettle();
-    expect(find.text('Search nearby: aptkea'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'aptkea'), findsOneWidget);
     await tap(tester, find.widgetWithText(ActionChip, 'Pharmacy'));
     expect(planner.nearby!.wanted!.text, 'Pharmacy');
-    await tap(tester, find.byTooltip('Search nearby'));
+    await tap(tester, find.byTooltip('Nearby'));
     await tester.enterText(find.byType(TextField), 'lidl');
     await tester.pumpAndSettle();
     // A thing of no kind the app knows.
@@ -173,7 +179,7 @@ void main() {
         _thing(3, 0.01, {'name': 'Lidl', 'shop': 'toys'}),
       ],
     });
-    await tap(tester, find.text('Search nearby: lidl'));
+    await tap(tester, find.widgetWithText(ListTile, 'lidl'));
     expect(planner.nearby!.wanted!.text, 'lidl');
     expect(
       find.descendant(
@@ -183,7 +189,7 @@ void main() {
       findsOneWidget,
     );
     // Nothing but signs is no search.
-    await tap(tester, find.byTooltip('Search nearby'));
+    await tap(tester, find.byTooltip('Nearby'));
     await tester.enterText(find.byType(TextField), '?!');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
@@ -195,14 +201,14 @@ void main() {
   ) async {
     server.broken.add('interpreter');
     await searched(tester);
-    expect(find.textContaining('Could not load the data'), findsOneWidget);
+    expect(find.textContaining('Failed: '), findsOneWidget);
     server.broken.clear();
     server.overpass = '{"elements":[]}';
-    await tap(tester, find.text('Try again'));
-    expect(find.textContaining('within 25 km'), findsOneWidget);
+    await tap(tester, find.text('Retry'));
+    expect(find.textContaining('25 km'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     final lost = await searched(tester, here: null);
-    expect(find.text('Your location is not available'), findsOneWidget);
+    expect(find.text('GPS ✗'), findsOneWidget);
     expect(lost.nearby!.wanted, null);
   });
 
@@ -210,13 +216,13 @@ void main() {
     server.broken.add('geo');
     await searched(tester);
     await tap(tester, find.text('Bistro'));
-    expect(find.text('Could not load the reviews'), findsOneWidget);
+    expect(find.textContaining('Failed: '), findsOneWidget);
     server.broken.clear();
     server.mangrove = '{"reviews":[]}';
     await tester.pumpWidget(const SizedBox());
     await searched(tester);
     await tap(tester, find.text('Zamknięte'));
-    expect(find.text('No open reviews yet'), findsOneWidget);
+    expect(find.text('Nothing'), findsOneWidget);
     server.reviewsGate = Completer<void>();
     await tester.pumpWidget(const SizedBox());
     await searched(tester);
@@ -233,7 +239,7 @@ void main() {
     final planner = await fakePlanner(server, here: home.position);
     await pumpApp(tester, planner);
     server.gate = Completer<void>();
-    await tap(tester, find.byTooltip('Search nearby'));
+    await tap(tester, find.byTooltip('Nearby'));
     await tester.tap(find.widgetWithText(ActionChip, 'Pharmacy'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
@@ -262,7 +268,7 @@ void main() {
     await pumpApp(tester, planner);
     for (final emoji in ['🦬', '🎬', '🐝']) {
       await tap(tester, find.text(emoji));
-      await tap(tester, find.text('Reviews on Google Maps'));
+      await tap(tester, find.text('Reviews'));
     }
     expect(launcher.opened, [
       // The number of the place opens its own page.

@@ -30,6 +30,9 @@ abstract class TripState extends ChangeNotifier {
   bool loading = false;
   bool failed = false;
 
+  /// Why it [failed].
+  String cause = '';
+
   /// The trips come from downloaded timetables.
   bool offline = false;
   Map<TravelMode, Itinerary> direct = {};

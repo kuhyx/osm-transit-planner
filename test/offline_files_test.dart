@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:osm_transit_planner/core/offline/downloads.dart';
 import 'package:osm_transit_planner/core/offline/pmtiles.dart';
@@ -297,6 +299,33 @@ void main() {
       release.files[file] = map;
       expect(await downloads.getQuietly(['warsaw']), isTrue);
       expect(downloads.failed, isFalse);
+    });
+
+    test('why a download failed is kept', () async {
+      Exception thrown = const FileSystemException(
+        'write failed',
+        '/x',
+        OSError('No space left on device', 28),
+      );
+      final downloads = Downloads(
+        MockClient((_) async => throw thrown),
+        files,
+        now: () => now,
+      );
+      await downloads.check();
+      expect(downloads.full, isTrue);
+      expect(downloads.cause, 'No space left on device');
+      thrown = const FileSystemException('write failed');
+      await downloads.check();
+      expect(downloads.full, isFalse);
+      expect(downloads.cause, 'write failed');
+      thrown = http.ClientException('gone');
+      await downloads.check();
+      expect(downloads.cause, 'gone');
+      thrown = const FormatException('bad list');
+      await downloads.check();
+      expect(downloads.cause, contains('bad list'));
+      expect(downloads.failed, isTrue);
     });
 
     test('old timetables are replaced by themselves, the map is not', () async {

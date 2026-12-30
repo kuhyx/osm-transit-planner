@@ -60,10 +60,13 @@ class TripDetails extends StatelessWidget {
               onPressed: planner.closeDetails,
             ),
             Expanded(child: LineChain(trip)),
-            IconButton(
-              tooltip: s.copy,
-              icon: const Icon(Icons.copy),
-              onPressed: () => unawaited(_copy(context, s, trip)),
+            AppTip(
+              word: s.copy,
+              demo: AppDemo.copy,
+              child: IconButton(
+                icon: const Icon(Icons.copy),
+                onPressed: () => unawaited(_copy(context, s, trip)),
+              ),
             ),
           ],
         ),

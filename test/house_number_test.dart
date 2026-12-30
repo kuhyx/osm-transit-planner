@@ -95,7 +95,7 @@ void main() {
     expect(place().position, real);
 
     // Deleting it finds it at its new place.
-    await tap(tester, find.text('Delete from this list'));
+    await tap(tester, find.text('Delete'));
     expect(planner.saved.lists.single.places, isEmpty);
   });
 }

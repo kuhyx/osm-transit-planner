@@ -97,6 +97,9 @@ class Reviews {
   /// Off in browsers, which identify the app by `Referer`.
   final bool sendUserAgent;
 
+  /// Why [between] last could not read.
+  String cause = '';
+
   /// The reviews of places between the corners [low] and [high], the newest
   /// first. Null when they could not be read, which is not the same as none.
   Future<List<Review>?> between(LatLng low, LatLng high) async {
@@ -112,7 +115,10 @@ class Reviews {
             headers: {if (sendUserAgent) 'User-Agent': appUserAgent},
           )
           .timeout(_timeout);
-      if (response.statusCode != 200) return null;
+      if (response.statusCode != 200) {
+        cause = 'HTTP ${response.statusCode}';
+        return null;
+      }
       final json =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
       return (json['reviews'] as List<dynamic>)
@@ -121,7 +127,14 @@ class Reviews {
           .nonNulls
           .toList()
         ..sort((a, b) => b.written.compareTo(a.written));
-    } on Exception {
+    } on TimeoutException {
+      cause = 'timeout';
+      return null;
+    } on http.ClientException catch (e) {
+      cause = e.message;
+      return null;
+    } on Exception catch (e) {
+      cause = '$e';
       return null;
     }
   }

@@ -98,10 +98,9 @@ class _HomePageState extends State<HomePage> {
     final s = S.of(context);
     showToast(
       context,
-      [
-        s.newWay,
-        if (missed != null) s.tooLateFor(s.clock(missed, _planner.endZone)),
-      ].join(', '),
+      missed == null
+          ? s.newWay
+          : s.tooLateFor(s.clock(missed, _planner.endZone)),
     );
   }
 
@@ -413,6 +412,9 @@ class _Hint extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(24),
-    child: Text(S.of(context).hint),
+    child: Column(
+      spacing: 8,
+      children: [const AppDemoView(AppDemo.pin), Text(S.of(context).hint)],
+    ),
   );
 }

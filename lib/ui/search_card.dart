@@ -46,10 +46,13 @@ class SearchCard extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: s.swap,
-            icon: const Icon(Icons.swap_vert),
-            onPressed: () => unawaited(planner.swap()),
+          AppTip(
+            word: s.swap,
+            demo: AppDemo.drag,
+            child: IconButton(
+              icon: const Icon(Icons.swap_vert),
+              onPressed: () => unawaited(planner.swap()),
+            ),
           ),
         ],
       ),

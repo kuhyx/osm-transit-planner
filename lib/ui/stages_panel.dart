@@ -66,10 +66,13 @@ class StagesPanel extends StatelessWidget {
           child: Row(
             spacing: 8,
             children: [
-              IconButton(
-                tooltip: s.refresh,
-                icon: const Icon(Icons.refresh),
-                onPressed: () => unawaited(planner.refresh()),
+              AppTip(
+                word: s.refresh,
+                demo: AppDemo.sync,
+                child: IconButton(
+                  icon: const Icon(Icons.refresh),
+                  onPressed: () => unawaited(planner.refresh()),
+                ),
               ),
               SaveTripChip(planner),
               if (stages.any((stage) => stage.mode == TravelMode.transit))
@@ -103,7 +106,7 @@ class StagesPanel extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: () => unawaited(_addAll(context, s)),
               icon: const Icon(Icons.event),
-              label: Text(s.addAllToCalendar),
+              label: Text('${s.addAllToCalendar} (${stages.length})'),
             ),
           ),
       ],
@@ -276,11 +279,14 @@ class _StageCard extends StatelessWidget {
               ),
               const Spacer(),
               if (trip != null && hasCalendar)
-                IconButton(
-                  tooltip: s.addToCalendar,
-                  icon: const Icon(Icons.event),
-                  onPressed: () => unawaited(
-                    openCalendar(context, [_event(s, _stage, trip)]),
+                AppTip(
+                  word: s.addToCalendar,
+                  demo: AppDemo.add,
+                  child: IconButton(
+                    icon: const Icon(Icons.event),
+                    onPressed: () => unawaited(
+                      openCalendar(context, [_event(s, _stage, trip)]),
+                    ),
                   ),
                 ),
               _Menu(
@@ -296,10 +302,13 @@ class _StageCard extends StatelessWidget {
                     child: Text(s.removeStage),
                   ),
                 ],
-                button: (toggle) => IconButton(
-                  tooltip: s.more,
-                  icon: const Icon(Icons.more_vert),
-                  onPressed: toggle,
+                button: (toggle) => AppTip(
+                  word: s.more,
+                  demo: AppDemo.open,
+                  child: IconButton(
+                    icon: const Icon(Icons.more_vert),
+                    onPressed: toggle,
+                  ),
                 ),
               ),
             ],
@@ -311,9 +320,9 @@ class _StageCard extends StatelessWidget {
           if (trip != null) Text(_times(s, trip)),
           if (trip != null && ride != null) ...[
             LineChain(trip),
-            Text(
+            BoardingLine(
               s.departure(s.clock(ride.start, ride.from.tz), ride.from.name),
-              style: TextStyle(color: scheme.onSurfaceVariant),
+              color: scheme.onSurfaceVariant,
             ),
             StatusText.leg(ride),
           ],
@@ -323,7 +332,15 @@ class _StageCard extends StatelessWidget {
             if (plan?.missing.contains(index) ?? false)
               if (_transit) s.noTrips else s.noRoute,
           ])
-            Text(problem, style: TextStyle(color: scheme.error)),
+            Row(
+              spacing: 6,
+              children: [
+                Icon(Icons.warning_amber, size: 18, color: scheme.error),
+                Expanded(
+                  child: Text(problem, style: TextStyle(color: scheme.error)),
+                ),
+              ],
+            ),
           _Times(planner, index),
         ],
       ),

@@ -70,6 +70,10 @@ class Downloads extends ChangeNotifier {
   /// is being downloaded.
   ({String region, int done, int all})? progress;
   bool failed = false;
+
+  /// Why it [failed], and whether the device had no room.
+  String cause = '';
+  bool full = false;
   int _run = 0;
 
   /// All bytes ever got: tells whether a try came any further.
@@ -341,12 +345,22 @@ class Downloads extends ChangeNotifier {
   /// Runs [work], telling before and after; [failed] when it cannot be done.
   Future<void> _guarded(Future<void> Function() work) async {
     failed = false;
+    full = false;
     final running = work();
     notifyListeners();
     try {
       await running;
-    } on Exception {
+    } on FileSystemException catch (e) {
       failed = true;
+      // ENOSPC.
+      full = e.osError?.errorCode == 28;
+      cause = e.osError?.message ?? e.message;
+    } on http.ClientException catch (e) {
+      failed = true;
+      cause = e.message;
+    } on Exception catch (e) {
+      failed = true;
+      cause = '$e';
     }
     notifyListeners();
   }

@@ -159,7 +159,7 @@ void main() {
           tripEvent(const S('en'), trip, place, pub, mode: TravelMode.walk);
       expect(from(home).location, home.name);
       const here = Place(
-        name: 'My location',
+        name: 'Location',
         position: LatLng(52.2297, 21.0122),
         kind: PlaceKind.myLocation,
       );

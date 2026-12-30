@@ -17,8 +17,11 @@ Future<void> askClash(
   final plan = planner.plan!;
   final (:first, :second, :latest, :earliest) = clash;
 
+  // A flag is being there by a time, a clock is leaving at it.
+  IconData sign(Target target) => target.arrive ? Icons.flag : Icons.schedule;
+
   String words(
-    String Function(String place, String clock, {required bool arrive}) text,
+    String Function(String place, String clock) text,
     Target target, [
     DateTime? time,
   ]) {
@@ -30,7 +33,6 @@ Future<void> askClash(
     return text(
       place.name,
       s.clock(time ?? target.time, zone, now: planner.now()),
-      arrive: target.arrive,
     );
   }
 
@@ -38,11 +40,12 @@ Future<void> askClash(
     context: context,
     builder: (context) {
       Widget choice(String text, Target target, DateTime time) =>
-          OutlinedButton(
+          OutlinedButton.icon(
+            icon: Icon(sign(target)),
             onPressed: () =>
                 Navigator.of(context)
                     .pop(plan.journey.withTarget(target, time)),
-            child: Text(text, textAlign: TextAlign.center),
+            label: Text(text, textAlign: TextAlign.center),
           );
       return AlertDialog(
         icon: const Icon(Icons.warning_amber),
@@ -53,13 +56,15 @@ Future<void> askClash(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            Text(
-              [
-                for (final target in [first, second])
-                  '• ${words(s.target, target)}',
-              ].join('\n'),
-            ),
-            Text(latest == null ? s.clashOneWay : s.clashChoice),
+            for (final target in [first, second])
+              Row(
+                spacing: 8,
+                children: [
+                  Icon(sign(target)),
+                  Expanded(child: Text(words(s.target, target))),
+                ],
+              ),
+            const Divider(),
             if (latest != null)
               choice(words(s.noLater, first, latest), first, latest),
             choice(words(s.noEarlier, second, earliest), second, earliest),
@@ -117,7 +122,7 @@ class _ClashWatchState extends State<ClashWatch> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// Stays in the panel as long as two times clash; a tap says what can be done.
+/// Stays in the panel as long as two times clash; a tap offers what can change.
 class ClashTile extends StatelessWidget {
   const new(this.planner, this.clash, {super.key});
 
@@ -131,7 +136,7 @@ class ClashTile extends StatelessWidget {
     return ListTile(
       leading: Icon(Icons.warning_amber, color: color),
       title: Text(s.clash, style: TextStyle(color: color)),
-      subtitle: Text(s.clashHint),
+      trailing: Icon(Icons.chevron_right, color: color),
       onTap: () => unawaited(askClash(context, planner, clash)),
     );
   }
