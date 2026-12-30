@@ -120,6 +120,26 @@ void main() {
     expect((await last)!.width, 256);
   });
 
+  test('where frames are slow, tiles come in four at a time', () async {
+    addTearDown(() => slowFrames = false);
+    for (final (slow, groups) in [
+      (false, [1, 2, 3, 4, 5, 6]),
+      (true, [4, 4, 4, 4, 6, 6]),
+    ]) {
+      slowFrames = slow;
+      final map = _Lake();
+      final painter = TilePainter(map);
+      final painted = <int>[];
+      await Future.wait([
+        for (var x = 1; x <= 6; x++)
+          painter
+              .paint(TileCoordinates(x, 5, 14), 1, gone: () => false)
+              .then((_) => painted.add(map.asked.length)),
+      ]);
+      expect(painted, groups);
+    }
+  });
+
   testWidgets('a tile with nothing on it is not drawn', (tester) async {
     final map = _Sea();
     await tester.pumpWidget(

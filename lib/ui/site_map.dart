@@ -63,21 +63,43 @@ class TilePainter {
   /// What was read last, by the zoom it is for and its place in the file.
   final _read = <(int, int, int), Tileset>{};
   Future<void> _last = Future.value();
+  var _group = Completer<void>();
+  int _waiting = 0;
+  int _ready = 0;
 
   /// Null where the map has nothing, or when [gone] says that nobody waits.
   Future<ui.Image?> paint(
     TileCoordinates tile,
     double ratio, {
     required bool Function() gone,
-  }) {
-    final done = _last.then((_) async {
+  }) async {
+    final before = _last;
+    final painted = Completer<void>();
+    _last = painted.future;
+    _waiting++;
+    try {
+      await before;
       if (gone()) return null;
       // In between, the page answers to the mouse.
       await Future<void>.delayed(Duration.zero);
       return await _paint(tile, ratio);
-    });
-    _last = done.then((_) {}, onError: (_) {});
-    return done;
+    } finally {
+      painted.complete();
+      await _together();
+    }
+  }
+
+  /// Each tile that comes in draws the whole page again: 0.2 s on the CPU. So
+  /// there, four of them come in at once.
+  Future<void> _together() {
+    final group = _group;
+    _waiting--;
+    if (++_ready == (slowFrames ? 4 : 1) || _waiting == 0) {
+      _ready = 0;
+      _group = Completer();
+      group.complete();
+    }
+    return group.future;
   }
 
   Future<ui.Image?> _paint(TileCoordinates tile, double ratio) async {
