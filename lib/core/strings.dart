@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:osm_transit_planner/core/offline/region.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/place_synonyms.dart';
@@ -66,10 +67,16 @@ class S {
   /// The two boxes to tick in Google Takeout.
   String get takeoutSaved => _t('Saved', 'Zapisane');
   String get takeoutMaps => _t('Maps', 'Mapy');
+
+  /// The box that unticks every other one there.
+  String get takeoutAll => _t('All', 'Wszystkie');
+
+  /// The file type to download from there.
+  String get zip => 'ZIP';
   String noBrowser(String site) =>
       _t('Browser ✗ $site', 'Przeglądarka ✗ $site');
-  String get openTakeout => _t('1 · Takeout', '1 · Takeout');
-  String get chooseFile => _t('2 · File', '2 · Plik');
+  String get openTakeout => 'Takeout';
+  String get chooseFile => _t('File', 'Plik');
   String imported(int count) => count == 0
       ? _t('Empty', 'Pusto')
       : _t('Imported: $count', 'Zaimportowano: $count');
@@ -114,7 +121,16 @@ class S {
     'mkuran.pl',
   ].join(' · ');
 
+  /// Downloaded parts are used by themselves when there is no network.
+  String get offlineAuto => _t('Automatic', 'Automatycznie');
+  String offlinePart(OfflinePart part) => switch (part) {
+    OfflinePart.map => _t('Map', 'Mapa'),
+    OfflinePart.places => _t('Addresses', 'Adresy'),
+    OfflinePart.timetable => timetables,
+  };
+
   String get download => _t('Download', 'Pobierz');
+  String get install => _t('Install', 'Instaluj');
   String downloading(String region) =>
       _t('Downloading: $region', 'Pobieranie: $region');
   String get downloadAnyway => _t('Download', 'Pobierz');

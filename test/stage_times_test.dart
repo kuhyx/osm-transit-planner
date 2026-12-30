@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/trip.dart';
+import 'package:osm_transit_planner/ui/clash_bar.dart';
 import 'package:osm_transit_planner/ui/clash_dialog.dart';
 import 'package:osm_transit_planner/ui/option_sheets.dart';
 
@@ -164,7 +165,9 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(find.textContaining(' ≤ '));
+      // Why: 17 minutes too late, drawn under the two times.
+      expect(find.byType(ClashBar), findsNWidgets(2));
+      await tester.tap(find.byKey(const Key('noLater')));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsNothing);
       expect(planner.journey!.stages.first.arrive, clash.latest);
@@ -175,7 +178,7 @@ void main() {
     testWidgets('are solved when the second moves', (tester) async {
       final planner = await clashing(tester);
       final clash = planner.plan!.clash!;
-      await tester.tap(find.textContaining(' ≥ '));
+      await tester.tap(find.byKey(const Key('noEarlier')));
       await tester.pumpAndSettle();
       expect(planner.journey!.stages.first.arrive, clash.first.time);
       expect(planner.journey!.stages.last.arrive, clash.earliest);
@@ -198,8 +201,8 @@ void main() {
 
     testWidgets('offer no time that is over', (tester) async {
       await clashing(tester, minutes: 1, locale: const Locale('pl'));
-      expect(find.textContaining(' ≤ '), findsNothing);
-      expect(find.textContaining(' ≥ '), findsOneWidget);
+      expect(find.byKey(const Key('noLater')), findsNothing);
+      expect(find.byKey(const Key('noEarlier')), findsOneWidget);
     });
 
     testWidgets('may be times to leave', (tester) async {
@@ -224,16 +227,45 @@ void main() {
         ),
         findsNWidgets(2),
       );
-      Finder leaving(String sign) => find.descendant(
-        of: find.ancestor(
-          of: find.byIcon(Icons.schedule),
-          matching: find.bySubtype<OutlinedButton>(),
-        ),
-        matching: find.textContaining(sign),
-      );
-      expect(find.textContaining(RegExp('Szramka [≤≥]')), findsNothing);
-      expect(leaving(' ≤ '), findsOneWidget);
-      expect(leaving(' ≥ '), findsOneWidget);
+      for (final key in ['noLater', 'noEarlier']) {
+        expect(
+          find.descendant(
+            of: find.byKey(Key(key)),
+            matching: find.byIcon(Icons.schedule),
+          ),
+          findsOneWidget,
+        );
+      }
     });
+  });
+
+  testWidgets('a bar of the clash is drawn anew when its stretch changes', (
+    tester,
+  ) async {
+    Future<void> show(double to) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ClashBar(
+            from: 0.2,
+            to: to,
+            length: '12 min',
+            icon: Icons.schedule,
+            color: Colors.red,
+          ),
+        ),
+      ),
+    );
+    final bar = find.descendant(
+      of: find.byType(ClashBar),
+      matching: find.byType(CustomPaint),
+    );
+    CustomPainter painter() => tester.widget<CustomPaint>(bar.first).painter!;
+
+    await show(0.5);
+    final first = painter();
+    await show(0.5);
+    expect(painter().shouldRepaint(first), isFalse);
+    await show(0.8);
+    expect(painter().shouldRepaint(first), isTrue);
   });
 }

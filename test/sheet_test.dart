@@ -82,6 +82,24 @@ void main() {
     expect(sheet, findsOneWidget);
   });
 
+  testWidgets('the sheet goes from under a dialog, which stays', (
+    tester,
+  ) async {
+    final planner = await planned(tester, server, size: phone);
+    final dialog = find.byType(AlertDialog);
+    unawaited(
+      showDialog<void>(
+        context: tester.element(sheet),
+        builder: (_) => const AlertDialog(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+    await pumpApp(tester, planner, size: desktop);
+    expect(sheet, findsNothing);
+    expect(dialog, findsOneWidget);
+  });
+
   testWidgets('the page counts as in view under its own sheet', (tester) async {
     final planner = await planned(
       tester,

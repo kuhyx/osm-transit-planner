@@ -130,7 +130,7 @@ void main() {
   Future<void> import(WidgetTester tester) async {
     picker.files = [_File('takeout.zip', zip)];
     await tap(tester, find.byTooltip('Saved'));
-    await tap(tester, find.text('2 · File'));
+    await tap(tester, find.text('File'));
   }
 
   testWidgets('import, change, hide and delete lists', (tester) async {
@@ -140,25 +140,29 @@ void main() {
     UrlLauncherPlatform.instance = launcher;
     await pumpApp(tester, planner);
     await tap(tester, find.byTooltip('Saved'));
-    await tap(tester, find.text('1 · Takeout'));
+    // The steps in Google Takeout: all off, two on, a ZIP, then that file.
+    for (final step in ['Takeout', 'All', 'Saved', 'Maps', 'ZIP', 'File']) {
+      expect(find.text(step), findsWidgets, reason: step);
+    }
+    await tap(tester, find.text('Takeout'));
     expect(launcher.opened.single, startsWith('https://takeout.google.com'));
     expect(find.byType(SnackBar), findsNothing);
     launcher.noBrowser = true;
-    await tap(tester, find.text('1 · Takeout'));
+    await tap(tester, find.text('Takeout'));
     expect(find.text('Browser ✗ takeout.google.com'), findsOneWidget);
     ScaffoldMessenger.of(tester.element(find.byType(AppBar))).clearSnackBars();
     await tester.pumpAndSettle();
-    await tap(tester, find.text('2 · File'));
+    await tap(tester, find.text('File'));
     expect(find.byType(SnackBar), findsNothing);
     // The first byte of the flags says that a password is needed.
     picker.files = [_File('locked.zip', Uint8List.fromList(zip)..[6] = 1)];
-    await tap(tester, find.text('2 · File'));
+    await tap(tester, find.text('File'));
     expect(find.text('Empty'), findsOneWidget);
     ScaffoldMessenger.of(tester.element(find.byType(AppBar))).clearSnackBars();
     await tester.pumpAndSettle();
 
     picker.files = [_File('takeout.zip', zip)];
-    await tap(tester, find.text('2 · File'));
+    await tap(tester, find.text('File'));
     expect(find.text('Imported: 9'), findsOneWidget);
     expect(find.text('Starred'), findsOneWidget);
     expect(find.text('Labelled'), findsOneWidget);
@@ -174,7 +178,7 @@ void main() {
     await tap(tester, find.text('🧭'));
     await tester.pumpAndSettle();
     await tap(tester, inHoney(find.byType(Switch)));
-    await tap(tester, find.text('2 · File'));
+    await tap(tester, find.text('File'));
 
     final again = (await fakeSaved()).lists;
     final list = again.firstWhere((l) => l.name == '🐝 Miód');

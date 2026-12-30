@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/calendar_fix.dart';
 import 'package:osm_transit_planner/core/locator.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
@@ -140,6 +141,17 @@ void main() {
           return opened;
         },
       );
+      // No app store: nothing to offer beside the toast.
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        calendarFixChannel,
+        (call) async => null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          calendarFixChannel,
+          null,
+        ),
+      );
       await add(tester, locale: const Locale('pl'));
       expect(sent!['title'], '→ Idzikowskiego 4');
       expect(sent!['start'], isA<int>());
@@ -154,7 +166,36 @@ void main() {
       opened = null;
       await tap(tester, find.byIcon(Icons.event));
       expect(find.text('Kalendarz ✗'), findsOneWidget);
+      // Without the store nothing can be done about it here.
+      expect(find.byType(SnackBarAction), findsNothing);
     });
+
+    for (final (fix, button) in [
+      ('install', 'Install'),
+      ('update', 'Update'),
+    ]) {
+      testWidgets('a calendar to $fix has a button for it', (tester) async {
+        final asked = <String>[];
+        tester.binding.defaultBinaryMessenger
+          ..setMockMethodCallHandler(
+            calendarHandoffChannel,
+            (call) async => false,
+          )
+          ..setMockMethodCallHandler(calendarFixChannel, (call) async {
+            asked.add(call.method);
+            return call.method == 'fix' ? fix : null;
+          });
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            calendarFixChannel,
+            null,
+          ),
+        );
+        await add(tester, locale: const Locale('en'));
+        await tap(tester, find.text(button));
+        expect(asked, ['fix', 'store']);
+      });
+    }
 
     testWidgets('a walk is planned to start or to end at a time', (
       tester,

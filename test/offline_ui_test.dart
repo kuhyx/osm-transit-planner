@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:design_system/design_system.dart' show AppPill;
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart' show FlutterMap;
 import 'package:flutter_test/flutter_test.dart';
@@ -110,6 +111,10 @@ void main() {
     await openPage(tester);
     await settle(tester, () => downloads.failed);
     expect(find.textContaining('Failed: '), findsOneWidget);
+    // What the download holds, and that it is used by itself.
+    for (final word in ['Automatic', 'Map', 'Addresses', 'Timetables']) {
+      expect(find.text(word), findsOneWidget, reason: word);
+    }
 
     release
       ..publish('2026-12-22')
@@ -141,6 +146,8 @@ void main() {
     );
     await showTab(tester, 'Chosen (1)');
     expect(find.text('Used: 3 MB'), findsOneWidget);
+    expect(find.textContaining('Timetables '), findsOneWidget);
+    expect(find.widgetWithIcon(AppPill, Icons.check), findsNWidgets(3));
     final row = find.textContaining('Poland · 3 MB · \uFFFC');
     expect(row, findsOneWidget);
     expect(get, findsNothing);

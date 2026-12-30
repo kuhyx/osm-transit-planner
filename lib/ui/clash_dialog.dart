@@ -5,6 +5,7 @@ import 'package:osm_transit_planner/core/journey.dart';
 import 'package:osm_transit_planner/core/journey_plan.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
+import 'package:osm_transit_planner/ui/clash_bar.dart';
 
 /// Says which two times of the journey cannot both be kept, and moves the one
 /// the user picks.
@@ -20,33 +21,64 @@ Future<void> askClash(
   // A flag is being there by a time, a clock is leaving at it.
   IconData sign(Target target) => target.arrive ? Icons.flag : Icons.schedule;
 
-  String words(
-    String Function(String place, String clock) text,
-    Target target, [
-    DateTime? time,
-  ]) {
+  (String, String?) where(Target target) {
     final stage = plan.journey.stages[target.stage];
     final trip = plan.trips[target.stage];
-    final (place, zone) = target.arrive
-        ? (stage.to, stage.endZone(trip) ?? planner.endZone)
-        : (stage.from, stage.startZone(trip) ?? planner.startZone);
-    return text(
-      place.name,
-      s.clock(time ?? target.time, zone, now: planner.now()),
-    );
+    return target.arrive
+        ? (stage.to.name, stage.endZone(trip) ?? planner.endZone)
+        : (stage.from.name, stage.startZone(trip) ?? planner.startZone);
   }
+
+  String clock(Target target, DateTime time) =>
+      s.clock(time, where(target).$2, now: planner.now());
+
+  // The line of time under the two: what there is to do takes it from the
+  // first time to [earliest], and by then the second is over.
+  final start = first.time.isBefore(second.time) ? first.time : second.time;
+  final all = earliest.difference(start).inSeconds;
+  double at(DateTime time) => time.difference(start).inSeconds / all;
 
   final moved = await showDialog<Journey>(
     context: context,
     builder: (context) {
-      Widget choice(String text, Target target, DateTime time) =>
+      final colors = Theme.of(context).colorScheme;
+      // The place, its time as set, and the time it would get.
+      Widget choice(Key key, Target target, DateTime time) =>
           OutlinedButton.icon(
+            key: key,
             icon: Icon(sign(target)),
             onPressed: () =>
                 Navigator.of(context)
                     .pop(plan.journey.withTarget(target, time)),
-            label: Text(text, textAlign: TextAlign.center),
+            label: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [
+                Text(where(target).$1),
+                Text(
+                  clock(target, target.time),
+                  style: const TextStyle(
+                    decoration: TextDecoration.lineThrough,
+                  ),
+                ),
+                const Icon(Icons.arrow_forward, size: 16),
+                Text(
+                  clock(target, time),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
           );
+      Widget set(Target target) => Row(
+        spacing: 8,
+        children: [
+          Icon(sign(target)),
+          Expanded(
+            child: Text(s.target(where(target).$1, clock(target, target.time))),
+          ),
+        ],
+      );
       return AlertDialog(
         icon: const Icon(Icons.warning_amber),
         title: Text(s.clash),
@@ -54,20 +86,27 @@ Future<void> askClash(
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
+          spacing: 8,
           children: [
-            for (final target in [first, second])
-              Row(
-                spacing: 8,
-                children: [
-                  Icon(sign(target)),
-                  Expanded(child: Text(words(s.target, target))),
-                ],
-              ),
+            set(first),
+            ClashBar(
+              from: at(first.time),
+              to: 1,
+              length: s.duration(earliest.difference(first.time)),
+              icon: Icons.directions,
+              color: colors.primary,
+            ),
+            set(second),
+            ClashBar(
+              from: at(second.time),
+              to: 1,
+              length: '+${s.duration(earliest.difference(second.time))}',
+              icon: Icons.warning_amber,
+              color: colors.error,
+            ),
             const Divider(),
-            if (latest != null)
-              choice(words(s.noLater, first, latest), first, latest),
-            choice(words(s.noEarlier, second, earliest), second, earliest),
+            if (latest != null) choice(const Key('noLater'), first, latest),
+            choice(const Key('noEarlier'), second, earliest),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(s.leaveClash),

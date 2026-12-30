@@ -61,6 +61,8 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- kuhy's app store, to install or update the calendar app from a toast. -->
+        <package android:name="com.kuhy.app_store"/>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>

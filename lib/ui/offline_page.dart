@@ -305,6 +305,51 @@ class _OfflinePageState extends State<OfflinePage> {
     Text(s.offlineSources, style: Theme.of(context).textTheme.bodySmall),
   ];
 
+  /// What a download holds, how much of each is on the device, and that it
+  /// works with no network.
+  Widget _holds(S s) {
+    final color = Theme.of(context).colorScheme.primary;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 6,
+            children: [
+              Icon(Icons.wifi_off, color: color),
+              const Icon(Icons.arrow_forward, size: 16),
+              Icon(Icons.autorenew, color: color),
+              Text(s.offlineAuto, style: TextStyle(color: color)),
+            ],
+          ),
+          for (final (part, icon) in const [
+            (OfflinePart.map, Icons.map),
+            (OfflinePart.places, Icons.place),
+            (OfflinePart.timetable, Icons.directions_transit),
+          ])
+            _part(s, part, icon),
+        ],
+      ),
+    );
+  }
+
+  /// One offline part; green with a check and its size once on the device.
+  Widget _part(S s, OfflinePart part, IconData icon) {
+    final has = [
+      for (final region in _downloads.installed.values) ?region.parts[part],
+    ];
+    if (has.isEmpty) return AppPill(s.offlinePart(part), icon: icon);
+    return AppPill(
+      '${s.offlinePart(part)} ${s.size(Region.sizeOf(has))}',
+      icon: Icons.check,
+      tone: AppPillTone.success,
+    );
+  }
+
   Widget _failure(S s) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
     child: AppBanner(
@@ -340,6 +385,7 @@ class _OfflinePageState extends State<OfflinePage> {
             ),
             body: Column(
               children: [
+                _holds(s),
                 if (_downloads.failed) _failure(s),
                 Expanded(
                   child: TabBarView(

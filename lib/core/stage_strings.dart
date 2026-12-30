@@ -22,8 +22,6 @@ extension StageStrings on S {
   String get clash => _t('Clash', 'Konflikt');
   String get leaveClash => _t('Keep', 'Zostaw');
   String target(String place, String clock) => '$place · $clock';
-  String noLater(String place, String clock) => '$place ≤ $clock';
-  String noEarlier(String place, String clock) => '$place ≥ $clock';
   String get saveTrip => _t('Save', 'Zapisz');
   String get saveChanges => _t('Update', 'Aktualizuj');
   String get kept => _t('Saved', 'Zapisano');

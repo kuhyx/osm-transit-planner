@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:osm_transit_planner/core/calendar_fix.dart';
 import 'package:osm_transit_planner/core/transitous.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/ui/results_panel.dart';
@@ -81,6 +82,17 @@ void main() {
         sent.add(call);
         return opened;
       },
+    );
+    // No app store: nothing to offer beside the toast.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      calendarFixChannel,
+      (call) async => null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        calendarFixChannel,
+        null,
+      ),
     );
     await staged(tester, server, locale: const Locale('pl'));
     // Below the edge of the screen: it moves up only when drawn again.

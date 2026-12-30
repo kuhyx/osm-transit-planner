@@ -117,30 +117,52 @@ class _SavedPageState extends State<SavedPage> {
                     s.importTitle,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      AppPill(s.takeoutSaved, icon: Icons.check_box),
-                      AppPill(s.takeoutMaps, icon: Icons.check_box),
-                    ],
+                  // What to do in Google Takeout, in this order.
+                  _step(
+                    1,
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.open_in_new),
+                      label: Text(s.openTakeout),
+                      onPressed: () => unawaited(
+                        openPage(context, Uri.https('takeout.google.com')),
+                      ),
+                    ),
                   ),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        icon: const Icon(Icons.open_in_new),
-                        label: Text(s.openTakeout),
-                        onPressed: () => unawaited(
-                          openPage(context, Uri.https('takeout.google.com')),
+                  // Untick everything.
+                  _step(
+                    2,
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      children: [
+                        const Icon(Icons.check_box),
+                        const Icon(Icons.arrow_forward, size: 16),
+                        AppPill(
+                          s.takeoutAll,
+                          icon: Icons.check_box_outline_blank,
                         ),
-                      ),
-                      FilledButton.icon(
-                        icon: const Icon(Icons.upload_file),
-                        label: Text(s.chooseFile),
-                        onPressed: _busy ? null : () => unawaited(_import()),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ),
+                  // Then tick these two.
+                  _step(
+                    3,
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        AppPill(s.takeoutSaved, icon: Icons.check_box),
+                        AppPill(s.takeoutMaps, icon: Icons.check_box),
+                      ],
+                    ),
+                  ),
+                  _step(4, AppPill(s.zip, icon: Icons.download)),
+                  _step(
+                    5,
+                    FilledButton.icon(
+                      icon: const Icon(Icons.upload_file),
+                      label: Text(s.chooseFile),
+                      onPressed: _busy ? null : () => unawaited(_import()),
+                    ),
                   ),
                 ],
               ),
@@ -151,3 +173,17 @@ class _SavedPageState extends State<SavedPage> {
     );
   }
 }
+
+/// One step of the import, with its number.
+Widget _step(int number, Widget what) => Row(
+  spacing: 12,
+  children: [
+    CircleAvatar(
+      radius: 12,
+      child: Text('$number', style: const TextStyle(fontSize: 13, height: 1)),
+    ),
+    Expanded(
+      child: Align(alignment: Alignment.centerLeft, child: what),
+    ),
+  ],
+);

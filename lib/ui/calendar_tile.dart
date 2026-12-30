@@ -4,6 +4,7 @@ import 'package:calendar_handoff/calendar_handoff.dart';
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/calendar.dart';
+import 'package:osm_transit_planner/core/calendar_fix.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
 import 'package:osm_transit_planner/core/trip.dart';
@@ -13,8 +14,23 @@ Future<void> openCalendar(
   BuildContext context,
   List<CalendarEvent> events,
 ) async {
-  if (await addToCalendar(events) || !context.mounted) return;
-  showError(context, S.of(context).noCalendar);
+  if (await addToCalendar(events)) return;
+  final fix = await calendarFix();
+  if (!context.mounted) return;
+  final s = S.of(context);
+  showError(
+    context,
+    s.noCalendar,
+    action: fix == null
+        ? null
+        : (
+            label: switch (fix) {
+              CalendarFix.install => s.install,
+              CalendarFix.update => s.updateOne,
+            },
+            onPressed: () => unawaited(openAppStore()),
+          ),
+  );
 }
 
 /// Puts [trip] into the calendar.

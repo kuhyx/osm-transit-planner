@@ -64,6 +64,17 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/calendar")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "fix" -> result.success(calendarFix())
+                    "store" -> {
+                        appStore()?.let(::startActivity)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "osm_transit_planner/downloads")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -78,6 +89,22 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun appStore(): Intent? = packageManager.getLaunchIntentForPackage("com.kuhy.app_store")
+
+    /**
+     * What the calendar app needs when it did not take the events: installed already, it is too
+     * old. Null without the app store, where both are done.
+     */
+    private fun calendarFix(): String? {
+        if (appStore() == null) return null
+        return try {
+            packageManager.getPackageInfo("com.kuhy.google_calendar_client", 0)
+            "update"
+        } catch (_: PackageManager.NameNotFoundException) {
+            "install"
+        }
     }
 
     // The download ends with the app.
