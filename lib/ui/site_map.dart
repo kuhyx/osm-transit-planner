@@ -39,12 +39,82 @@ class _SiteMapLayerState extends State<SiteMapLayer> {
     tileBuilder: (context, tile, image) => switch (image.imageInfo?.image) {
       // Nothing there. 100 see-through tiles cost 0.4 s per frame on the CPU.
       null || ui.Image(width: 1) => const SizedBox(),
+      final picture when slowFrames && _levels(context, image) != 0 =>
+        _levels(context, image).abs() == 1 && _inSight(context, image)
+            ? _Resized(picture, _levels(context, image))
+            : const SizedBox(),
       final picture => RawImage(
         image: picture,
         fit: BoxFit.fill,
         filterQuality: slowFrames ? FilterQuality.none : FilterQuality.medium,
       ),
     },
+  );
+}
+
+/// How many zoom levels the map is past the one that [tile] is for.
+int _levels(BuildContext context, TileImage tile) =>
+    MapCamera.of(context).zoom.round() - tile.coordinates.z;
+
+bool _inSight(BuildContext context, TileImage tile) {
+  final camera = MapCamera.of(context);
+  final side = 256 * camera.getZoomScale(camera.zoom, tile.coordinates.z * 1.0);
+  final corner = Offset(tile.coordinates.x * side, tile.coordinates.y * side);
+  return camera.pixelBounds.overlaps(corner & Size.square(side));
+}
+
+/// A tile of the zoom before, until the new ones are there. It is made as big
+/// as it shows once: on the CPU, to stretch them all took 0.2 s per frame.
+class _Resized extends StatefulWidget {
+  const new(this.picture, this.levels);
+
+  final ui.Image picture;
+  final int levels;
+
+  @override
+  State<_Resized> createState() => _ResizedState();
+}
+
+class _ResizedState extends State<_Resized> {
+  late ui.Image _copy = _resize();
+
+  ui.Image _resize() {
+    final from = widget.picture.width;
+    final to = (from * math.pow(2, widget.levels)).round();
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(
+      widget.picture,
+      Offset.zero & Size.square(from.toDouble()),
+      Offset.zero & Size.square(to.toDouble()),
+      Paint(),
+    );
+    final picture = recorder.endRecording();
+    try {
+      return picture.toImageSync(to, to);
+    } finally {
+      picture.dispose();
+    }
+  }
+
+  @override
+  void didUpdateWidget(_Resized old) {
+    super.didUpdateWidget(old);
+    if (old.picture == widget.picture && old.levels == widget.levels) return;
+    _copy.dispose();
+    _copy = _resize();
+  }
+
+  @override
+  void dispose() {
+    _copy.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RawImage(
+    image: _copy,
+    fit: BoxFit.fill,
+    filterQuality: FilterQuality.none,
   );
 }
 

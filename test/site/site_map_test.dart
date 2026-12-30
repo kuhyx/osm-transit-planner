@@ -202,4 +202,62 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     }
   });
+
+  testWidgets('where frames are slow, an old tile is resized once', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(600, 400)
+      ..devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    slowFrames = true;
+    addTearDown(() => slowFrames = false);
+    final controller = MapController();
+    addTearDown(controller.dispose);
+    const warsaw = LatLng(52.23, 21.01);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: FlutterMap(
+          mapController: controller,
+          options: const MapOptions(initialCenter: warsaw, initialZoom: 12),
+          children: [SiteMapLayer(tiles: _Lake())],
+        ),
+      ),
+    );
+    List<ui.Image> drawn() => [
+      for (final tile in tester.widgetList<RawImage>(find.byType(RawImage)))
+        ?tile.image,
+    ];
+    Future<void> settle() async {
+      for (var i = 0; i < 40; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+    }
+
+    await settle();
+    expect(drawn().map((image) => image.width).toSet(), {512});
+
+    for (final (zoom, side) in [(13.0, 1024), (12.0, 512), (11.0, 256)]) {
+      controller.move(warsaw, zoom);
+      await tester.pump();
+      final before = drawn().where((image) => image.width == side).toList();
+      expect(before, isNotEmpty);
+      controller.move(const LatLng(52.2301, 21.01), zoom);
+      await tester.pump();
+      expect(drawn().any((image) => identical(image, before.first)), isTrue);
+      await settle();
+      expect(drawn().map((image) => image.width).toSet(), {512});
+    }
+
+    // Too far away to be of use: the new tiles come soon.
+    controller.move(warsaw, 14);
+    await tester.pump();
+    expect(drawn().where((image) => image.width != 512), isEmpty);
+    await settle();
+    await tester.pumpWidget(const SizedBox());
+  });
 }
