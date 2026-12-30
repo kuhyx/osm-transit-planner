@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/retry.dart';
@@ -25,6 +26,7 @@ import 'package:osm_transit_planner/ui/map_credits.dart';
 import 'package:osm_transit_planner/ui/nearby_panel.dart';
 import 'package:osm_transit_planner/ui/offline_map.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
+import 'package:osm_transit_planner/ui/site_map.dart';
 import 'package:osm_transit_planner/ui/tile_client.dart';
 
 /// OSM map with the chosen trip in its line colours and the others in grey.
@@ -104,6 +106,10 @@ class _MapViewState extends State<MapView> {
         ? null
         : const DisabledMapCachingProvider(),
   );
+
+  /// Whole zoom steps, where only those show each tile as sharp as it is.
+  late final bool _steps = widget.site != null && slowFrames;
+  double _wheel = 0;
   int _shownRevision = 0;
   LatLng? _shownHere;
 
@@ -142,6 +148,7 @@ class _MapViewState extends State<MapView> {
           padding:
               widget.padding.copyWith(bottom: _hidden(context.size!.height)) +
               const EdgeInsets.all(48),
+          forceIntegerZoomLevel: _steps,
           // Going along leaves the zoom alone; the button never zooms out.
           maxZoom: !asked
               ? zoom
@@ -159,6 +166,23 @@ class _MapViewState extends State<MapView> {
     unawaited(_reload.close());
     _client.close();
     super.dispose();
+  }
+
+  /// The wheel zooms as fast as the map's own, in whole steps.
+  void _onWheel(PointerSignalEvent event) {
+    if (!_steps || event is! PointerScrollEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      _wheel -= event.scrollDelta.dy / 180;
+      final step = _wheel.round();
+      if (step == 0) return;
+      _wheel = 0;
+      final camera = _controller.camera;
+      final zoom = camera.clampZoom(camera.zoom.roundToDouble() + step);
+      _controller.move(
+        camera.focusedZoomCenter(event.localPosition, zoom),
+        zoom,
+      );
+    });
   }
 
   /// The downloaded map, below the tiles that did come from the network.
@@ -181,7 +205,7 @@ class _MapViewState extends State<MapView> {
     valueListenable: site.map,
     builder: (context, tiles, _) => tiles == null
         ? const Center(child: AppProgress())
-        : OfflineMapLayer.held(tiles: tiles),
+        : SiteMapLayer(tiles: tiles),
   );
 
   Marker _timeLabel(TripOption option, {required bool selected}) {
@@ -246,101 +270,108 @@ class _MapViewState extends State<MapView> {
               .toList();
     return Stack(
       children: [
-        FlutterMap(
-          mapController: _controller,
-          options: MapOptions(
-            initialCenter: _warsaw,
-            initialZoom: 12,
-            maxZoom: 19,
-            minZoom: widget.site == null ? null : 11,
-            cameraConstraint: widget.site == null
-                ? const CameraConstraint.unconstrained()
-                : CameraConstraint.containCenter(
-                    bounds: LatLngBounds(
-                      LatLng(siteBox.south, siteBox.west),
-                      LatLng(siteBox.north, siteBox.east),
+        Listener(
+          onPointerSignal: _onWheel,
+          child: FlutterMap(
+            mapController: _controller,
+            options: MapOptions(
+              initialCenter: _warsaw,
+              initialZoom: 12,
+              maxZoom: 19,
+              minZoom: widget.site == null ? null : 11,
+              cameraConstraint: widget.site == null
+                  ? const CameraConstraint.unconstrained()
+                  : CameraConstraint.containCenter(
+                      bounds: LatLngBounds(
+                        LatLng(siteBox.south, siteBox.west),
+                        LatLng(siteBox.north, siteBox.east),
+                      ),
                     ),
-                  ),
-            onMapEvent: (event) {
-              if (event.source == MapEventSource.dragStart) {
-                _planner.stopFollowing();
-              }
-            },
-            onTap: (_, point) => unawaited(widget.onPoint(point)),
-            onLongPress: (_, point) => unawaited(widget.onPoint(point)),
-            onSecondaryTap: (_, point) => unawaited(widget.onPoint(point)),
-            interactionOptions: const InteractionOptions(
-              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-            ),
-          ),
-          children: [
-            if (widget.downloads case final downloads?) _offlineMap(downloads),
-            if (widget.site case final site?)
-              _siteMap(site)
-            else
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                tileProvider: _tiles,
-                reset: _reload.stream,
+              onMapEvent: (event) {
+                if (event.source == MapEventSource.dragStart) {
+                  _planner.stopFollowing();
+                }
+              },
+              onTap: (_, point) => unawaited(widget.onPoint(point)),
+              onLongPress: (_, point) => unawaited(widget.onPoint(point)),
+              onSecondaryTap: (_, point) => unawaited(widget.onPoint(point)),
+              interactionOptions: InteractionOptions(
+                flags:
+                    InteractiveFlag.all &
+                    ~InteractiveFlag.rotate &
+                    (_steps ? ~InteractiveFlag.scrollWheelZoom : -1),
               ),
-            PolylineLayer(
-              polylines: [
-                for (final option in others)
-                  Polyline(
-                    points: option.best.points,
-                    strokeWidth: 5,
-                    color: const Color(0xff9aa0a6),
-                  ),
-                for (final leg in trip?.legs ?? const <Leg>[])
-                  Polyline(
-                    points: leg.points,
-                    strokeWidth: leg.line == null ? 5 : 7,
-                    color: legColor(leg),
-                    pattern: leg.mode == 'WALK'
-                        ? const StrokePattern.dotted()
-                        : const StrokePattern.solid(),
-                    borderStrokeWidth: 1,
-                    borderColor: Colors.white,
-                  ),
-              ],
             ),
-            SavedLayer(saved: _planner.saved, onTap: widget.onSaved),
-            if (here != null)
-              CircleLayer(
-                circles: [
-                  CircleMarker(
-                    point: here.position,
-                    radius: here.accuracy,
-                    useRadiusInMeter: true,
-                    color: hereColor.withValues(alpha: 0.15),
-                  ),
+            children: [
+              if (widget.downloads case final downloads?)
+                _offlineMap(downloads),
+              if (widget.site case final site?)
+                _siteMap(site)
+              else
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  tileProvider: _tiles,
+                  reset: _reload.stream,
+                ),
+              PolylineLayer(
+                polylines: [
+                  for (final option in others)
+                    Polyline(
+                      points: option.best.points,
+                      strokeWidth: 5,
+                      color: const Color(0xff9aa0a6),
+                    ),
+                  for (final leg in trip?.legs ?? const <Leg>[])
+                    Polyline(
+                      points: leg.points,
+                      strokeWidth: leg.line == null ? 5 : 7,
+                      color: legColor(leg),
+                      pattern: leg.mode == 'WALK'
+                          ? const StrokePattern.dotted()
+                          : const StrokePattern.solid(),
+                      borderStrokeWidth: 1,
+                      borderColor: Colors.white,
+                    ),
                 ],
               ),
-            MarkerLayer(
-              markers: [
-                for (final leg in trip?.rides ?? const <Leg>[])
-                  for (final stop in [leg.from, ...leg.stops, leg.to])
-                    _dot(stop.position),
-                if (_planner.from case final from?)
-                  _pin(from, const Icon(Icons.trip_origin, color: walkColor)),
-                for (final stop in _planner.stops)
-                  _pin(stop, const Icon(Icons.adjust, color: walkColor)),
-                if (_planner.to case final to?)
-                  _pin(
-                    to,
-                    const Icon(Icons.place, color: lateColor, size: 40),
-                    alignment: Alignment.topCenter,
-                  ),
-                for (final option in others)
-                  _timeLabel(option, selected: false),
-                if (overview && chosen != null)
-                  _timeLabel(chosen, selected: true),
-                if (here != null) _hereMarker(here),
-              ],
-            ),
-            if (nearby?.found case final spots?)
-              SpotLayer(spots: spots, onTap: widget.onSpot),
-          ],
+              SavedLayer(saved: _planner.saved, onTap: widget.onSaved),
+              if (here != null)
+                CircleLayer(
+                  circles: [
+                    CircleMarker(
+                      point: here.position,
+                      radius: here.accuracy,
+                      useRadiusInMeter: true,
+                      color: hereColor.withValues(alpha: 0.15),
+                    ),
+                  ],
+                ),
+              MarkerLayer(
+                markers: [
+                  for (final leg in trip?.rides ?? const <Leg>[])
+                    for (final stop in [leg.from, ...leg.stops, leg.to])
+                      _dot(stop.position),
+                  if (_planner.from case final from?)
+                    _pin(from, const Icon(Icons.trip_origin, color: walkColor)),
+                  for (final stop in _planner.stops)
+                    _pin(stop, const Icon(Icons.adjust, color: walkColor)),
+                  if (_planner.to case final to?)
+                    _pin(
+                      to,
+                      const Icon(Icons.place, color: lateColor, size: 40),
+                      alignment: Alignment.topCenter,
+                    ),
+                  for (final option in others)
+                    _timeLabel(option, selected: false),
+                  if (overview && chosen != null)
+                    _timeLabel(chosen, selected: true),
+                  if (here != null) _hereMarker(here),
+                ],
+              ),
+              if (nearby?.found case final spots?)
+                SpotLayer(spots: spots, onTap: widget.onSpot),
+            ],
+          ),
         ),
         AboveSheet(
           covered: widget.covered,

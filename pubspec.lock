@@ -150,11 +150,11 @@ packages:
     dependency: "direct main"
     description:
       path: design_system
-      ref: "design_system-v0.10.1"
-      resolved-ref: "97247949ad082e2e4eaf8250df848fd11632728d"
+      ref: "design_system-v0.10.2"
+      resolved-ref: "14b6c44b3f71897c975de7799f3972e3ecac8fa2"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.10.1"
+    version: "0.10.2"
   executor_lib:
     dependency: transitive
     description:

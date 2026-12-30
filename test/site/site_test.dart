@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -14,7 +16,7 @@ import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/site/site_start.dart';
 import 'package:osm_transit_planner/ui/home_page.dart';
-import 'package:osm_transit_planner/ui/offline_map.dart';
+import 'package:osm_transit_planner/ui/site_map.dart';
 import 'package:platform_location/platform_location.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -194,9 +196,42 @@ void main() {
       await tester.pump();
     }
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(OfflineMapLayer), findsOneWidget);
+    expect(find.byType(SiteMapLayer), findsOneWidget);
     expect(find.textContaining('mkuran'), findsOneWidget);
     expect(find.textContaining('OpenStreetMap'), findsWidgets);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('the wheel zooms in whole steps where frames are slow', (
+    tester,
+  ) async {
+    slowFrames = true;
+    addTearDown(() => slowFrames = false);
+    SharedPreferences.setMockInitialValues({});
+    final app = (await tester.runAsync(
+      () => siteTransitApp(data.client, Uri.parse('https://x.test/apps/o/')),
+    ))!;
+    await tester.pumpWidget(app);
+    await tester.pump(const Duration(seconds: 1));
+    double zoom() =>
+        MapCamera.of(tester.element(find.byType(MarkerLayer).first)).zoom;
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)
+      ..hover(tester.getCenter(find.byType(FlutterMap)));
+    Future<void> wheel(double down) async {
+      await tester.sendEventToBinding(mouse.scroll(Offset(0, down)));
+      await tester.pump();
+    }
+
+    expect(zoom(), 12);
+    await wheel(-60);
+    expect(zoom(), 12);
+    await wheel(-60);
+    expect(zoom(), 13);
+    await wheel(-120);
+    expect(zoom(), 14);
+    await wheel(1200);
+    expect(zoom(), 11);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 10));
   });

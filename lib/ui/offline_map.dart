@@ -35,13 +35,9 @@ class OfflineTiles extends VectorTileProvider {
 
 /// The downloaded map, drawn on the device.
 class OfflineMapLayer extends StatefulWidget {
-  const new({required this.files, super.key}) : tiles = null;
-
-  /// A map that is in memory already, and stays open.
-  const new held({required PmTiles this.tiles, super.key}) : files = const [];
+  const new({required this.files, super.key});
 
   final List<File> files;
-  final PmTiles? tiles;
 
   @override
   State<OfflineMapLayer> createState() => _OfflineMapLayerState();
@@ -50,7 +46,7 @@ class OfflineMapLayer extends StatefulWidget {
 class _OfflineMapLayerState extends State<OfflineMapLayer> {
   late final List<PmTiles> _opened = widget.files.map(PmTiles.open).toList();
   late final TileProviders _providers = TileProviders({
-    mapSource: OfflineTiles([?widget.tiles, ..._opened]),
+    mapSource: OfflineTiles(_opened),
   });
   static final renderer.Theme _theme = offlineTheme();
 
