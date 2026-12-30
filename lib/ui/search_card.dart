@@ -11,10 +11,16 @@ import 'package:osm_transit_planner/ui/save_sheet.dart';
 
 /// Where the trip starts and ends.
 class SearchCard extends StatelessWidget {
-  const new({required this.planner, required this.onPick, super.key});
+  const new({
+    required this.planner,
+    required this.onPick,
+    required this.onSwap,
+    super.key,
+  });
 
   final Planner planner;
   final Future<void> Function({required bool start}) onPick;
+  final VoidCallback onSwap;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +57,7 @@ class SearchCard extends StatelessWidget {
             demo: AppDemo.drag,
             child: IconButton(
               icon: const Icon(Icons.swap_vert),
-              onPressed: () => unawaited(planner.swap()),
+              onPressed: onSwap,
             ),
           ),
         ],

@@ -15,10 +15,9 @@ import 'package:osm_transit_planner/ui/panel_parts.dart';
 
 /// One trip step by step, from door to door.
 class TripDetails extends StatelessWidget {
-  const new({required this.planner, this.controller, super.key});
+  const new({required this.planner, super.key});
 
   final Planner planner;
-  final ScrollController? controller;
 
   String _asText(S s, Itinerary trip) {
     final start = s.clock(trip.start, planner.startZone, now: planner.now());
@@ -47,7 +46,6 @@ class TripDetails extends StatelessWidget {
     final trip = planner.details!;
     final others = planner.selected!.trips.where((t) => t != trip);
     return ListView(
-      controller: controller,
       padding: EdgeInsets.only(
         bottom: 24 + MediaQuery.paddingOf(context).bottom,
       ),

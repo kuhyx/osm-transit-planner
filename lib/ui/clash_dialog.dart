@@ -82,9 +82,17 @@ Future<void> askClash(
 
 /// Opens [askClash] by itself, once for each two times that clash.
 class ClashWatch extends StatefulWidget {
-  const new({required this.planner, required this.child, super.key});
+  const new({
+    required this.planner,
+    required this.isInView,
+    required this.child,
+    super.key,
+  });
 
   final Planner planner;
+
+  /// Whether the page with the trip is the one that is looked at.
+  final bool Function() isInView;
   final Widget child;
 
   @override
@@ -109,11 +117,7 @@ class _ClashWatchState extends State<ClashWatch> {
   void _look() {
     final clash = widget.planner.plan?.clash;
     // Under another page it would come out of nowhere; the panel has it too.
-    if (clash == null ||
-        clash == _told ||
-        !(ModalRoute.of(context)?.isCurrent ?? false)) {
-      return;
-    }
+    if (clash == null || clash == _told || !widget.isInView()) return;
     _told = clash;
     unawaited(askClash(context, widget.planner, clash));
   }

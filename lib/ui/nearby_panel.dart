@@ -13,16 +13,10 @@ import 'package:osm_transit_planner/ui/panel_parts.dart';
 
 /// The places found nearby, the nearest first.
 class NearbyPanel extends StatelessWidget {
-  const new({
-    required this.planner,
-    required this.onSpot,
-    this.controller,
-    super.key,
-  });
+  const new({required this.planner, required this.onSpot, super.key});
 
   final Planner planner;
   final void Function(Spot spot) onSpot;
-  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +24,6 @@ class NearbyPanel extends StatelessWidget {
     final nearby = planner.nearby!;
     final found = nearby.found;
     return ListView(
-      controller: controller,
       padding: EdgeInsets.only(
         bottom: 24 + MediaQuery.paddingOf(context).bottom,
       ),
@@ -68,7 +61,7 @@ class NearbyPanel extends StatelessWidget {
         else if (found == null)
           const Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: AppProgress()),
           )
         else if (found.isEmpty)
           PanelMessage(icon: Icons.search_off, text: s.nothingNearby)

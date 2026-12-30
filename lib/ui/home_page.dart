@@ -24,6 +24,7 @@ import 'package:osm_transit_planner/ui/map_view.dart';
 import 'package:osm_transit_planner/ui/nearby_page.dart';
 import 'package:osm_transit_planner/ui/nearby_panel.dart';
 import 'package:osm_transit_planner/ui/offline_page.dart';
+import 'package:osm_transit_planner/ui/plan_hint.dart';
 import 'package:osm_transit_planner/ui/results_panel.dart';
 import 'package:osm_transit_planner/ui/save_sheet.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
@@ -36,7 +37,7 @@ import 'package:osm_transit_planner/ui/stages_panel.dart';
 import 'package:osm_transit_planner/ui/trip_details.dart';
 
 /// The map with the search card and the results: side by side on a wide
-/// window, stacked with a draggable sheet on a phone.
+/// window, in a sheet over the map on a phone.
 class HomePage extends StatefulWidget {
   const new({
     required this.planner,
@@ -62,6 +63,8 @@ class _HomePageState extends State<HomePage> {
   static const _panelWidth = 420.0;
 
   final GlobalKey<State<StatefulWidget>> _mapKey = GlobalKey();
+  final _sheet = PanelRoute();
+  int _asked = 0;
 
   late final AppLifecycleListener _visibility;
   late final DownloadNotice _notice;
@@ -89,10 +92,15 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Null under another page or a sheet, so that no trip changes behind it.
-  String? _hereName() => mounted && (ModalRoute.isCurrentOf(context) ?? true)
-      ? S.of(context).myLocation
-      : null;
+  /// Not under another page or a sheet, but for the one with the trips.
+  bool _isInView() =>
+      _sheet.isCurrent || (ModalRoute.isCurrentOf(context) ?? true);
+
+  /// Null while out of view, so that no trip changes behind another page.
+  String? _hereName() =>
+      mounted && _isInView() ? S.of(context).myLocation : null;
+
+  void _showPanel() => setState(() => _asked++);
 
   void _tellNewWay({DateTime? missed}) {
     final s = S.of(context);
@@ -133,7 +141,13 @@ class _HomePageState extends State<HomePage> {
     if (place != null) await _use(place, start: start);
   }
 
+  void _swap() {
+    _showPanel();
+    unawaited(_planner.swap());
+  }
+
   Future<void> _use(Place place, {required bool start}) async {
+    _showPanel();
     if (start) {
       await _planner.setFrom(place);
       return;
@@ -233,6 +247,7 @@ class _HomePageState extends State<HomePage> {
     if (wanted == null || !mounted) return;
     final s = S.of(context);
     final nearby = _planner.nearby!..open(wanted);
+    _showPanel();
     final here = await _planner.locate();
     // Closed or replaced by now.
     if (!mounted || nearby.wanted != wanted) return;
@@ -267,6 +282,7 @@ class _HomePageState extends State<HomePage> {
     );
     if (trip == null || !mounted) return;
     final opened = _planner.openTrip(trip);
+    _showPanel();
     final journey = _planner.journey!;
     if (!trip.isLike(journey)) {
       final s = S.of(context);
@@ -323,38 +339,52 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  late final _changes = Listenable.merge([_planner, _planner.nearby]);
+
   bool get _isNearby => _planner.nearby?.wanted != null;
   bool get _hasPanel => _planner.ready || _isNearby;
 
-  Widget _panel(ScrollController? controller) => _isNearby
-      ? NearbyPanel(
-          planner: _planner,
-          onSpot: _openSpot,
-          controller: controller,
-        )
+  Widget _panel() => _isNearby
+      ? NearbyPanel(planner: _planner, onSpot: _openSpot)
       : _planner.details != null
-      ? TripDetails(planner: _planner, controller: controller)
+      ? TripDetails(planner: _planner)
       : _planner.journey != null
-      ? StagesPanel(planner: _planner, controller: controller)
-      : ResultsPanel(planner: _planner, controller: controller);
+      ? StagesPanel(planner: _planner)
+      : ResultsPanel(planner: _planner);
+
+  /// The panel of a sheet, which no change of the page reaches by itself.
+  Widget _panelInSheet(BuildContext context) => ListenableBuilder(
+    listenable: _changes,
+    builder: (_, _) =>
+        _hasPanel ? _withBack(_panel()) : const SizedBox.expand(),
+  );
+
+  /// Back goes from one trip to the list of trips, and out of a search nearby.
+  Widget _withBack(Widget child) => PopScope(
+    canPop: _planner.details == null && !_isNearby,
+    onPopInvokedWithResult: (didPop, _) {
+      if (didPop) return;
+      _isNearby ? _planner.nearby!.close() : _planner.closeDetails();
+    },
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) => ClashWatch(
     planner: _planner,
+    isInView: _isInView,
     child: ListenableBuilder(
-      listenable: Listenable.merge([_planner, _planner.nearby]),
-      builder: (context, _) => PopScope(
-        canPop: _planner.details == null && !_isNearby,
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          _isNearby ? _planner.nearby!.close() : _planner.closeDetails();
-        },
-        child: Scaffold(
+      listenable: _changes,
+      builder: (context, _) => _withBack(
+        Scaffold(
           body: LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= _wide;
               final bars = MediaQuery.paddingOf(context);
-              Widget map(ValueListenable<double> covered) => MapView(
+              Widget map(
+                ValueListenable<double> covered,
+                VoidCallback? openPanel,
+              ) => MapView(
                 key: _mapKey,
                 planner: _planner,
                 tileClient: widget.tileClient,
@@ -373,8 +403,13 @@ class _HomePageState extends State<HomePage> {
                 downloads: widget.downloads,
                 site: widget.site,
                 onShowOffline: _showOffline,
+                onOpenPanel: openPanel,
               );
-              final card = SearchCard(planner: _planner, onPick: _pick);
+              final card = SearchCard(
+                planner: _planner,
+                onPick: _pick,
+                onSwap: _swap,
+              );
               if (wide) {
                 return Row(
                   children: [
@@ -384,37 +419,26 @@ class _HomePageState extends State<HomePage> {
                         children: [
                           SafeArea(bottom: false, right: false, child: card),
                           Expanded(
-                            child: _hasPanel ? _panel(null) : const _Hint(),
+                            child: _hasPanel ? _panel() : const PlanHint(),
                           ),
                         ],
                       ),
                     ),
-                    Expanded(child: map(const AlwaysStoppedAnimation(0))),
+                    Expanded(child: map(const AlwaysStoppedAnimation(0), null)),
                   ],
                 );
               }
               return SheetOverMap(
                 map: map,
                 card: SafeArea(bottom: false, child: card),
-                panel: _hasPanel ? _panel : null,
+                panel: _hasPanel ? _panelInSheet : null,
+                asked: _asked,
+                route: _sheet,
               );
             },
           ),
         ),
       ),
-    ),
-  );
-}
-
-class _Hint extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      spacing: 8,
-      children: [const AppDemoView(AppDemo.pin), Text(S.of(context).hint)],
     ),
   );
 }

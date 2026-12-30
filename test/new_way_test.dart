@@ -9,7 +9,8 @@ import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/ui/search_page.dart';
 
-import 'fake.dart' show FakeServer, fakePlanner, fixedNow, pumpApp, tap;
+import 'fake.dart'
+    show FakeServer, closeSheet, fakePlanner, fixedNow, pumpApp, tap;
 import 'town.dart';
 
 /// What is seen of it when the trip changes as the user walks.
@@ -49,6 +50,7 @@ void main() {
     expect(find.text(news), findsNothing);
 
     // Not while he chooses another place to go to.
+    await closeSheet(tester);
     await tap(tester, find.text('Shop').first);
     expect(find.byType(SearchPage), findsOneWidget);
     await be(tester, at(200, 100));
@@ -70,6 +72,7 @@ void main() {
       arrive: true,
     );
     await pumpApp(tester, planner, locale: const Locale('pl'));
+    await closeSheet(tester);
     await be(tester, at(200));
     await be(tester, at(200, 100));
     expect(find.text('Spóźnienie: 20:34'), findsOneWidget);

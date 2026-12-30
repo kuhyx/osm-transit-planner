@@ -29,8 +29,10 @@ void main() {
       expect(planner.from!.name, 'Location');
       expect(planner.options, isNotEmpty);
 
+      await closeSheet(tester);
       await tap(tester, find.byTooltip('Swap'));
       expect(planner.from!.name, 'Dworzec Centralny');
+      await closeSheet(tester);
 
       // The place is offered again, and leaving changes nothing.
       await tap(tester, find.text('Location').first);
@@ -75,6 +77,7 @@ void main() {
       await tap(tester, find.text('Dworzec Centralny'));
 
       server.geocode = '[]';
+      await closeSheet(tester);
       await tap(tester, find.text('Location').first);
       await type(tester, 'dwozrex');
       expect(find.text('Nothing'), findsNothing);

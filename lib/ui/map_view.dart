@@ -20,6 +20,7 @@ import 'package:osm_transit_planner/core/trip.dart';
 import 'package:osm_transit_planner/site/site_data.dart';
 import 'package:osm_transit_planner/ui/here_marker.dart';
 import 'package:osm_transit_planner/ui/looks.dart';
+import 'package:osm_transit_planner/ui/map_buttons.dart';
 import 'package:osm_transit_planner/ui/map_credits.dart';
 import 'package:osm_transit_planner/ui/nearby_panel.dart';
 import 'package:osm_transit_planner/ui/offline_map.dart';
@@ -41,6 +42,7 @@ class MapView extends StatefulWidget {
     required this.onSpot,
     this.downloads,
     this.onShowOffline,
+    this.onOpenPanel,
     this.tileClient,
     this.site,
     super.key,
@@ -54,8 +56,7 @@ class MapView extends StatefulWidget {
   /// The part of the map hidden behind the search card and the system bars.
   final EdgeInsets padding;
 
-  /// The share of its height that the sheet hides, which changes as it is
-  /// dragged.
+  /// The share of its height that the sheet hides.
   final ValueListenable<double> covered;
 
   /// A point of the map was tapped or held.
@@ -73,6 +74,9 @@ class MapView extends StatefulWidget {
   /// A place found nearby was tapped.
   final void Function(Spot spot) onSpot;
   final VoidCallback? onShowOffline;
+
+  /// Brings back the sheet with the trips; null while there is none to open.
+  final VoidCallback? onOpenPanel;
   final http.Client? tileClient;
 
   /// Its map replaces the one from the network.
@@ -176,7 +180,7 @@ class _MapViewState extends State<MapView> {
   Widget _siteMap(SiteData site) => ValueListenableBuilder(
     valueListenable: site.map,
     builder: (context, tiles, _) => tiles == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: AppProgress())
         : OfflineMapLayer.held(tiles: tiles),
   );
 
@@ -338,7 +342,7 @@ class _MapViewState extends State<MapView> {
               SpotLayer(spots: spots, onTap: widget.onSpot),
           ],
         ),
-        _AboveSheet(
+        AboveSheet(
           covered: widget.covered,
           hidden: _hidden,
           child: Row(
@@ -346,49 +350,14 @@ class _MapViewState extends State<MapView> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Flexible(child: MapCredits(widget.site)),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 8,
-                children: [
-                  if (widget.downloads != null)
-                    AppTip(
-                      word: S.of(context).offlineTitle,
-                      demo: AppDemo.download,
-                      child: IconButton(
-                        style: AppButton.filled(AppButtonTone.onImage),
-                        onPressed: widget.onShowOffline,
-                        icon: const Icon(Icons.download_for_offline_outlined),
-                      ),
-                    ),
-                  AppTip(
-                    word: S.of(context).saved,
-                    demo: AppDemo.open,
-                    child: IconButton(
-                      style: AppButton.filled(AppButtonTone.onImage),
-                      onPressed: widget.onShowSaved,
-                      icon: const Icon(Icons.bookmark_outline),
-                    ),
-                  ),
-                  if (nearby != null)
-                    AppTip(
-                      word: S.of(context).nearby,
-                      demo: AppDemo.search,
-                      child: IconButton(
-                        style: AppButton.filled(AppButtonTone.onImage),
-                        onPressed: widget.onNearby,
-                        icon: const Icon(Icons.search),
-                      ),
-                    ),
-                  AppTip(
-                    word: S.of(context).myLocation,
-                    demo: AppDemo.pin,
-                    child: FloatingActionButton(
-                      heroTag: null,
-                      onPressed: widget.onShowMe,
-                      child: const Icon(Icons.my_location),
-                    ),
-                  ),
-                ],
+              MapButtons(
+                onShowMe: widget.onShowMe,
+                onShowSaved: widget.onShowSaved,
+                onShowOffline: widget.downloads == null
+                    ? null
+                    : widget.onShowOffline,
+                onNearby: nearby == null ? null : widget.onNearby,
+                onOpenPanel: widget.onOpenPanel,
               ),
             ],
           ),
@@ -396,25 +365,4 @@ class _MapViewState extends State<MapView> {
       ],
     );
   }
-}
-
-/// Keeps [child] right above what is [hidden] at the bottom of the map.
-class _AboveSheet extends StatelessWidget {
-  const new({required this.covered, required this.hidden, required this.child});
-
-  final ValueListenable<double> covered;
-  final double Function(double height) hidden;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => ValueListenableBuilder(
-      valueListenable: covered,
-      builder: (context, _, child) => Padding(
-        padding: EdgeInsets.fromLTRB(4, 0, 8, hidden(box.maxHeight) + 8),
-        child: Align(alignment: Alignment.bottomCenter, child: child),
-      ),
-      child: child,
-    ),
-  );
 }

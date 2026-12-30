@@ -17,10 +17,9 @@ import 'package:osm_transit_planner/ui/save_trip.dart';
 
 /// The stages of a trip that goes on in several ways, and when each happens.
 class StagesPanel extends StatelessWidget {
-  const new({required this.planner, this.controller, super.key});
+  const new({required this.planner, super.key});
 
   final Planner planner;
-  final ScrollController? controller;
 
   Future<void> _addAll(BuildContext context, S s) async {
     await openCalendar(context, [
@@ -36,7 +35,6 @@ class StagesPanel extends StatelessWidget {
     final plan = planner.plan;
     final whole = plan != null && plan.missing.isEmpty ? plan.whole : null;
     return ListView(
-      controller: controller,
       padding: EdgeInsets.only(
         bottom: 24 + MediaQuery.paddingOf(context).bottom,
       ),

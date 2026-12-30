@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/strings.dart';
@@ -57,7 +58,7 @@ class _Board extends StatelessWidget {
                   }
                   final rows = snapshot.data;
                   if (rows == null) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(child: AppProgress());
                   }
                   if (rows.isEmpty) return Center(child: Text(s.noDepartures));
                   return ListView(

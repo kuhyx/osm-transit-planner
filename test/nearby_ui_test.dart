@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -117,7 +118,7 @@ void main() {
     ]);
     launcher.noBrowser = true;
     await tap(tester, find.text('+48 22 123'));
-    expect(find.text('Phone ✗'), findsOneWidget);
+    expect(find.text('Phone ✗'), findsWidgets);
   });
 
   testWidgets('the way to a place found nearby', (tester) async {
@@ -135,6 +136,7 @@ void main() {
     expect(planner.nearby!.wanted, null);
     expect(planner.store.recent.first.name, 'Bistro');
     // The end of the trip has reviews too.
+    await closeSheet(tester);
     await tap(tester, find.bySemanticsLabel('Bistro').first);
     await tap(tester, find.text('Reviews'));
     expect(launcher.opened.single, contains('/search/Bistro'));
@@ -170,6 +172,7 @@ void main() {
     expect(find.widgetWithText(ListTile, 'aptkea'), findsOneWidget);
     await tap(tester, find.widgetWithText(ActionChip, 'Pharmacy'));
     expect(planner.nearby!.wanted!.text, 'Pharmacy');
+    await closeSheet(tester);
     await tap(tester, find.byTooltip('Nearby'));
     await tester.enterText(find.byType(TextField), 'lidl');
     await tester.pumpAndSettle();
@@ -189,6 +192,7 @@ void main() {
       findsOneWidget,
     );
     // Nothing but signs is no search.
+    await closeSheet(tester);
     await tap(tester, find.byTooltip('Nearby'));
     await tester.enterText(find.byType(TextField), '?!');
     await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -243,10 +247,10 @@ void main() {
     await tester.tap(find.widgetWithText(ActionChip, 'Pharmacy'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(AppProgress), findsOneWidget);
     server.gate!.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(AppProgress), findsNothing);
     expect(find.text('Bistro'), findsOneWidget);
   });
 

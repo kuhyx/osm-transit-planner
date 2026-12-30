@@ -243,6 +243,12 @@ Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+/// Closes the sheet over the map of a phone, to reach what lies behind it.
+Future<void> closeSheet(WidgetTester tester) async {
+  Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+  await tester.pumpAndSettle();
+}
+
 Future<void> type(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
   await tester.pump(const Duration(seconds: 1));

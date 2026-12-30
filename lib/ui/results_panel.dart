@@ -13,17 +13,15 @@ import 'package:osm_transit_planner/ui/panel_parts.dart';
 
 /// Travel mode tabs, the time and vehicle chips, and the trips found.
 class ResultsPanel extends StatelessWidget {
-  const new({required this.planner, this.controller, super.key});
+  const new({required this.planner, super.key});
 
   final Planner planner;
-  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final transit = planner.mode == TravelMode.transit;
     return ListView(
-      controller: controller,
       padding: EdgeInsets.only(
         bottom: 24 + MediaQuery.paddingOf(context).bottom,
       ),
@@ -68,7 +66,7 @@ class ResultsPanel extends StatelessWidget {
       if (planner.loading)
         const Padding(
           padding: EdgeInsets.all(24),
-          child: Center(child: CircularProgressIndicator()),
+          child: Center(child: AppProgress()),
         )
       else if (planner.failed)
         PanelMessage.failed(s, planner)

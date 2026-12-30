@@ -105,6 +105,7 @@ void main() {
       const Place(name: 'Kino', area: 'Praga', position: LatLng(52.24, 21.03)),
     );
     await tester.pumpAndSettle();
+    await closeSheet(tester);
     final map = find.byType(FlutterMap);
     Finder pin(IconData icon) =>
         find.descendant(of: map, matching: find.byIcon(icon));

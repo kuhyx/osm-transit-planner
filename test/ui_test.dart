@@ -32,10 +32,10 @@ void main() {
       expect(find.text('20:26 – 21:14'), findsOneWidget);
       expect(find.text('20:28 · Elekcyjna 03'), findsOneWidget);
       expect(find.text('Rozkładowo'), findsWidgets);
-      expect(find.byType(AppSheet), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
       planner.openDetails(planner.options.first);
       await tester.pumpAndSettle();
-      expect(find.byType(AppSheet), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
     });
 
     testWidgets('wide: hint first, then the panel beside the map', (
@@ -110,7 +110,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Later'));
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppProgress), findsOneWidget);
       server.gate!.complete();
       await tester.pumpAndSettle();
       expect(planner.options.first.trips, hasLength(2));
@@ -274,7 +274,7 @@ void main() {
       await tester.tap(find.text('Elekcyjna 03'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppProgress), findsOneWidget);
       server.gate!.complete();
       await tester.pumpAndSettle();
       expect(find.text('Metro Młociny'), findsWidgets);

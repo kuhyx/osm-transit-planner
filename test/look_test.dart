@@ -19,7 +19,7 @@ void main() {
     expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(find.widgetWithText(AppPill, 'Scheduled'), findsWidgets);
     expect(planner.options, isNotEmpty);
-    expect(find.byType(AppSheet), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
   });
 
   testWidgets('a delay is a pill of its tone', (tester) async {

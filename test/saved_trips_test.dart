@@ -145,24 +145,27 @@ void main() {
     await tap(tester, find.text('Mon 21.12 · via Idzikowskiego 4'));
     expect(find.byType(SavedPage), findsNothing);
     expect(find.byType(StagesPanel), findsOneWidget);
-    expect(find.text('Moved: Thu 24.12'), findsOneWidget);
+    expect(find.text('Moved: Thu 24.12').hitTestable(), findsOneWidget);
     expect(planner.journey!.stages.last.arrive, _at(24, 13, 45));
     expect(planner.plan!.missing, isEmpty);
     expect((planner.from, planner.to), (home, pub));
     // The list still has the old day.
     expect(_chip('Update'), findsOneWidget);
 
+    await closeSheet(tester);
     await tap(tester, find.byTooltip('Saved'));
     await tap(tester, find.text('via Idzikowskiego 4'));
     expect(planner.journey!.times, isEmpty);
     expect(_chip('Saved'), findsOneWidget);
 
+    await closeSheet(tester);
     await tap(tester, find.byTooltip('Saved'));
     await tap(tester, find.byTooltip('Delete').last);
     expect(planner.trips.all, hasLength(1));
     await tap(tester, find.text('Undo'));
     expect(planner.trips.all, hasLength(2));
     await tap(tester, find.byType(BackButton));
+    await tap(tester, find.byTooltip('Trips'));
     expect(_chip('Saved'), findsOneWidget);
   });
 

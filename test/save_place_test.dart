@@ -167,6 +167,7 @@ void main() {
     );
     await planner.setTo(work);
     await tester.pumpAndSettle();
+    await closeSheet(tester);
     await tap(tester, find.byTooltip('Save'));
     await tap(tester, find.text('Kebab'));
     expect((await _stored()).first, 'Kebab: Efes, Amrit, Idzikowskiego 4');
