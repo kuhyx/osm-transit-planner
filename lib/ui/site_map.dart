@@ -36,11 +36,15 @@ class _SiteMapLayerState extends State<SiteMapLayer> {
     tileProvider: _SiteTiles(_painter, MediaQuery.devicePixelRatioOf(context)),
     // A tile that fades in is drawn again and again, see-through.
     tileDisplay: const TileDisplay.instantaneous(),
-    tileBuilder: (context, tile, image) => RawImage(
-      image: image.imageInfo?.image,
-      fit: BoxFit.fill,
-      filterQuality: slowFrames ? FilterQuality.none : FilterQuality.medium,
-    ),
+    tileBuilder: (context, tile, image) => switch (image.imageInfo?.image) {
+      // Nothing there. 100 see-through tiles cost 0.4 s per frame on the CPU.
+      null || ui.Image(width: 1) => const SizedBox(),
+      final picture => RawImage(
+        image: picture,
+        fit: BoxFit.fill,
+        filterQuality: slowFrames ? FilterQuality.none : FilterQuality.medium,
+      ),
+    },
   );
 }
 

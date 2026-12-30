@@ -49,6 +49,11 @@ class _Lake implements PmTiles {
   dynamic noSuchMethod(Invocation _) => null;
 }
 
+class _Sea extends _Lake {
+  @override
+  Uint8List? tile(int zoom, int x, int y) => super.tile(zoom, 0, y);
+}
+
 void main() {
   const land = 0xfff2efe9;
   const water = 0xffaad3df;
@@ -113,6 +118,31 @@ void main() {
     final last = painter.paint(tile, 1, gone: () => false);
     expect(await Future.wait(all), [null, null]);
     expect((await last)!.width, 256);
+  });
+
+  testWidgets('a tile with nothing on it is not drawn', (tester) async {
+    final map = _Sea();
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: FlutterMap(
+          options: const MapOptions(
+            initialCenter: LatLng(52.23, 21.01),
+            initialZoom: 12,
+          ),
+          children: [SiteMapLayer(tiles: map)],
+        ),
+      ),
+    );
+    for (var i = 0; i < 30; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(map.asked.length, greaterThan(4));
+    expect(find.byType(RawImage), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('the tiles lie on the map', (tester) async {
