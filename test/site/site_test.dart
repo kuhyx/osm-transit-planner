@@ -219,6 +219,9 @@ void main() {
 
   testWidgets('the page starts its own app', (tester) async {
     SharedPreferences.setMockInitialValues({});
+    // runApp draws a frame at the last frame's time. In a one-bundle run that is
+    // another test's clock, which can be ahead of this one.
+    tester.binding.resetEpoch();
     await runSite(data.client);
     await tester.pump();
     expect(find.byType(HomePage), findsOneWidget);
