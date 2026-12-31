@@ -187,11 +187,11 @@ class _VehicleSheetState extends State<VehicleSheet> {
                   ),
               ],
             ),
-            SwitchListTile(
+            CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(s.wheelchair),
               value: _wheelchair,
-              onChanged: (v) => setState(() => _wheelchair = v),
+              onChanged: (v) => setState(() => _wheelchair = v!),
             ),
             FilledButton(
               // A trip needs something to ride.

@@ -180,7 +180,7 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, find.text('🧭'));
     await tester.pumpAndSettle();
-    await tap(tester, inHoney(find.byType(Switch)));
+    await tap(tester, inHoney(find.byType(Checkbox)));
     await tap(tester, find.text('File'));
 
     final again = (await fakeSaved()).lists;

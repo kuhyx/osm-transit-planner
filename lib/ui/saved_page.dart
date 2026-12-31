@@ -74,10 +74,10 @@ class _SavedPageState extends State<SavedPage> {
           AppTip(
             word: list.hidden ? s.show : s.hide,
             demo: list.hidden ? AppDemo.show : AppDemo.hide,
-            child: Switch(
+            child: Checkbox(
               value: !list.hidden,
               onChanged: (shown) =>
-                  unawaited(widget.saved.change(list, hidden: !shown)),
+                  unawaited(widget.saved.change(list, hidden: !shown!)),
             ),
           ),
           IconButton(
