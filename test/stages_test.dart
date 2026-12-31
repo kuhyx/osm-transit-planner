@@ -139,7 +139,7 @@ void main() {
     expect(find.byTooltip('Calendar'), findsOneWidget);
 
     await tap(tester, find.text('Stage'));
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(planner.journey!.stages, hasLength(2));
   });
@@ -157,7 +157,7 @@ void main() {
 
     await tap(tester, find.byTooltip('More').first);
     await tap(tester, find.text('Stop'));
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(planner.stops, hasLength(2));
   });

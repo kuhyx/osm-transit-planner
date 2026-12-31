@@ -37,7 +37,7 @@ void main() {
       // The place is offered again, and leaving changes nothing.
       await tap(tester, find.text('Location').first);
       expect(find.byIcon(Icons.history), findsOneWidget);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(planner.from!.name, 'Dworzec Centralny');
     });
@@ -186,7 +186,7 @@ void main() {
       await tap(tester, find.text('Start'));
       // Backing out of the choice leaves it unset.
       await tap(tester, find.text('Work'));
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(planner.store.favourite(Favourite.work), isNull);
 

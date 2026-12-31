@@ -93,11 +93,12 @@ class _SavedPageState extends State<SavedPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.saved)),
+    return AppPage(
+      name: s.saved,
       body: ListenableBuilder(
         listenable: Listenable.merge([widget.saved, widget.trips]),
         builder: (context, _) => ListView(
+          padding: AppPage.room,
           children: [
             if (_busy) const LinearProgressIndicator(),
             if (widget.trips.all.isNotEmpty) ...[

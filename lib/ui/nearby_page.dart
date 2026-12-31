@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:fuzzy_search/fuzzy_search.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/nearby.dart';
@@ -33,44 +34,51 @@ class _NearbyPageState extends State<NearbyPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          autofocus: true,
-          onChanged: (text) => setState(() => _text = text.trim()),
-          onSubmitted: (_) => _submit(),
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(hintText: s.nearbyHint),
+    return AppPage(
+      name: s.nearbyHint,
+      // The field scrolls with the page: no bar on top of it.
+      body: SingleChildScrollView(
+        padding: AppPage.room,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: TextField(
+                autofocus: true,
+                onChanged: (text) => setState(() => _text = text.trim()),
+                onSubmitted: (_) => _submit(),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(hintText: s.nearbyHint),
+              ),
+            ),
+            if (_asks)
+              ListTile(
+                leading: const Icon(Icons.search),
+                title: Text(_text),
+                onTap: _submit,
+              ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final type in fuzzySearch(
+                    _text,
+                    PlaceType.values,
+                    s.placeTypeNames,
+                  ))
+                    ActionChip(
+                      avatar: Icon(placeTypeIcon(type)),
+                      label: Text(s.placeType(type)),
+                      onPressed: () => _choose(type, s.placeType(type)),
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ),
-      body: ListView(
-        children: [
-          if (_asks)
-            ListTile(
-              leading: const Icon(Icons.search),
-              title: Text(_text),
-              onTap: _submit,
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final type in fuzzySearch(
-                  _text,
-                  PlaceType.values,
-                  s.placeTypeNames,
-                ))
-                  ActionChip(
-                    avatar: Icon(placeTypeIcon(type)),
-                    label: Text(s.placeType(type)),
-                    onPressed: () => _choose(type, s.placeType(type)),
-                  ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

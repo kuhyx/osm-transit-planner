@@ -12,6 +12,7 @@ import 'package:osm_transit_planner/core/place_store.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/ui/saved_layer.dart';
+import 'package:osm_transit_planner/ui/saved_page.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
 
 import 'fake.dart';
@@ -150,7 +151,8 @@ void main() {
     launcher.noBrowser = true;
     await tap(tester, find.text('Takeout'));
     expect(find.text('Browser ✗ takeout.google.com'), findsOneWidget);
-    ScaffoldMessenger.of(tester.element(find.byType(AppBar))).clearSnackBars();
+    ScaffoldMessenger.of(tester.element(find.byType(SavedPage)))
+        .clearSnackBars();
     await tester.pumpAndSettle();
     await tap(tester, find.text('File'));
     expect(find.byType(SnackBar), findsNothing);
@@ -158,7 +160,8 @@ void main() {
     picker.files = [_File('locked.zip', Uint8List.fromList(zip)..[6] = 1)];
     await tap(tester, find.text('File'));
     expect(find.text('Empty'), findsOneWidget);
-    ScaffoldMessenger.of(tester.element(find.byType(AppBar))).clearSnackBars();
+    ScaffoldMessenger.of(tester.element(find.byType(SavedPage)))
+        .clearSnackBars();
     await tester.pumpAndSettle();
 
     picker.files = [_File('takeout.zip', zip)];
@@ -289,7 +292,7 @@ void main() {
       });
     await pumpApp(tester, planner);
     await import(tester);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('🐝'), findsOneWidget);
     expect(find.byIcon(Icons.star), findsNWidgets(2));
@@ -339,7 +342,7 @@ void main() {
     server.broken.add('geocode');
     await pumpApp(tester, planner);
     await import(tester);
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tap(tester, find.text('Destination'));
     await type(tester, 'palac kul');

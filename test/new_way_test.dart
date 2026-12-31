@@ -55,7 +55,7 @@ void main() {
     expect(find.byType(SearchPage), findsOneWidget);
     await be(tester, at(200, 100));
     expect(planner.from!.position, at(0));
-    await tester.pageBack();
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     await be(tester, at(200, 100));

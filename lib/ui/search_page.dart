@@ -272,60 +272,68 @@ class _SearchPageState extends State<SearchPage> {
     final closest = saved.isEmpty && (found?.isEmpty ?? false)
         ? _closestTile()
         : const <Widget>[];
-    return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          autofocus: true,
-          onChanged: _typed,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(hintText: widget.title),
-        ),
-      ),
-      body: ListView(
-        children: [
-          ...saved,
-          if (_failed)
-            AppCard(
-              padding: EdgeInsets.zero,
-              child: ListTile(
-                leading: Icon(
-                  Icons.cloud_off,
-                  color: AppPillTone.warning.color,
-                ),
-                title: Text('${s.failed}: $_cause'),
-                trailing: TextButton(
-                  onPressed: () => unawaited(_search()),
-                  child: Text(s.retry),
-                ),
+    return AppPage(
+      name: widget.title,
+      // The field scrolls with the page: no bar on top of it.
+      body: SingleChildScrollView(
+        padding: AppPage.room,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: TextField(
+                autofocus: true,
+                onChanged: _typed,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(hintText: widget.title),
               ),
-            )
-          else if (found != null) ...[
-            if (_askingCompanies)
-              const LinearProgressIndicator()
-            else if (found.isEmpty && closest.isEmpty)
-              ListTile(title: Text(s.noPlaces))
-            else if (!found.any((p) => p.matches(_text))) ...[
+            ),
+            ...saved,
+            if (_failed)
               AppCard(
                 padding: EdgeInsets.zero,
                 child: ListTile(
-                  leading: const Icon(Icons.search_off),
-                  title: Text(s.noExactPlace),
+                  leading: Icon(
+                    Icons.cloud_off,
+                    color: AppPillTone.warning.color,
+                  ),
+                  title: Text('${s.failed}: $_cause'),
+                  trailing: TextButton(
+                    onPressed: () => unawaited(_search()),
+                    child: Text(s.retry),
+                  ),
                 ),
+              )
+            else if (found != null) ...[
+              if (_askingCompanies)
+                const LinearProgressIndicator()
+              else if (found.isEmpty && closest.isEmpty)
+                ListTile(title: Text(s.noPlaces))
+              else if (!found.any((p) => p.matches(_text))) ...[
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(Icons.search_off),
+                    title: Text(s.noExactPlace),
+                  ),
+                ),
+                ...closest,
+              ],
+              ...found.map(_placeTile),
+            ] else ...[
+              ListTile(
+                leading: const Icon(Icons.my_location),
+                title: Text(s.myLocation),
+                onTap: () => unawaited(_useMyLocation()),
               ),
-              ...closest,
+              if (widget.favourites) ...Favourite.values.map(_favouriteTile),
+              const Divider(),
+              for (final place in _store.recent)
+                _placeTile(place, recent: true),
             ],
-            ...found.map(_placeTile),
-          ] else ...[
-            ListTile(
-              leading: const Icon(Icons.my_location),
-              title: Text(s.myLocation),
-              onTap: () => unawaited(_useMyLocation()),
-            ),
-            if (widget.favourites) ...Favourite.values.map(_favouriteTile),
-            const Divider(),
-            for (final place in _store.recent) _placeTile(place, recent: true),
           ],
-        ],
+        ),
       ),
     );
   }

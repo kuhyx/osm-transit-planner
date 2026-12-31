@@ -164,7 +164,8 @@ void main() {
     expect(planner.trips.all, hasLength(1));
     await tap(tester, find.text('Undo'));
     expect(planner.trips.all, hasLength(2));
-    await tap(tester, find.byType(BackButton));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tap(tester, find.byTooltip('Trips'));
     expect(_chip('Saved'), findsOneWidget);
   });

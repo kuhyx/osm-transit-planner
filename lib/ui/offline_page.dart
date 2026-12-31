@@ -378,15 +378,13 @@ class _OfflinePageState extends State<OfflinePage> {
         listenable: Listenable.merge([_downloads, _search]),
         builder: (context, _) {
           final all = {..._downloads.installed, ..._downloads.offered};
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(s.offlineTitle),
-              bottom: TabBar(
-                tabs: [
-                  Tab(text: s.allRegions),
-                  Tab(text: s.chosenRegions(_chosenIds.length)),
-                ],
-              ),
+          return AppPage(
+            name: s.offlineTitle,
+            tabs: TabBar(
+              tabs: [
+                Tab(text: s.allRegions),
+                Tab(text: s.chosenRegions(_chosenIds.length)),
+              ],
             ),
             body: Column(
               children: [
@@ -401,7 +399,7 @@ class _OfflinePageState extends State<OfflinePage> {
                       ].indexed)
                         ListView(
                           key: PageStorageKey(at),
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(24).add(AppPage.room),
                           children: rows,
                         ),
                     ],
