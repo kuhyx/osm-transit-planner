@@ -253,6 +253,24 @@ void main() {
       expect(drawn().map((image) => image.width).toSet(), {512});
     }
 
+    // Back past its own zoom before the new tiles are there: made again. In a
+    // place not seen yet, where no tile is there at once.
+    const krakow = LatLng(50.06, 19.94);
+    controller.move(krakow, 11);
+    await tester.pump();
+    await settle();
+    controller.move(krakow, 12);
+    await tester.pump();
+    expect(drawn().where((image) => image.width == 1024), isNotEmpty);
+    controller.move(krakow, 10);
+    await tester.pump();
+    await tester.pump();
+    expect(drawn().where((image) => image.width == 1024), isEmpty);
+    expect(drawn().where((image) => image.width == 256), isNotEmpty);
+    controller.move(warsaw, 11);
+    await tester.pump();
+    await settle();
+
     // Two in each frame, so that no frame takes long.
     controller.move(warsaw, 10);
     final made = <int>[];
