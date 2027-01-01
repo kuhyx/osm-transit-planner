@@ -14,7 +14,14 @@ class MapCredits extends StatelessWidget {
 
   Widget _link(BuildContext context, String text, String url) => AppTap(
     onTap: () => unawaited(openPage(context, Uri.parse(url))),
-    child: Text(text, style: Theme.of(context).textTheme.labelSmall),
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      child: Align(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(text, style: Theme.of(context).textTheme.labelSmall),
+      ),
+    ),
   );
 
   @override

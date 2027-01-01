@@ -1,3 +1,4 @@
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/place.dart';
@@ -158,6 +159,7 @@ void main() {
       final planner = await clashing(tester);
       final clash = planner.plan!.clash!;
       expect(find.byType(AlertDialog), findsOneWidget);
+      await expectWcagAaa(tester);
       expect(
         find.descendant(
           of: find.byType(AlertDialog),

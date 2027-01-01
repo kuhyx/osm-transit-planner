@@ -56,6 +56,7 @@ class S {
     return '$line$towards\n$leaves $from\n$arrives $to ($details)';
   }
 
+  String get map => _t('Map', 'Mapa');
   String get saved => _t('Saved', 'Zapisane');
   String savedList(SavedList list) => list.name.isNotEmpty
       ? list.name

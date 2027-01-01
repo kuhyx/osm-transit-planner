@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:design_system/testing.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -197,6 +198,7 @@ void main() {
     }
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(SiteMapLayer), findsOneWidget);
+    await expectWcagAaa(tester);
     expect(find.textContaining('mkuran'), findsOneWidget);
     expect(find.textContaining('OpenStreetMap'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
@@ -254,8 +256,8 @@ void main() {
 
   testWidgets('the page starts its own app', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    // runApp draws a frame at the last frame's time. In a one-bundle run that is
-    // another test's clock, which can be ahead of this one.
+    // runApp draws a frame at the last frame's time. In a one-bundle run that
+    // is another test's clock, which can be ahead of this one.
     tester.binding.resetEpoch();
     await runSite(data.client);
     await tester.pump();

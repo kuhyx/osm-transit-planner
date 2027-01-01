@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -103,6 +104,7 @@ void main() {
   ) async {
     await searched(tester);
     await tap(tester, find.text('Bistro'));
+    await expectWcagAaa(tester);
     expect(find.text('24 h'), findsOneWidget);
     expect(find.text('Pyszne'), findsOneWidget);
     expect(find.textContaining('Ala'), findsOneWidget);

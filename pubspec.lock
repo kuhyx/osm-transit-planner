@@ -45,11 +45,11 @@ packages:
     dependency: "direct main"
     description:
       path: calendar_handoff
-      ref: "calendar_handoff-v0.1.2"
-      resolved-ref: "76cd59055ae95c24d057328cd5410b7c9a67e311"
+      ref: "calendar_handoff-v0.5.1"
+      resolved-ref: "0dbe6913d6a86c898f248ec9127555b66dd1b833"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.1.2"
+    version: "0.5.1"
   characters:
     dependency: transitive
     description:
@@ -150,11 +150,11 @@ packages:
     dependency: "direct main"
     description:
       path: design_system
-      ref: "design_system-v0.13.0"
-      resolved-ref: "913319a9b10f1abae989eb554199ecca70178e89"
+      ref: "design_system-v0.14.5"
+      resolved-ref: aebe4ae3829a2cfacfa71020b307734960181814
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.13.0"
+    version: "0.14.5"
   executor_lib:
     dependency: transitive
     description:
@@ -762,11 +762,11 @@ packages:
     dependency: "direct main"
     description:
       path: trip_map
-      ref: "trip_map-v0.1.0"
-      resolved-ref: "76cd59055ae95c24d057328cd5410b7c9a67e311"
+      ref: "trip_map-v0.1.1"
+      resolved-ref: "26dd9e385bba0a13670aa19e53e905a3bd1030ac"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.1.0"
+    version: "0.1.1"
   typed_data:
     dependency: transitive
     description:

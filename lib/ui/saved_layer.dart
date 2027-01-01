@@ -7,10 +7,10 @@ import 'package:osm_transit_planner/core/saved_list.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 
 (IconData, Color) _look(SavedStyle style) => switch (style) {
-  SavedStyle.favourites => (Icons.favorite, const Color(0xfff5487f)),
+  SavedStyle.favourites => (Icons.favorite, const Color(0xffc2185b)),
   SavedStyle.wantToGo => (Icons.flag, const Color(0xff188038)),
   SavedStyle.starred => (Icons.star, const Color(0xfffbbc04)),
-  SavedStyle.labelled => (Icons.label, const Color(0xff4285f4)),
+  SavedStyle.labelled => (Icons.label, const Color(0xff1967d2)),
   SavedStyle.other => (Icons.bookmark, const Color(0xff12a4af)),
 };
 

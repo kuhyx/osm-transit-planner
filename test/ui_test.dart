@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:design_system/design_system.dart';
+import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -278,6 +279,7 @@ void main() {
       server.gate!.complete();
       await tester.pumpAndSettle();
       expect(find.text('Metro Młociny'), findsWidgets);
+      await expectWcagAaa(tester);
       await tap(tester, find.byTooltip('Close'));
       server.stopTimes = '{"stopTimes":[]}';
       await tap(tester, find.text('Elekcyjna 03'));

@@ -51,7 +51,10 @@ void main() {
       expect(await planner.locate(), home.position);
       await tap(tester, find.byTooltip('Location'));
       expect(shown(tester).contains(home.position), isTrue);
-      expect(find.bySemanticsLabel('Location'), findsWidgets);
+      expect(
+        tester.getSemantics(find.byType(FloatingActionButton)),
+        isSemantics(tooltip: 'Location', isButton: true),
+      );
       handle.dispose();
     });
 

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:cross_file/cross_file.dart';
+import 'package:design_system/testing.dart';
 import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -141,6 +142,7 @@ void main() {
     UrlLauncherPlatform.instance = launcher;
     await pumpApp(tester, planner);
     await tap(tester, find.byTooltip('Saved'));
+    await expectWcagAaa(tester);
     // The steps in Google Takeout: all off, two on, a ZIP, then that file.
     for (final step in ['Takeout', 'All', 'Saved', 'Maps', 'ZIP', 'File']) {
       expect(find.text(step), findsWidgets, reason: step);
@@ -168,6 +170,11 @@ void main() {
     await tap(tester, find.text('File'));
     expect(find.text('Imported: 9'), findsOneWidget);
     expect(find.text('Starred'), findsOneWidget);
+    // A toast keeps its text colour when the theme changes under it.
+    ScaffoldMessenger.of(tester.element(find.byType(SavedPage)))
+        .clearSnackBars();
+    await tester.pumpAndSettle();
+    await expectWcagAaa(tester);
     expect(find.text('Labelled'), findsOneWidget);
     expect(planner.store.favourite(Favourite.home)!.name, 'Wolska 117');
     expect(planner.store.favourite(Favourite.work)!.name, 'Work');

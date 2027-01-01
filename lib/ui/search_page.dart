@@ -296,7 +296,7 @@ class _SearchPageState extends State<SearchPage> {
                 child: ListTile(
                   leading: Icon(
                     Icons.cloud_off,
-                    color: AppPillTone.warning.color,
+                    color: context.statusColors.warning,
                   ),
                   title: Text('${s.failed}: $_cause'),
                   trailing: TextButton(

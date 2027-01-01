@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:design_system/testing.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
@@ -64,10 +65,12 @@ void main() {
     await tester.longPressAt(middle);
     await tester.pumpAndSettle();
     await tap(tester, find.text('Save'));
+    await expectWcagAaa(tester);
     expect(find.text('Save: Wolska 117'), findsOneWidget);
 
     // Backing out of the new list leads back to the choice.
     await tap(tester, find.text('List'));
+    await expectWcagAaa(tester);
     final create = find.widgetWithText(FilledButton, 'Create');
     expect(tester.widget<FilledButton>(create).enabled, isFalse);
     await tap(tester, find.text('Cancel'));
@@ -77,6 +80,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'Name'), ' Kebab ');
     await tap(tester, find.text('Emoji'));
     await tap(tester, find.byTooltip('Food'));
+    await expectWcagAaa(tester);
     await tester.scrollUntilVisible(
       find.text('🥙'),
       200,
@@ -180,6 +184,7 @@ void main() {
     await fill();
     await pumpApp(tester, planner);
     await tap(tester, find.text('🎬'));
+    await expectWcagAaa(tester);
     await tap(tester, find.text('Move'));
     expect(find.text('Kino'), findsNothing, reason: 'it is there already');
     await tester.tapAt(const Offset(200, 5));

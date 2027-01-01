@@ -54,7 +54,7 @@ class _OfflinePageState extends State<OfflinePage> {
             spacing: 8,
             children: [
               const Icon(Icons.signal_cellular_alt),
-              Text(s.mobileData(_downloads.sizeToGet(ids))),
+              Flexible(child: Text(s.mobileData(_downloads.sizeToGet(ids)))),
             ],
           ),
           actions: [
@@ -323,7 +323,9 @@ class _OfflinePageState extends State<OfflinePage> {
               Icon(Icons.wifi_off, color: color),
               const Icon(Icons.arrow_forward, size: 16),
               Icon(Icons.autorenew, color: color),
-              Text(s.offlineAuto, style: TextStyle(color: color)),
+              Flexible(
+                child: Text(s.offlineAuto, style: TextStyle(color: color)),
+              ),
             ],
           ),
           for (final (part, icon) in const [
@@ -357,7 +359,7 @@ class _OfflinePageState extends State<OfflinePage> {
       child: ListTile(
         leading: Icon(
           _downloads.full ? Icons.sd_card_alert : Icons.cloud_off,
-          color: AppPillTone.danger.color,
+          color: context.statusColors.danger,
         ),
         title: Text('${s.downloadFailed}: ${_downloads.cause}'),
         trailing: OutlinedButton(

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:design_system/design_system.dart' show AppPill;
+import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart' show FlutterMap;
 import 'package:flutter_test/flutter_test.dart';
@@ -212,6 +213,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    await expectWcagAaa(tester);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(downloads.queue, isEmpty);
@@ -221,6 +223,7 @@ void main() {
     await tester.tap(find.text('Download'));
     await settle(tester, () => downloads.progress != null);
     expect(downloads.queue, ['mazowieckie', 'podlaskie']);
+    await expectWcagAaa(tester);
     expect(find.textContaining('Waiting · 2 MB'), findsOneWidget);
     expect(whole, findsNothing);
     await showTab(tester, 'Chosen (2)');

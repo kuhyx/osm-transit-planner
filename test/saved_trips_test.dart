@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/testing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:osm_transit_planner/core/journey.dart';
@@ -142,6 +143,7 @@ void main() {
     expect(find.text('Trips'), findsOneWidget);
     expect(find.text('Wolska 117 → Szramka'), findsNWidgets(2));
     expect(find.text('via Idzikowskiego 4'), findsOneWidget);
+    await expectWcagAaa(tester);
     await tap(tester, find.text('Mon 21.12 · via Idzikowskiego 4'));
     expect(find.byType(SavedPage), findsNothing);
     expect(find.byType(StagesPanel), findsOneWidget);

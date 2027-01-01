@@ -130,8 +130,8 @@ class SpotLayer extends StatelessWidget {
       for (final spot in spots.reversed)
         Marker(
           point: spot.place.position,
-          width: 40,
-          height: 40,
+          width: 44,
+          height: 44,
           child: AppTap(
             onTap: () => onTap(spot),
             label: spot.place.name,

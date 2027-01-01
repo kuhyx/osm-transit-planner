@@ -305,7 +305,10 @@ class _RideState extends State<_Ride> {
                   if (_line.agency case final agency?)
                     Text(agency, style: TextStyle(color: soft)),
                   for (final alert in _leg.alerts)
-                    Text('⚠ $alert', style: const TextStyle(color: lateColor)),
+                    Text(
+                      '⚠ $alert',
+                      style: TextStyle(color: context.statusColors.danger),
+                    ),
                   FutureBuilder(
                     future: _next,
                     builder: (context, snapshot) {

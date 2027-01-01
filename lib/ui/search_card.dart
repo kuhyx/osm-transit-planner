@@ -6,7 +6,6 @@ import 'package:osm_transit_planner/core/place.dart';
 import 'package:osm_transit_planner/core/planner.dart';
 import 'package:osm_transit_planner/core/saved_places.dart';
 import 'package:osm_transit_planner/core/strings.dart';
-import 'package:osm_transit_planner/ui/looks.dart';
 import 'package:osm_transit_planner/ui/save_sheet.dart';
 
 /// Where the trip starts and ends.
@@ -43,7 +42,10 @@ class SearchCard extends StatelessWidget {
                 ),
                 const Divider(height: 1, indent: 56),
                 _PlaceRow(
-                  icon: const Icon(Icons.place_outlined, color: lateColor),
+                  icon: Icon(
+                    Icons.place_outlined,
+                    color: context.statusColors.danger,
+                  ),
                   place: planner.to,
                   empty: s.to,
                   saved: planner.saved,
@@ -90,7 +92,7 @@ class _PlaceRow extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: place == null
-          ? TextStyle(color: Theme.of(context).hintColor)
+          ? TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)
           : null,
     ),
     trailing: switch (place) {

@@ -6,7 +6,7 @@ import 'package:osm_transit_planner/core/trip.dart';
 
 const hereColor = Color(0xff1a73e8);
 const lateColor = Color(0xffc5221f);
-const walkColor = Color(0xff4285f4);
+const walkColor = Color(0xff1967d2);
 
 IconData vehicleIcon(Vehicle v) => switch (v) {
   Vehicle.train => Icons.train,

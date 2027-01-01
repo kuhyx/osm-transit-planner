@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -80,6 +81,16 @@ void main() {
       server.broken.add('reverse');
       expect((await at())!.name, 'Wolska 117');
     });
+  });
+
+  testWidgets('Enter on the map does what a tap in its middle does', (
+    tester,
+  ) async {
+    final planner = await fakePlanner(server);
+    await pumpApp(tester, planner);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text(number15), findsOneWidget);
   });
 
   testWidgets('a tap on a house shows its address', (tester) async {
