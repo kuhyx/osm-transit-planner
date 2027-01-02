@@ -30,11 +30,7 @@ class MapButtons extends StatelessWidget {
   ) => AppTip(
     word: word,
     demo: demo,
-    child: IconButton(
-      style: AppButton.filled(AppButtonTone.onImage),
-      onPressed: onPressed,
-      icon: Icon(icon),
-    ),
+    child: OutlinedButton(onPressed: onPressed, child: Icon(icon)),
   );
 
   @override
