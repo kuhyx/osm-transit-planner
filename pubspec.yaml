@@ -1,7 +1,7 @@
 name: osm_transit_planner
 description: "Public transport trip planner on OpenStreetMap data."
 publish_to: 'none'
-version: 0.1.21+22
+version: 0.1.22+23
 
 environment:
   sdk: ^3.14.3
@@ -17,7 +17,7 @@ dependencies:
   design_system:
     git:
       url: https://github.com/kuhyx/utils
-      ref: design_system-v0.14.5
+      ref: design_system-v0.14.6
       path: design_system
   file_picker: ^13.6.3
   flutter:
