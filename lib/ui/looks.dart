@@ -70,7 +70,14 @@ class LineBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: const BoxConstraints(maxWidth: 200),
-    child: AppPill(line.label, color: lineColor(line)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.xs,
+      children: [
+        AppDot(color: lineColor(line)),
+        Flexible(child: Text(line.label)),
+      ],
+    ),
   );
 }
 
@@ -140,15 +147,19 @@ class StatusText extends StatelessWidget {
     final s = S.of(context);
     final minutes = delay.inMinutes;
     final (text, tone) = cancelled
-        ? (s.cancelled, AppPillTone.danger)
+        ? (s.cancelled, AppTone.danger)
         : !realTime
-        ? (s.scheduled, AppPillTone.neutral)
+        ? (s.scheduled, AppTone.neutral)
         : minutes == 0
-        ? (s.onTime, AppPillTone.success)
-        : (
-            s.delay(minutes),
-            minutes > 0 ? AppPillTone.danger : AppPillTone.success,
-          );
-    return AppPill(text, tone: tone);
+        ? (s.onTime, AppTone.success)
+        : (s.delay(minutes), minutes > 0 ? AppTone.danger : AppTone.success);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.xs,
+      children: [
+        AppDot(tone: tone),
+        Flexible(child: Text(text)),
+      ],
+    );
   }
 }

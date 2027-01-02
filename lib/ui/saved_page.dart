@@ -138,9 +138,13 @@ class _SavedPageState extends State<SavedPage> {
                       children: [
                         const Icon(Icons.check_box),
                         const Icon(Icons.arrow_forward, size: 16),
-                        AppPill(
-                          s.takeoutAll,
-                          icon: Icons.check_box_outline_blank,
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: AppSpacing.xs,
+                          children: [
+                            const Icon(Icons.check_box_outline_blank, size: 16),
+                            Flexible(child: Text(s.takeoutAll)),
+                          ],
                         ),
                       ],
                     ),
@@ -151,12 +155,36 @@ class _SavedPageState extends State<SavedPage> {
                     Wrap(
                       spacing: 8,
                       children: [
-                        AppPill(s.takeoutSaved, icon: Icons.check_box),
-                        AppPill(s.takeoutMaps, icon: Icons.check_box),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: AppSpacing.xs,
+                          children: [
+                            const Icon(Icons.check_box, size: 16),
+                            Flexible(child: Text(s.takeoutSaved)),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: AppSpacing.xs,
+                          children: [
+                            const Icon(Icons.check_box, size: 16),
+                            Flexible(child: Text(s.takeoutMaps)),
+                          ],
+                        ),
                       ],
                     ),
                   ),
-                  _step(4, AppPill(s.zip, icon: Icons.download)),
+                  _step(
+                    4,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: AppSpacing.xs,
+                      children: [
+                        const Icon(Icons.download, size: 16),
+                        Flexible(child: Text(s.zip)),
+                      ],
+                    ),
+                  ),
                   _step(
                     5,
                     FilledButton.icon(

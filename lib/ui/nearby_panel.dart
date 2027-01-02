@@ -102,14 +102,26 @@ class SpotFacts extends StatelessWidget {
       children: [
         Text([away, spot.place.area].where((t) => t.isNotEmpty).join(' · ')),
         if (open != null)
-          AppPill(
-            open ? s.openNow : s.closedNow,
-            tone: open ? AppPillTone.success : AppPillTone.danger,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.xs,
+            children: [
+              AppDot(tone: open ? AppTone.success : AppTone.danger),
+              Flexible(child: Text(open ? s.openNow : s.closedNow)),
+            ],
           ),
         if (reviews.isNotEmpty)
-          AppPill(
-            '${s.stars(stars / reviews.length)} (${reviews.length})',
-            icon: Icons.star,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: AppSpacing.xs,
+            children: [
+              const Icon(Icons.star, size: 16),
+              Flexible(
+                child: Text(
+                  '${s.stars(stars / reviews.length)} (${reviews.length})',
+                ),
+              ),
+            ],
           ),
       ],
     );

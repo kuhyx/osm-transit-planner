@@ -17,12 +17,12 @@ void main() {
     expect(find.byType(SegmentedButton<TravelMode>), findsOneWidget);
     expect(find.byType(AppCard), findsAtLeast(2));
     expect(find.byType(FloatingActionButton), findsOneWidget);
-    expect(find.widgetWithText(AppPill, 'Scheduled'), findsWidgets);
+    expect(find.widgetWithText(StatusText, 'Scheduled'), findsWidgets);
     expect(planner.options, isNotEmpty);
     expect(find.byType(BottomSheet), findsOneWidget);
   });
 
-  testWidgets('a delay is a pill of its tone', (tester) async {
+  testWidgets('a delay is a dot of its tone', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildLightTheme(),
@@ -37,9 +37,6 @@ void main() {
         ),
       ),
     );
-    expect(
-      tester.widget<AppPill>(find.byType(AppPill)).tone,
-      AppPillTone.danger,
-    );
+    expect(tester.widget<AppDot>(find.byType(AppDot)).tone, AppTone.danger);
   });
 }

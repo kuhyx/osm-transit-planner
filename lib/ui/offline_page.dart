@@ -344,11 +344,25 @@ class _OfflinePageState extends State<OfflinePage> {
     final has = [
       for (final region in _downloads.installed.values) ?region.parts[part],
     ];
-    if (has.isEmpty) return AppPill(s.offlinePart(part), icon: icon);
-    return AppPill(
-      '${s.offlinePart(part)} ${s.size(Region.sizeOf(has))}',
-      icon: Icons.check,
-      tone: AppPillTone.success,
+    if (has.isEmpty) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.xs,
+        children: [
+          Icon(icon, size: 16),
+          Flexible(child: Text(s.offlinePart(part))),
+        ],
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: AppSpacing.xs,
+      children: [
+        Icon(Icons.check, size: 16, color: context.statusColors.success),
+        Flexible(
+          child: Text('${s.offlinePart(part)} ${s.size(Region.sizeOf(has))}'),
+        ),
+      ],
     );
   }
 

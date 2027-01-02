@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:design_system/design_system.dart' show AppPill;
 import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart' show FlutterMap;
@@ -148,7 +147,7 @@ void main() {
     await showTab(tester, 'Chosen (1)');
     expect(find.text('Used: 3 MB'), findsOneWidget);
     expect(find.textContaining('Timetables '), findsOneWidget);
-    expect(find.widgetWithIcon(AppPill, Icons.check), findsNWidgets(3));
+    expect(find.byIcon(Icons.check), findsNWidgets(3));
     final row = find.textContaining('Poland · 3 MB · \uFFFC');
     expect(row, findsOneWidget);
     expect(get, findsNothing);

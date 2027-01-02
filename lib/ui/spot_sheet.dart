@@ -147,7 +147,14 @@ class _ReviewTile extends StatelessWidget {
       s.date(review.written),
     ].join(' · ');
     return ListTile(
-      leading: AppPill(s.stars(review.rating), icon: Icons.star),
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: AppSpacing.xs,
+        children: [
+          const Icon(Icons.star, size: 16),
+          Flexible(child: Text(s.stars(review.rating))),
+        ],
+      ),
       title: Text(review.text.isEmpty ? about : review.text),
       subtitle: review.text.isEmpty ? null : Text(about),
     );
