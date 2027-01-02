@@ -33,6 +33,7 @@ class TransitApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    builder: ClearFocus.builder,
     title: 'OSM Transit',
     debugShowCheckedModeBanner: false,
     theme: buildLightTheme(),
